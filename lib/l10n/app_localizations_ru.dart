@@ -7431,4 +7431,99 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get payGlassHidePassword => 'Скрыть пароль';
+
+  @override
+  String get ordersGlassAssignCourier => 'Назначить курьера';
+
+  @override
+  String get ordersGlassHandToCourier => 'Отдать курьеру';
+
+  @override
+  String get ordersGlassCourierMoney => 'Курьер сдал деньги';
+
+  @override
+  String get ordersGlassReceipt => 'Чек';
+
+  @override
+  String get ordersGlassBill => 'Счёт';
+
+  @override
+  String ordersGlassCourierIs(String name) {
+    return 'Курьер: $name';
+  }
+
+  @override
+  String get ordersGlassGuestPaysCourier => 'Гость платит курьеру';
+
+  @override
+  String get ordersGlassGuestPaysCard => 'Гость платит картой';
+
+  @override
+  String ordersGlassRange(int first, int last, int total) {
+    return '$first–$last из $total';
+  }
+
+  @override
+  String get ordersGlassTomorrow => 'Завтра';
+
+  @override
+  String get ordersGlassThisWeek => 'Эта неделя';
+
+  @override
+  String get ordersGlassPast => 'Прошедшие';
+
+  @override
+  String get ordersGlassFindBooking => 'Имя гостя или телефон';
+
+  @override
+  String get ordersGlassBookingChange => 'Изменить';
+
+  @override
+  String get ordersGlassNoPreorder => 'Без предзаказа';
+
+  @override
+  String ordersGlassPreorderFor(String amount) {
+    return 'Предзаказ на $amount';
+  }
+
+  @override
+  String get ordersGlassBookingsNone => 'Здесь броней нет';
+
+  @override
+  String ordersGlassJoinWhich(String table) {
+    return 'Соединить со столом $table';
+  }
+
+  @override
+  String ordersGlassJoinPicked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Выбрано $count столов',
+      few: 'Выбрано $count стола',
+      one: 'Выбран $count стол',
+      zero: 'Столы не выбраны',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ordersGlassOrderNo(String number) {
+    return 'Заказ № $number';
+  }
+
+  @override
+  String ordersGlassHandOverTitle(String number) {
+    return 'Выдать заказ № $number?';
+  }
+
+  @override
+  String get ordersGlassHandOverBody =>
+      'Пакет уходит гостю. Отметку «Выдан» в кассе потом не снять.';
+
+  @override
+  String get ordersGlassPreorder => 'Предзаказ';
+
+  @override
+  String get ordersGlassCourierPaid => 'Курьер оплатил';
 }

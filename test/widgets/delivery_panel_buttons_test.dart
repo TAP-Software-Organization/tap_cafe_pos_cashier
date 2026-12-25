@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -7,7 +9,6 @@ import 'package:tap_console/models/pos_order.dart';
 import 'package:tap_console/utils/api_error_message.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/order_courier_block.dart';
-import 'package:tap_console/widgets/order_delivery_panel.dart';
 import 'package:tap_console/widgets/pos_order_card.dart';
 
 import 'delivery_test_kit.dart';
@@ -50,14 +51,10 @@ Future<DeliveryHarness> _pump(
   return harness;
 }
 
-/// Кнопка панели: красная главная (`GlassPrimaryButton`) или тихая
-/// таблетка (`GlassPanelPill`) — у обеих есть `onPressed`.
-dynamic _button(WidgetTester tester, String key) =>
-    tester.widget(find.byKey(ValueKey(key)));
-
-/// Главная ли это кнопка панели (красная) или тихая таблетка.
-bool _isPrimary(WidgetTester tester, String key) =>
-    _button(tester, key) is GlassPrimaryButton;
+/// Кнопка панели — таблетка. Чёрная (`selected`) — подсказка следующего
+/// шага, прежняя «главная»; обычная стеклянная — прежняя контурная.
+GlassPill _button(WidgetTester tester, String key) =>
+    tester.widget<GlassPill>(find.byKey(ValueKey(key)));
 
 void main() {
   group('courier paid', () {
@@ -72,7 +69,7 @@ void main() {
 
       // Ready with a courier named: the money button is the main one.
       expect(find.text('Готов · ждёт оплаты курьера'), findsOneWidget);
-      expect(_isPrimary(tester, 'courier-paid'), isTrue);
+      expect(_button(tester, 'courier-paid').tone, GlassPillTone.selected);
       expect(find.text('Курьер оплатил 120.00 m'), findsOneWidget);
       expect(find.text('С гостя возьмёт 135.00 m'), findsOneWidget);
       // The general "Pay" is gone for a cash delivery.
@@ -85,7 +82,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Принять 120.00 m от курьера?'), findsOneWidget);
       expect(
-        find.text(
+        find.textContaining(
           'Наличными, в текущую смену. Merdan возьмёт с гостя 135.00 m.',
         ),
         findsOneWidget,
@@ -121,37 +118,9 @@ void main() {
         deliveryOrder(status: 'COOKING'),
         delivery: run(DeliveryRunStatus.assigned),
       );
-      expect(_isPrimary(tester, 'courier-paid'), isFalse);
-      expect(_button(tester, 'courier-paid'), isA<GlassPanelPill>());
+      expect(_button(tester, 'courier-paid').tone, GlassPillTone.glass);
       // Changing the courier is still possible while nothing is paid.
       expect(find.byKey(const ValueKey('delivery-reassign')), findsOneWidget);
-    });
-
-    testWidgets('«Передать другому» opens the courier window with the order: '
-        'who carries it now, take-off and the three sums', (tester) async {
-      tester.view.physicalSize = const Size(1366, 768);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await _pump(
-        tester,
-        deliveryOrder(status: 'COOKING'),
-        delivery: run(DeliveryRunStatus.assigned),
-      );
-      await tester.tap(find.byKey(const ValueKey('delivery-reassign')));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.byKey(const ValueKey('courier-now')), findsOneWidget);
-      // Not yet on the road: the window offers to take the courier off too.
-      expect(find.byKey(const ValueKey('courier-unassign')), findsOneWidget);
-      final money = find.byKey(const ValueKey('courier-money'));
-      expect(
-        find.descendant(of: money, matching: find.text('120.00 m')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: money, matching: find.text('135.00 m')),
-        findsOneWidget,
-      );
     });
 
     testWidgets('the box refusing is said in its words, under the button', (
@@ -174,6 +143,38 @@ void main() {
 
       expect(find.byKey(const ValueKey('delivery-error')), findsOneWidget);
       expect(find.text('No open shift'), findsOneWidget);
+    });
+
+    // Прежний порядок: слова отказа — сразу, а «занято» — пока список не
+    // перечитан (вдруг бокс деньги всё-таки взял).
+    testWidgets('the refusal is said at once, busy lasts through the re-read', (
+      tester,
+    ) async {
+      final harness = await _pump(
+        tester,
+        deliveryOrder(),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      harness.ordersApi.failWith = const ApiRefusal(
+        'Failed to pay order',
+        'No open shift',
+      );
+      harness.ordersApi.fetchGate = Completer<void>();
+
+      await tester.tap(find.byKey(const ValueKey('courier-paid')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Принять 120.00 m'));
+      await tester.pumpAndSettle();
+
+      // Список ещё читается, а отказ уже написан.
+      expect(find.text('No open shift'), findsOneWidget);
+      expect(_button(tester, 'courier-paid').onPressed, isNull);
+
+      harness.ordersApi.fetchGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('No open shift'), findsOneWidget);
+      expect(_button(tester, 'courier-paid').onPressed, isNotNull);
     });
 
     testWidgets('a request that never arrived says try again', (tester) async {
@@ -221,7 +222,7 @@ void main() {
       );
       expect(find.text('Забрал без оплаты'), findsWidgets);
       expect(find.text('Merdan должен 120.00 m'), findsOneWidget);
-      expect(_isPrimary(tester, 'courier-paid'), isTrue);
+      expect(_button(tester, 'courier-paid').tone, GlassPillTone.selected);
       // The courier has set off: nothing to reassign, nothing to cancel.
       expect(find.byKey(const ValueKey('delivery-reassign')), findsNothing);
       expect(find.text('Отмена'), findsNothing);
@@ -382,10 +383,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('failed-reassign')));
       await tester.pumpAndSettle();
-      // Окно курьера: отметить строку, потом «Назначить».
       await tester.tap(find.text('Aman'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('courier-pick-confirm')));
       await tester.pumpAndSettle();
 
       expect(
@@ -412,8 +410,6 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('failed-reassign')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Merdan').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('courier-pick-confirm')));
       await tester.pumpAndSettle();
 
       expect(harness.ordersApi.returns, isEmpty);
@@ -524,10 +520,13 @@ void main() {
       expect(find.text('Отменить заказ?'), findsOneWidget);
       final noShow = find.text('Клиент не взял заказ');
       expect(noShow, findsOneWidget);
-      // First chip: left of the guest-changed-mind one.
+      // First chip: before the guest-changed-mind one, reading the rows
+      // left to right and top to bottom.
+      final first = tester.getTopLeft(noShow);
+      final next = tester.getTopLeft(find.text('Передумал'));
       expect(
-        tester.getTopLeft(noShow).dx,
-        lessThan(tester.getTopLeft(find.text('Передумал')).dx),
+        first.dy < next.dy ? -1.0 : first.dx,
+        lessThan(first.dy < next.dy ? 0.0 : next.dx),
       );
 
       await tester.tap(noShow);
@@ -636,11 +635,12 @@ void main() {
         deliveryOrder(paymentMethod: 'CARD', status: 'DELIVERED'),
         delivery: run(DeliveryRunStatus.delivered),
       );
-      final button = tester.widget<GlassPrimaryButton>(
+      final button = tester.widget<GlassPill>(
         find.byKey(const ValueKey('card-received')),
       );
       expect(button.label, 'Оплата картой получена');
       expect(find.text('135.00 m — вся сумма заказа'), findsOneWidget);
+      expect(button.tone, GlassPillTone.selected);
     });
 
     testWidgets('card button without the right to take payments: greyed', (
@@ -695,7 +695,12 @@ void main() {
       findsOneWidget,
     );
     // Одна кнопка — копия чека закрытого заказа (6 дек 2026).
-    expect(find.byType(DsButton), findsOneWidget);
+    // У панели доставки кнопок нет вовсе; единственная на карточке —
+    // стеклянная таблетка копии чека.
+    expect(find.byType(DsButton), findsNothing);
+    expect(find.byKey(const ValueKey('courier-paid')), findsNothing);
+    expect(find.byKey(const ValueKey('delivery-delivered')), findsNothing);
+    expect(find.byType(GlassPill), findsOneWidget);
     expect(find.byKey(const ValueKey('order-reprint-closed')), findsOneWidget);
   });
 

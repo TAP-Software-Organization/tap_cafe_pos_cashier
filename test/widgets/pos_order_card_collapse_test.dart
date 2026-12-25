@@ -120,9 +120,11 @@ void main() {
     expect(find.text('24.00 m'), findsOneWidget);
     expect(find.text('Итого'), findsNothing);
     expect(find.text('Комментарий'), findsNothing);
-    // А названия блюд остаются полоской под шапкой: кассир ищет заказ по
-    // тому, что в нём, и раньше для этого приходилось раскрывать каждый.
-    expect(find.text('Scrambled Eggs'), findsOneWidget);
+    // Полоски с названиями блюд под строкой больше нет — её нет на макете
+    // списка (решение владельца, 25 дек 2026); строка говорит, сколько блюд
+    // в заказе, а названия — внутри.
+    expect(find.text('Scrambled Eggs'), findsNothing);
+    expect(find.textContaining('блюд'), findsOneWidget);
   });
 
   testWidgets('свёрнутой карточке видно, что просил гость', (tester) async {
@@ -135,7 +137,8 @@ void main() {
       note: 'без лука, очень острое',
     );
 
-    expect(find.text('«без лука, очень острое»'), findsOneWidget);
+    // Во второй строке, вместе с остальным о заказе.
+    expect(find.textContaining('«без лука, очень острое»'), findsOneWidget);
   });
 
   testWidgets('а без комментария лишней строки нет', (tester) async {
@@ -149,7 +152,8 @@ void main() {
     await _pump(tester, expanded: false, onToggle: () {});
 
     expect(find.text('№ 3'), findsOneWidget);
-    expect(find.byIcon(Icons.keyboard_arrow_down), findsOneWidget);
+    // Свёрнутая строка не показывает стрелку «свернуть».
+    expect(find.byIcon(Icons.keyboard_arrow_up), findsNothing);
   });
 
   testWidgets('tapping the header folds it, not just the chevron', (

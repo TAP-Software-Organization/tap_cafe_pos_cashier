@@ -67,12 +67,58 @@ class DemoStaff extends StaffControlBloc {
 }
 
 class DemoCouriers extends CouriersBloc {
+  DemoCouriers([this._runs]);
+
+  /// Свои доставки вместо макетных — тесту, которому нужны два заказа на
+  /// одной стадии.
+  final CouriersState? _runs;
+
   @override
   void add(CouriersEvent event) {}
 
+  // Как на макете доставки: у готовящегося заказа курьера ещё нет, готовый
+  // ждёт Доврана, а Керим уже в пути и денег не сдал.
   @override
-  CouriersState get state => const CouriersState();
+  CouriersState get state => _runs ?? _mockRuns;
+
+  static const _mockRuns = CouriersState(
+    couriers: [demoCourier, _kerim],
+    byOrder: {
+      'd214': CourierDelivery(orderId: 'd214'),
+      'd213': CourierDelivery(orderId: 'd213'),
+      'd211': CourierDelivery(orderId: 'd211'),
+      'd209': CourierDelivery(
+        orderId: 'd209',
+        status: DeliveryRunStatus.assigned,
+        courier: demoCourier,
+      ),
+      'd208': CourierDelivery(
+        orderId: 'd208',
+        status: DeliveryRunStatus.onTheRoad,
+        courier: _kerim,
+      ),
+    },
+  );
 }
+
+const demoCourier = Courier(
+  id: 'c1',
+  phone: '+99365700001',
+  name: 'Довран',
+  vehicle: CourierVehicle.car,
+  isActive: true,
+  isOnline: true,
+  isAvailable: true,
+);
+const _kerim = Courier(
+  id: 'c2',
+  phone: '+99365700002',
+  name: 'Керим',
+  vehicle: CourierVehicle.bike,
+  isActive: true,
+  isOnline: true,
+  isAvailable: false,
+);
 
 class DemoAuth extends AuthProvider {
   @override
@@ -385,6 +431,11 @@ PosOrder demoOrder({
     'total': total.toStringAsFixed(2),
     'subtotal': total.toStringAsFixed(2),
     'amountPaid': '0.00',
+    if (type == 'DELIVERY') ...{
+      'deliveryFee': '15.00',
+      'courierDue': (total - 15).toStringAsFixed(2),
+      'courierDueLeft': (total - 15).toStringAsFixed(2),
+    },
     'items': [
       _line('$id-1', 'Плов по-ашхабадски', 2, 45),
       _line('$id-2', 'Салат «Ачык-чучук»', 1, 28),
@@ -547,8 +598,10 @@ List<Reservation> demoBookings() {
     String? tableId,
     String? tableName,
     String? notes,
+    Preorder? preorder,
   }) => Reservation(
     id: id,
+    preorder: preorder,
     customerName: name,
     customerPhone: phone,
     guestsCount: guests,
@@ -598,6 +651,42 @@ List<Reservation> demoBookings() {
       'CONFIRMED',
       tableId: 't18',
       tableName: 'Стол 18',
+      // Еда уже на кухне: править предзаказ поздно, состав — только
+      // посмотреть («Изменить» → «Предзаказ»).
+      preorder: Preorder(
+        id: 'p31',
+        orderNumber: 31,
+        status: 'COOKING',
+        total: 191,
+        sentAt: DateTime(
+          DateTime.now().year,
+          DateTime.now().month,
+          DateTime.now().day,
+          20,
+          45,
+        ),
+        items: const [
+          PreorderLine(
+            id: 'p31-1',
+            name: 'Плов по-ашхабадски',
+            quantity: 2,
+            total: 90,
+          ),
+          PreorderLine(
+            id: 'p31-2',
+            name: 'Шашлык из баранины',
+            quantity: 1,
+            total: 73,
+            note: 'Прожарка средняя, без лука',
+          ),
+          PreorderLine(
+            id: 'p31-3',
+            name: 'Салат «Ачык-чучук»',
+            quantity: 1,
+            total: 28,
+          ),
+        ],
+      ),
     ),
     r(
       'b4',
@@ -642,6 +731,7 @@ Widget ordersDemoApp({
   OrdersDemoAsked? asked,
   bool mayCreate = true,
   DemoOrders? provider,
+  CouriersState? runs,
   // Боевая правая часть верхней полосы — с кнопкой языка и часами; подменена
   // только сеть.
   bool liveTopBar = false,
@@ -669,7 +759,7 @@ Widget ordersDemoApp({
         create: (_) => DemoFloor(floor ?? demoFloor()),
       ),
       BlocProvider<StaffControlBloc>(create: (_) => DemoStaff()),
-      BlocProvider<CouriersBloc>(create: (_) => DemoCouriers()),
+      BlocProvider<CouriersBloc>(create: (_) => DemoCouriers(runs)),
       BlocProvider<ShiftBloc>(create: (_) => OpenShift()),
     ],
     child: MaterialApp(

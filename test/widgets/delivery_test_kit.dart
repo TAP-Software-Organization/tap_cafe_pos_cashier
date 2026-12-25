@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -166,6 +168,9 @@ class FakeOrdersApi implements OrdersApiService {
   final List<String> delivered = [];
   Object? failWith;
 
+  /// Перечитывание списка ждёт, пока тест его отпустит.
+  Completer<void>? fetchGate;
+
   @override
   Future<void> payOrder({
     required String orderId,
@@ -197,6 +202,28 @@ class FakeOrdersApi implements OrdersApiService {
   /// Orders the till said the guest did not take.
   final List<String> notTakenOrders = [];
 
+  /// Заказы «с собой», которые касса отметила выданными.
+  final List<String> served = [];
+
+  @override
+  Future<void> markOrderServed({required String orderId}) async {
+    if (failWith != null) throw failWith!;
+    served.add(orderId);
+  }
+
+  /// Заказы, по которым касса просила напечатать счёт или копию чека.
+  final List<String> bills = [];
+
+  @override
+  Future<void> requestBill({
+    required String orderId,
+    List<({String itemId, int quantity})>? lines,
+    String? printerId,
+  }) async {
+    if (failWith != null) throw failWith!;
+    bills.add(orderId);
+  }
+
   @override
   Future<void> markDelivered({required String orderId}) async {
     if (failWith != null) throw failWith!;
@@ -214,7 +241,10 @@ class FakeOrdersApi implements OrdersApiService {
     DateTime? dateFrom,
     DateTime? dateTo,
     bool settledToday = false,
-  }) async => PaginatedOrders.empty;
+  }) async {
+    await fetchGate?.future;
+    return PaginatedOrders.empty;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

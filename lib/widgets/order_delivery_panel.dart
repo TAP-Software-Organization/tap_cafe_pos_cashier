@@ -17,6 +17,7 @@ import '../providers/auth_provider.dart';
 import '../providers/order_provider.dart';
 import '../utils/api_error_message.dart';
 import '../utils/colors.dart';
+import '../utils/glass_layout.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
@@ -84,6 +85,260 @@ class _DeliveryStageBuilderState extends State<DeliveryStageBuilder> {
   }
 }
 
+/// По каким заказам на экране сейчас идёт ход с деньгами.
+///
+/// Держится по id заказа и выше строк списка: список пересортировывается от
+/// каждого события, строка переезжает, а «занято» должно остаться на своём
+/// заказе, а не на месте, где он стоял. Пока заказ занят, второй ход по
+/// нему не начинается — ни из строки, ни из панели в раскрытой карточке.
+class OrderMoves extends ChangeNotifier {
+  final Set<String> _busy = <String>{};
+  final Map<String, String> _refusals = <String, String>{};
+  bool _disposed = false;
+
+  /// Ход из строки списка не прошёл: экран раскрывает карточку этого
+  /// заказа — отказ написан там, под кнопкой, и сам не исчезает.
+  void Function(String orderId)? onRefused;
+
+  bool isBusy(String orderId) => _busy.contains(orderId);
+
+  /// Чем кончился последний ход по заказу, если он не прошёл.
+  String? refusalOf(String orderId) => _refusals[orderId];
+
+  /// Занять заказ. false — по нему уже идёт ход, второй начинать нельзя.
+  /// Новый ход снимает слова о прошлом отказе.
+  bool begin(String orderId) {
+    if (!_busy.add(orderId)) return false;
+    _refusals.remove(orderId);
+    _changed();
+    return true;
+  }
+
+  /// Бокс отказал. Говорится сразу, до перечитывания списка: «занято» при
+  /// этом ещё держится — до [end].
+  void refuse(String orderId, String message) {
+    _refusals[orderId] = message;
+    _changed();
+    if (!_disposed) onRefused?.call(orderId);
+  }
+
+  void end(String orderId) {
+    if (_busy.remove(orderId)) _changed();
+  }
+
+  void _changed() {
+    // Ответ бокса может прийти, когда экран уже закрыли.
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+/// Отдаёт [OrderMoves] строкам и панелям под собой.
+class OrderMovesScope extends InheritedNotifier<OrderMoves> {
+  const OrderMovesScope({
+    super.key,
+    required OrderMoves moves,
+    required super.child,
+  }) : super(notifier: moves);
+
+  /// Подписывает [context]: кнопки перестраиваются, когда заказ занят или
+  /// освободился. Null — выше никто ходы не ведёт (карточка вне списка).
+  static OrderMoves? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<OrderMovesScope>()?.notifier;
+
+  /// То же без подписки — из обработчика нажатия.
+  static OrderMoves? read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<OrderMovesScope>()?.notifier;
+}
+
+/// Как запускается ход с деньгами: [action] идёт под «занято», а отказ
+/// показывается там, где нажали. true — ход прошёл.
+typedef DeliveryRunner = Future<bool> Function(Future<void> Function() action);
+
+/// Ходы доставки, одни на панель в раскрытой карточке и на кнопки в строке
+/// списка: кто может нажать, что спросить перед этим и что уходит в бокс.
+/// Панель и строка различаются только тем, где стоит кнопка и где написан
+/// отказ, — поэтому способ запуска ([DeliveryRunner]) у каждой свой.
+abstract final class DeliveryMoves {
+  /// Назначить можно тому, кто раздаёт доставки, и только пока курьера нет.
+  static bool offersAssign(CourierDelivery delivery, bool canAssign) =>
+      canAssign && !delivery.hasCourier;
+
+  /// «Курьер оплатил» есть, пока курьеру есть что отдать.
+  static bool offersCourierPaid(PosOrder order) =>
+      DeliveryMoney.of(order).toPay > 0;
+
+  /// «Оплата картой получена» есть, пока по заказу что-то должны.
+  static bool offersCardReceived(PosOrder order) => order.amountDue > 0;
+
+  /// Выполнить ход. Null — прошёл; иначе слова отказа.
+  ///
+  /// Отказ отдаётся в [onRefused] сразу, до перечитывания: кассир должен
+  /// прочесть «деньги не записаны» раньше, чем дождётся списка. Сам вызов
+  /// возвращается только после перечитывания — всё это время кнопка
+  /// «занята». Если бокс деньги всё-таки взял, стадия сдвинется сама и
+  /// кнопка уйдёт — это защита от второй оплаты.
+  static Future<String?> attempt(
+    BuildContext context,
+    Future<void> Function() action, {
+    void Function(String message)? onRefused,
+  }) async {
+    final l10n = l10nOfRead(context);
+    final orders = context.read<OrderProvider>();
+    try {
+      await action();
+      return null;
+    } catch (error) {
+      final message = error is ApiRefusal
+          ? error.message
+          : error is BoxTooOld
+          ? l10n.markDeliveredNeedsBoxUpdate
+          : l10n.moneyNotSaved;
+      onRefused?.call(message);
+      try {
+        await orders.softRefresh();
+      } catch (_) {
+        // Отказ уже назван; перечитать не вышло — скажет следующий опрос.
+      }
+      return message;
+    }
+  }
+
+  /// О каком заказе спрашивает окно: номер, гость и адрес, курьер — и уже
+  /// потом [body], то, что окно говорило всегда.
+  ///
+  /// Список пересортировывается сам, и строка может уехать из-под пальца:
+  /// без этих слов кассир подтверждал бы деньги, не видя, чьи они.
+  static String confirmBody(
+    AppLocalizations l10n,
+    PosOrder order,
+    String? courier,
+    String body,
+  ) {
+    String? said(String? text) {
+      final trimmed = text?.trim() ?? '';
+      return trimmed.isEmpty ? null : trimmed;
+    }
+
+    final courierName = said(courier);
+    return [
+      [
+        l10n.ordersGlassOrderNo('${order.publicNumber}'),
+        ?said(order.customerName),
+        ?said(order.fullAddress),
+      ].join(' · '),
+      if (courierName != null) l10n.ordersGlassCourierIs(courierName),
+      body,
+    ].join('\n');
+  }
+
+  /// Выбрать курьера из шторки и назначить его на заказ.
+  static Future<void> pickCourier(BuildContext context, String orderId) async {
+    final bloc = context.read<CouriersBloc>();
+    final courierId = await showAssignCourierDrawer(
+      context: context,
+      couriers: bloc.state.assignable,
+    );
+    if (courierId == null) return;
+    bloc.add(CouriersAssign(orderId: orderId, courierId: courierId));
+  }
+
+  /// Курьер отдал кафе деньги за заказ — обычная оплата наличными в открытую
+  /// смену. Сдачи нет и набирать нечего: курьер отдаёт ровно эту сумму.
+  static Future<void> courierPaid(
+    BuildContext context,
+    PosOrder order,
+    CouriersState couriers,
+    DeliveryRunner run,
+  ) async {
+    final l10n = l10nOfRead(context);
+    final orders = context.read<OrderProvider>();
+    final money = DeliveryMoney.of(order);
+    final amount = money.toPay;
+    final courier = couriers.deliveryFor(order.id)?.courier?.name ?? '';
+
+    final ok = await showConfirmDialog(
+      context: context,
+      title: l10n.courierPaidConfirmTitle(Money.format(amount)),
+      message: confirmBody(
+        l10n,
+        order,
+        courier,
+        l10n.courierPaidConfirmBody(courier, Money.format(money.fromGuest)),
+      ),
+      cancelLabel: l10n.cancel,
+      confirmLabel: l10n.paymentTake(Money.format(amount)),
+    );
+    if (ok != true || !context.mounted) return;
+    await run(
+      () =>
+          orders.payOrder(order.id, amount, type: 'CASH', givenAmount: amount),
+    );
+  }
+
+  /// Заказ с оплатой картой доставлен и оплачен у двери: записать оплату
+  /// картой на то, что осталось. Когда вся сумма внесена, бокс закрывает
+  /// заказ сам.
+  static Future<void> cardReceived(
+    BuildContext context,
+    PosOrder order,
+    DeliveryRunner run,
+  ) async {
+    final l10n = l10nOfRead(context);
+    final orders = context.read<OrderProvider>();
+    final amount = order.amountDue;
+    final courier = context
+        .read<CouriersBloc>()
+        .state
+        .deliveryFor(order.id)
+        ?.courier
+        ?.name;
+
+    final ok = await showConfirmDialog(
+      context: context,
+      title: l10n.cardPaymentConfirmTitle(Money.format(amount)),
+      message: confirmBody(l10n, order, courier, l10n.cardPaymentConfirmBody),
+      cancelLabel: l10n.cancel,
+      confirmLabel: l10n.paymentTake(Money.format(amount)),
+    );
+    if (ok != true || !context.mounted) return;
+    await run(() => orders.payOrder(order.id, amount, type: 'CARD'));
+  }
+
+  /// «Доставлен»: курьер отдал еду и не нажал это у себя. Бокс отмечает
+  /// доставку и закрывает заказ, за который курьер заплатил.
+  static Future<void> markDelivered(
+    BuildContext context,
+    PosOrder order,
+    DeliveryRunner run,
+  ) async {
+    final l10n = l10nOfRead(context);
+    final orders = context.read<OrderProvider>();
+    final couriers = context.read<CouriersBloc>();
+
+    final ok = await showConfirmDialog(
+      context: context,
+      title: l10n.markDeliveredConfirmTitle,
+      message: confirmBody(
+        l10n,
+        order,
+        couriers.state.deliveryFor(order.id)?.courier?.name,
+        l10n.markDeliveredConfirmBody,
+      ),
+      cancelLabel: l10n.cancel,
+      confirmLabel: l10n.markDeliveredAction,
+    );
+    if (ok != true || !context.mounted) return;
+    final done = await run(() => orders.markDelivered(order.id));
+    if (done) couriers.add(CouriersLoadForOrder(order.id, force: true));
+  }
+}
+
 /// What is going on in the work this panel can be busy with.
 enum _Busy { pay, card, foodBack, reassign, delivered }
 
@@ -123,6 +378,10 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
 
   PosOrder get _order => widget.order;
 
+  /// Нажимать нельзя: идёт ход этой панели — или ход по этому же заказу,
+  /// начатый из строки списка до того, как карточку раскрыли.
+  bool _locked = false;
+
   @override
   void dispose() {
     _ticker?.cancel();
@@ -148,6 +407,11 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     final delivery = couriers.deliveryFor(_order.id);
 
     _keepTicking(stage == DeliveryStage.paidOnTheWay);
+    final moves = OrderMovesScope.maybeOf(context);
+    _locked = _busy != null || (moves?.isBusy(_order.id) ?? false);
+    // Свой отказ — или отказ хода, начатого из строки списка: карточку
+    // раскрыли как раз затем, чтобы его прочли здесь.
+    final error = _error ?? moves?.refusalOf(_order.id);
 
     if (stage == DeliveryStage.cancelled) return const SizedBox.shrink();
     if (stage == DeliveryStage.delivered) {
@@ -165,10 +429,14 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
           style: AppStyle.caption.copyWith(color: AppColors.ink3),
         ),
         const SizedBox(height: AppSpace.s2),
-        GlassPanelPill(
+        GlassPill(
           key: const ValueKey('delivery-retry'),
           label: l10n.retry,
           icon: Icons.refresh,
+          tone: GlassPillTone.flat,
+          height: AppLayout.touchMin,
+          expand: true,
+          blur: false,
           onPressed: () => context.read<CouriersBloc>().add(
             CouriersLoadForOrder(_order.id, force: true),
           ),
@@ -180,9 +448,9 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       _courierRow(l10n, delivery!),
       ..._stageLines(l10n, stage, delivery),
       ..._actions(l10n, stage, delivery),
-      if (_error != null) ...[
+      if (error != null) ...[
         const SizedBox(height: AppSpace.s2),
-        _errorLine(_error!),
+        _errorLine(error),
       ],
     ]);
   }
@@ -191,13 +459,13 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
 
   Widget _box(DsTone? tone, List<Widget> children) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpace.s2),
-    child: Container(
+    // Плотное стекло, как строки гостя в чеке макета. Тон стадии — в
+    // значке и слове строки, а не в заливке всей панели.
+    child: GlassSurface(
       key: const ValueKey('delivery-panel'),
-      padding: const EdgeInsets.all(AppSpace.s3),
-      decoration: BoxDecoration(
-        color: tone?.fill ?? AppColors.soft,
-        borderRadius: BorderRadius.circular(AppRadius.inner),
-      ),
+      level: GlassLevel.strong,
+      radius: AppRadius.inner,
+      padding: const EdgeInsets.all(AppSpace.g5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -210,12 +478,8 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     final status = delivery.status;
     return Row(
       children: [
-        const GlassGlyph.of(
-          Icons.local_shipping_outlined,
-          size: 18,
-          color: AppColors.ink2,
-        ),
-        const SizedBox(width: 10),
+        const GlassGlyph(GlassIcons.truck, size: 18, color: AppColors.ink2),
+        const SizedBox(width: AppSpace.g4),
         Expanded(
           child: Text(
             delivery.courier?.name ?? l10n.waitingForCourier,
@@ -223,7 +487,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
               color: delivery.hasCourier ? AppColors.ink : AppColors.ink2,
               fontWeight: delivery.hasCourier
                   ? FontWeight.w800
-                  : FontWeight.w700,
+                  : FontWeight.w600,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -234,10 +498,10 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
           // Gives way before the name does: "Ждёт ответа" beside a long name
           // overflowed the 280px column.
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 120),
+            constraints: const BoxConstraints(maxWidth: 130),
             child: GlassChip(
               label: deliveryStatusLabel(context, status),
-              kind: deliveryStatusChipKind(status),
+              kind: glassChipOfTone(deliveryStatusTone(status)),
             ),
           ),
         ],
@@ -264,7 +528,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       case DeliveryStage.takenUnpaid:
         return _stageLine(
           DsTone.warning,
-          Icons.warning_amber,
+          Icons.error_outline,
           l10n.stageTakenUnpaid,
           courier.isEmpty
               ? null
@@ -315,6 +579,40 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     }
   }
 
+  /// Цвет слова стадии: хорошо — зелёный, ждёт человека — янтарный,
+  /// сорвалось — красный.
+  static Color _inkOf(DsTone tone) => switch (tone) {
+    DsTone.success => AppColors.ok,
+    DsTone.warning => AppColors.waitInk,
+    DsTone.error => AppColors.tintInk,
+    _ => AppColors.ink,
+  };
+
+  /// Кнопка панели: таблетка во всю ширину. [next] — подсказка следующего
+  /// шага, чёрная; красной в карточке остаётся одна «Принять».
+  Widget _button({
+    required Key key,
+    required String label,
+    required VoidCallback? onPressed,
+    IconData? icon,
+    bool next = false,
+    bool danger = false,
+    bool busy = false,
+  }) => GlassPill(
+    key: key,
+    label: label,
+    icon: busy ? Icons.hourglass_empty : icon,
+    tone: danger
+        ? GlassPillTone.danger
+        : next
+        ? GlassPillTone.selected
+        : GlassPillTone.glass,
+    expand: true,
+    blur: false,
+    horizontalPadding: GlassLayout.of(context).narrow ? 8 : 12,
+    onPressed: busy ? null : onPressed,
+  );
+
   List<Widget> _stageLine(
     DsTone tone,
     IconData icon,
@@ -325,17 +623,17 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GlassGlyph.of(icon, size: 18, color: tone.foreground),
-        const SizedBox(width: 10),
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: GlassGlyph.of(icon, size: 16, color: _inkOf(tone)),
+        ),
+        const SizedBox(width: AppSpace.g4),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                title,
-                style: AppStyle.label.copyWith(color: tone.foreground),
-              ),
+              Text(title, style: AppStyle.label.copyWith(color: _inkOf(tone))),
               if (subtitle != null)
                 Text(
                   subtitle,
@@ -420,15 +718,12 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     bool canAssign,
   ) {
     if (!canAssign) return const [];
-    if (!delivery.hasCourier) {
+    if (DeliveryMoves.offersAssign(delivery, canAssign)) {
       return [
         const SizedBox(height: AppSpace.s2),
-        // Чёрная таблетка — подсказка следующего шага; красная кнопка на
-        // карточке одна, и это деньги.
-        GlassPanelPill(
+        _button(
           key: const ValueKey('delivery-assign'),
           label: l10n.assignCourier,
-          icon: Icons.local_shipping_outlined,
           next: true,
           busy: widget.couriers.isSaving,
           onPressed: _pickCourier,
@@ -441,17 +736,18 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     if (status == null || !status.isBeforeTheRoad) return const [];
     return [
       const SizedBox(height: AppSpace.s2),
-      GlassPanelPill(
+      _button(
         key: const ValueKey('delivery-reassign'),
         label: l10n.reassignCourier,
         onPressed: _pickCourier,
       ),
       const SizedBox(height: AppSpace.s2),
-      GlassPanelPill(
+      _button(
         key: const ValueKey('delivery-unassign'),
         label: l10n.unassignCourier,
         danger: true,
-        onPressed: _unassign,
+        onPressed: () =>
+            context.read<CouriersBloc>().add(CouriersUnassign(_order.id)),
       ),
     ];
   }
@@ -462,29 +758,21 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     required bool primary,
     required bool allowed,
   }) {
-    if (money.toPay <= 0) return const [];
+    if (!DeliveryMoves.offersCourierPaid(_order)) return const [];
     return [
       const SizedBox(height: AppSpace.s3),
       _gated(
         allowed: allowed,
         hint: l10n.needsPaymentRight,
-        // No icon: in the 280px column the label needs every pixel —
-        // "Курьер оплатил 1250.00 TMT" only fits without one.
-        // Главная кнопка панели, когда заказ готов; до того — тихая таблетка.
-        button: primary
-            ? GlassPrimaryButton.compact(
-                key: const ValueKey('courier-paid'),
-                label: l10n.courierPaidAction(Money.format(money.toPay)),
-                expand: true,
-                busy: _busy == _Busy.pay,
-                onPressed: allowed && _busy == null ? _courierPaid : null,
-              )
-            : GlassPanelPill(
-                key: const ValueKey('courier-paid'),
-                label: l10n.courierPaidAction(Money.format(money.toPay)),
-                busy: _busy == _Busy.pay,
-                onPressed: allowed && _busy == null ? _courierPaid : null,
-              ),
+        button: _button(
+          key: const ValueKey('courier-paid'),
+          // No icon: in the 280px column the label needs every pixel —
+          // "Курьер оплатил 1250.00 TMT" only fits without one.
+          label: l10n.courierPaidAction(Money.format(money.toPay)),
+          next: primary,
+          busy: _busy == _Busy.pay,
+          onPressed: allowed && !_locked ? _courierPaid : null,
+        ),
       ),
       const SizedBox(height: AppSpace.s1),
       _caption(l10n.courierWillCollect(Money.format(money.fromGuest))),
@@ -503,12 +791,12 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       _gated(
         allowed: allowed,
         hint: l10n.needsPaymentRight,
-        button: GlassPanelPill(
+        button: _button(
           key: const ValueKey('delivery-delivered'),
           label: l10n.markDeliveredAction,
           icon: Icons.check,
           busy: _busy == _Busy.delivered,
-          onPressed: allowed && _busy == null ? _markDelivered : null,
+          onPressed: allowed && !_locked ? _markDelivered : null,
         ),
       ),
       const SizedBox(height: AppSpace.s1),
@@ -524,20 +812,20 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     required bool allowed,
   }) {
     final amount = _order.amountDue;
-    if (amount <= 0) return const [];
+    if (!DeliveryMoves.offersCardReceived(_order)) return const [];
     return [
       const SizedBox(height: AppSpace.s3),
       _gated(
         allowed: allowed,
         hint: l10n.needsPaymentRight,
-        // The sum goes underneath: "Оплата картой получена — 1250.00 TMT"
-        // is cut short in the 280px column, and the figure is what matters.
-        button: GlassPrimaryButton.compact(
+        button: _button(
           key: const ValueKey('card-received'),
+          // The sum goes underneath: "Оплата картой получена — 1250.00 TMT"
+          // is cut short in the 280px column, and the figure is what matters.
           label: l10n.cardPaymentReceivedAction,
-          expand: true,
+          next: true,
           busy: _busy == _Busy.card,
-          onPressed: allowed && _busy == null ? _cardReceived : null,
+          onPressed: allowed && !_locked ? _cardReceived : null,
         ),
       ),
       const SizedBox(height: AppSpace.s1),
@@ -566,15 +854,13 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       _gated(
         allowed: canReturn,
         hint: l10n.needsPaymentRight,
-        // Белая таблетка с красной подписью: на бледно-красной панели
-        // сорванной поездки она читается кнопкой и без обводки.
-        button: GlassPanelPill(
+        // Опасное — красной подписью на белой таблетке, без заливки.
+        button: _button(
           key: const ValueKey('food-returned'),
           label: l10n.foodReturned,
-          icon: Icons.arrow_back,
           danger: true,
           busy: _busy == _Busy.foodBack,
-          onPressed: canReturn && _busy == null ? _foodReturned : null,
+          onPressed: canReturn && !_locked ? _foodReturned : null,
         ),
       ),
       const SizedBox(height: AppSpace.s1),
@@ -588,11 +874,11 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       _gated(
         allowed: canHandOn,
         hint: canAssign ? l10n.needsPaymentRight : l10n.needsAssignRight,
-        button: GlassPanelPill(
+        button: _button(
           key: const ValueKey('failed-reassign'),
           label: l10n.reassignCourier,
           busy: _busy == _Busy.reassign,
-          onPressed: canHandOn && _busy == null ? _reassignAfterFailure : null,
+          onPressed: canHandOn && !_locked ? _reassignAfterFailure : null,
         ),
       ),
       const SizedBox(height: AppSpace.s2),
@@ -619,9 +905,9 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const GlassGlyph.of(
-                Icons.lock_outline,
-                size: 14,
+              const GlassGlyph(
+                GlassIcons.lock,
+                size: 13,
                 color: AppColors.ink3,
               ),
               const SizedBox(width: 4),
@@ -639,20 +925,6 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     );
   }
 
-  void _unassign() =>
-      context.read<CouriersBloc>().add(CouriersUnassign(_order.id));
-
-  /// «Снять с заказа» в окне курьера — тогда же, когда кнопка есть в панели:
-  /// курьер назван и ещё не выехал.
-  VoidCallback? _unassignIfAllowed(CourierDelivery? delivery) {
-    final status = delivery?.status;
-    final allowed =
-        (delivery?.hasCourier ?? false) &&
-        status != null &&
-        status.isBeforeTheRoad;
-    return allowed ? _unassign : null;
-  }
-
   Widget _caption(String text, {Color color = AppColors.ink3}) => Text(
     text,
     textAlign: TextAlign.center,
@@ -663,19 +935,15 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     key: const ValueKey('delivery-error'),
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const GlassGlyph.of(
-        Icons.error_outline,
-        size: 16,
-        color: AppColors.tintInk,
+      const Padding(
+        padding: EdgeInsets.only(top: 1),
+        child: GlassGlyph(GlassIcons.alert, size: 14, color: AppColors.tintInk),
       ),
-      const SizedBox(width: 6),
+      const SizedBox(width: 4),
       Expanded(
         child: Text(
           text,
-          style: AppStyle.caption.copyWith(
-            color: AppColors.tintInk,
-            fontWeight: FontWeight.w700,
-          ),
+          style: AppStyle.caption.copyWith(color: AppColors.tintInk),
         ),
       ),
     ],
@@ -697,7 +965,14 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const GlassGlyph.of(Icons.check, size: 16, color: AppColors.ink3),
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: GlassGlyph(
+              GlassIcons.check,
+              size: 16,
+              color: AppColors.ink3,
+            ),
+          ),
           const SizedBox(width: AppSpace.s2),
           Expanded(
             child: Text(
@@ -713,107 +988,50 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
   // ---------------------------------------------------------------- actions
 
   /// Runs one money move with the button busy, and puts what went wrong
-  /// under it. On failure the list is re-read: if the box did take the money
+  /// under it — at once, before the re-read. On failure the list is re-read: if the box did take the money
   /// after all, the stage moves on by itself and the button goes away —
   /// which is the guard against paying twice.
   Future<bool> _run(_Busy what, Future<void> Function() action) async {
-    final l10n = l10nOfRead(context);
-    final orders = context.read<OrderProvider>();
+    if (!mounted) return false;
+    final moves = OrderMovesScope.read(context);
+    final id = _order.id;
+    if (moves != null && !moves.begin(id)) return false;
     setState(() {
       _busy = what;
       _error = null;
     });
-    try {
-      await action();
-      return true;
-    } catch (error) {
-      if (mounted) {
-        setState(
-          () => _error = error is ApiRefusal
-              ? error.message
-              : error is BoxTooOld
-              ? l10n.markDeliveredNeedsBoxUpdate
-              : l10n.moneyNotSaved,
-        );
-      }
-      try {
-        await orders.softRefresh();
-      } catch (_) {
-        // The line under the button already says it did not go through.
-      }
-      return false;
-    } finally {
-      if (mounted) setState(() => _busy = null);
-    }
+    final error = await DeliveryMoves.attempt(
+      context,
+      action,
+      // Сразу, до перечитывания списка: это деньги.
+      onRefused: (message) {
+        if (mounted) setState(() => _error = message);
+      },
+    );
+    // «Занято» — до конца перечитывания.
+    moves?.end(id);
+    if (mounted) setState(() => _busy = null);
+    return error == null;
   }
 
-  Future<void> _courierPaid() async {
-    final l10n = l10nOfRead(context);
-    final orders = context.read<OrderProvider>();
-    final money = DeliveryMoney.of(_order);
-    final amount = money.toPay;
-    final courier = widget.couriers.deliveryFor(_order.id)?.courier?.name ?? '';
+  Future<void> _courierPaid() => DeliveryMoves.courierPaid(
+    context,
+    _order,
+    widget.couriers,
+    (action) => _run(_Busy.pay, action),
+  );
 
-    final ok = await showConfirmDialog(
-      context: context,
-      title: l10n.courierPaidConfirmTitle(Money.format(amount)),
-      message: l10n.courierPaidConfirmBody(
-        courier,
-        Money.format(money.fromGuest),
-      ),
-      cancelLabel: l10n.cancel,
-      confirmLabel: l10n.paymentTake(Money.format(amount)),
-    );
-    if (ok != true || !mounted) return;
-    // An ordinary cash payment on the box, into the open shift. No change to
-    // give and no amount to type: the courier hands over exactly this.
-    await _run(
-      _Busy.pay,
-      () =>
-          orders.payOrder(_order.id, amount, type: 'CASH', givenAmount: amount),
-    );
-  }
+  Future<void> _cardReceived() => DeliveryMoves.cardReceived(
+    context,
+    _order,
+    (action) => _run(_Busy.card, action),
+  );
 
-  Future<void> _cardReceived() async {
-    final l10n = l10nOfRead(context);
-    final orders = context.read<OrderProvider>();
-    final amount = _order.amountDue;
-
-    final ok = await showConfirmDialog(
-      context: context,
-      title: l10n.cardPaymentConfirmTitle(Money.format(amount)),
-      message: l10n.cardPaymentConfirmBody,
-      cancelLabel: l10n.cancel,
-      confirmLabel: l10n.paymentTake(Money.format(amount)),
-    );
-    if (ok != true || !mounted) return;
-    // The ordinary card payment on the box. Once the whole total is in, the
-    // box closes a delivered card order by itself.
-    await _run(
-      _Busy.card,
-      () => orders.payOrder(_order.id, amount, type: 'CARD'),
-    );
-  }
-
-  Future<void> _markDelivered() async {
-    final l10n = l10nOfRead(context);
-    final orders = context.read<OrderProvider>();
-    final couriers = context.read<CouriersBloc>();
-
-    final ok = await showConfirmDialog(
-      context: context,
-      title: l10n.markDeliveredConfirmTitle,
-      message: l10n.markDeliveredConfirmBody,
-      cancelLabel: l10n.cancel,
-      confirmLabel: l10n.markDeliveredAction,
-    );
-    if (ok != true || !mounted) return;
-    final done = await _run(
-      _Busy.delivered,
-      () => orders.markDelivered(_order.id),
-    );
-    if (done) couriers.add(CouriersLoadForOrder(_order.id, force: true));
-  }
+  Future<void> _markDelivered() => DeliveryMoves.markDelivered(
+    context,
+    _order,
+    (action) => _run(_Busy.delivered, action),
+  );
 
   Future<void> _foodReturned() async {
     final l10n = l10nOfRead(context);
@@ -857,8 +1075,6 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     final courierId = await showAssignCourierDrawer(
       context: context,
       couriers: bloc.state.assignable,
-      order: _order,
-      delivery: bloc.state.deliveryFor(_order.id),
     );
     if (courierId == null || !mounted) return;
 
@@ -881,86 +1097,18 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     bloc.add(CouriersAssign(orderId: _order.id, courierId: courierId));
   }
 
-  Future<void> _pickCourier() async {
-    final bloc = context.read<CouriersBloc>();
-    final delivery = bloc.state.deliveryFor(_order.id);
-    final courierId = await showAssignCourierDrawer(
-      context: context,
-      couriers: bloc.state.assignable,
-      order: _order,
-      delivery: delivery,
-      onUnassign: _unassignIfAllowed(delivery),
-    );
-    if (courierId == null) return;
-    bloc.add(CouriersAssign(orderId: _order.id, courierId: courierId));
-  }
+  Future<void> _pickCourier() => DeliveryMoves.pickCourier(context, _order.id);
 }
 
-/// Кнопка панели доставки и блока курьера: белая таблетка 44 px во всю
-/// ширину колонки (`GlassPill`), опасная — красной подписью, подсказка
-/// следующего шага ([next]) — чёрная. Пока её дело идёт, не нажимается и
-/// крутит колесо справа.
-class GlassPanelPill extends StatelessWidget {
-  const GlassPanelPill({
-    super.key,
-    required this.label,
-    this.icon,
-    this.onPressed,
-    this.danger = false,
-    this.next = false,
-    this.busy = false,
-  });
+/// Тон старого значка состояния — видом чипа «Стекла».
+GlassChipKind glassChipOfTone(DsTone tone) => switch (tone) {
+  DsTone.success => GlassChipKind.ok,
+  DsTone.warning => GlassChipKind.wait,
+  DsTone.error => GlassChipKind.tint,
+  DsTone.info => GlassChipKind.time,
+  _ => GlassChipKind.soft,
+};
 
-  final String label;
-  final IconData? icon;
-  final VoidCallback? onPressed;
-  final bool danger;
-
-  /// Чёрная: то, что на этом заказе делают следующим («Назначить»).
-  final bool next;
-  final bool busy;
-
-  @override
-  Widget build(BuildContext context) {
-    final pill = GlassPill(
-      label: label,
-      icon: icon,
-      height: AppLayout.touchMin,
-      horizontalPadding: 12,
-      tone: next
-          ? GlassPillTone.selected
-          : (danger ? GlassPillTone.danger : GlassPillTone.strong),
-      blur: false,
-      expand: true,
-      onPressed: busy ? null : onPressed,
-    );
-    if (!busy) return pill;
-    return Stack(
-      alignment: Alignment.centerRight,
-      children: [
-        pill,
-        Padding(
-          padding: const EdgeInsets.only(right: 14),
-          child: SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: next ? AppColors.onSelected : AppColors.ink3,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Чип состояния поездки в красках «Стекла».
+/// Цвет плашки состояния курьера в окне выбора курьера.
 GlassChipKind deliveryStatusChipKind(DeliveryRunStatus status) =>
-    switch (deliveryStatusTone(status)) {
-      DsTone.success => GlassChipKind.ok,
-      DsTone.warning => GlassChipKind.wait,
-      DsTone.error => GlassChipKind.tint,
-      DsTone.info => GlassChipKind.book,
-      _ => GlassChipKind.soft,
-    };
+    glassChipOfTone(deliveryStatusTone(status));

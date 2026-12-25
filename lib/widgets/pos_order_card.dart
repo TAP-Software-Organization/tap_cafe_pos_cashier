@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:tap_console/config/api_config.dart';
 import 'package:tap_console/l10n/app_l10n.dart';
 import 'package:tap_console/screens/quick_order_screen.dart'
     show scheduledLabel;
@@ -17,28 +15,17 @@ import '../utils/money.dart';
 import '../utils/glass_layout.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
-import 'bill_picker_drawer.dart';
-import '../utils/api_error_message.dart';
-import 'confirm_dialog.dart';
-import '../screens/order_edit_screen.dart';
-import '../screens/table_time/table_time_billing.dart';
 import 'delivery_stage.dart';
 import 'order_courier_block.dart';
 import 'order_delivery_panel.dart';
 import 'order_line_editor.dart';
-import 'order_service_picker.dart';
-import 'order_money_dialog.dart';
-import 'payment_drawer.dart';
-import 'split_order_drawer.dart';
-import 'void_payment_drawer.dart';
+import 'order_actions.dart';
 import '../providers/language_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/bill_discounts.dart';
 import '../utils/cancel_reasons.dart';
 import '../blocs/couriers/couriers_state.dart';
-import 'dish_photo_placeholder.dart';
 import '../utils/phone_input_formatter.dart';
-import '../utils/photo_decode.dart';
 
 /// A delivery drawn the courier-prepay way: its stage, and the runs the
 /// couriers bloc holds. Null for every other order — and for a delivery from
@@ -52,6 +39,9 @@ class _AddonRow {
   final double price;
 }
 
+/// Блок кнопок строки доставки на узком экране.
+const double _kNarrowDeliveryBlock = 218;
+
 class PosOrderCard extends StatelessWidget {
   const PosOrderCard({
     super.key,
@@ -59,7 +49,12 @@ class PosOrderCard extends StatelessWidget {
     this.expanded = true,
     this.onToggleExpanded,
     this.game,
+    this.rowActions = true,
   });
+
+  /// Кнопки действий в самой строке списка — как на макетах доставки и «с
+  /// собой». Во «Всех заказах» их нет: там строка ведёт внутрь стрелкой.
+  final bool rowActions;
 
   final PosOrder order;
 
@@ -154,12 +149,12 @@ class PosOrderCard extends StatelessWidget {
               boxShadow: AppShadow.inset,
             )
           : BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.tile)),
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: expanded ? Clip.antiAlias : Clip.none,
       child: Column(
         children: [
           _buildHeader(context, delivery),
           if (expanded) ...[
-            const Divider(height: 1, color: AppColors.hair),
+            const GlassHair(),
             // Вместе с блюдами: свёрнутая карточка отвечает, чей это счёт и
             // на сколько он, а разбор времени нужен, когда её раскрыли.
             ?game,
@@ -203,7 +198,7 @@ class PosOrderCard extends StatelessWidget {
     final (fill, ink) = _stateColors;
     return Container(
       width: GlassLayout.of(context).narrow ? 100 : 116,
-      height: 58,
+      height: 64,
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.g2),
       decoration: BoxDecoration(
         color: fill,
@@ -238,280 +233,475 @@ class PosOrderCard extends StatelessWidget {
     );
   }
 
+  /// Что под суммой: стадия доставки, а если сказать о ней нечего — кто
+  /// везёт или как платит гость; у остальных — сколько осталось.
+  String _sumNote(BuildContext context, _DeliveryView? delivery) {
+    final l10n = l10nOf(context);
+    final courier = delivery?.couriers.deliveryFor(order.id)?.courier?.name;
+    final named = courier != null && courier.trim().isNotEmpty;
+    // «Готов · ждёт оплаты курьера» уже сказано блоком слева и чёрной
+    // кнопкой; под суммой, как на макете, — кто везёт.
+    if (named && delivery?.stage == DeliveryStage.courierToPay) {
+      return l10n.ordersGlassCourierIs(courier.trim());
+    }
+    final stage = _stageLabel(context, delivery);
+    if (stage != null) return stage;
+    final status = order.orderStatus.toUpperCase();
+    if (status == 'CANCELLED') return '—';
+    if (status == 'CLOSED') return l10n.paymentPaid;
+    if (order.isPartlyPaid) {
+      return '${l10n.paymentDue} ${Money.format(order.amountDue)}';
+    }
+    if (order.orderType.toUpperCase() == 'DELIVERY') {
+      if (named) return l10n.ordersGlassCourierIs(courier.trim());
+      return order.isCardPayment
+          ? l10n.ordersGlassGuestPaysCard
+          : l10n.ordersGlassGuestPaysCourier;
+    }
+    return l10n.paymentDue;
+  }
+
+  /// Действия над этим заказом и условия их доступности — общие с экраном
+  /// заказа и строками списков ([OrderActions]).
+  OrderActions _actions(BuildContext context, _DeliveryView? delivery) =>
+      OrderActions.watch(
+        context,
+        order,
+        stage: delivery?.stage,
+        couriers: delivery?.couriers,
+      );
+
+  /// Главная кнопка строки доставки — тот же ход, что стоит в панели
+  /// доставки раскрытой карточки: условия, права и вызов бокса — в
+  /// [OrderActions]. Где у стадии выбор из двух (доставка сорвалась) или
+  /// бокс ещё не ответил про курьера, строка открывает карточку.
+  Widget _deliveryRowMain(
+    BuildContext context,
+    OrderActions actions,
+    double width,
+  ) {
+    final l10n = l10nOf(context);
+    final stage = actions.stage;
+
+    final busy = _rowBusy(context);
+
+    Widget courierPaid(String label, _RowTone tone) => _RowMove(
+      key: const ValueKey('order-row-courier-paid'),
+      orderId: order.id,
+      label: label,
+      tone: tone,
+      width: width,
+      allowed: actions.canCourierPaid,
+      hint: l10n.needsPaymentRight,
+      go: (context, run) => actions.courierPaid(run),
+    );
+
+    switch (actions.deliveryNextMove) {
+      case DeliveryNextMove.assign:
+        return _RowButton(
+          key: const ValueKey('order-row-assign'),
+          label: l10n.ordersGlassAssignCourier,
+          tone: _RowTone.selected,
+          width: width,
+          onPressed: busy || (actions.couriers?.isSaving ?? false)
+              ? null
+              : actions.assignCourier,
+        );
+      case DeliveryNextMove.courierPaid:
+        // На любой стадии эта кнопка делает одно: ПРИНИМАЕТ у курьера
+        // наличные за заказ в открытую смену. Еду она курьеру не отдаёт и
+        // ничего про выдачу не записывает — поэтому подпись говорит про
+        // деньги, а не «Отдать курьеру», как на макете. Курьер ещё здесь —
+        // «Курьер оплатил X», теми же словами, что кнопка панели; уже уехал
+        // без оплаты — «Курьер сдал деньги». Чёрная — когда это следующий
+        // шаг: еда готова, курьер назван.
+        return stage == DeliveryStage.takenUnpaid
+            ? courierPaid(l10n.ordersGlassCourierMoney, _RowTone.glass)
+            : courierPaid(
+                // На узком экране сумма в кнопку не входит — подпись ужалась
+                // бы до нечитаемой; сумму называет окно с вопросом.
+                GlassLayout.of(context).narrow
+                    ? l10n.ordersGlassCourierPaid
+                    : l10n.courierPaidAction(
+                        Money.format(DeliveryMoney.of(order).toPay),
+                      ),
+                stage == DeliveryStage.courierToPay
+                    ? _RowTone.selected
+                    : _RowTone.glass,
+              );
+      case DeliveryNextMove.cardReceived:
+        return _RowMove(
+          key: const ValueKey('order-row-card-received'),
+          orderId: order.id,
+          label: l10n.cardPaymentReceivedAction,
+          tone: _RowTone.selected,
+          width: width,
+          allowed: actions.canCardReceived,
+          hint: l10n.needsPaymentRight,
+          go: (context, run) => actions.cardReceived(run),
+        );
+      case DeliveryNextMove.delivered:
+        return _RowMove(
+          key: const ValueKey('order-row-delivered'),
+          orderId: order.id,
+          label: l10n.markDeliveredAction,
+          tone: _RowTone.glass,
+          width: width,
+          allowed: actions.canMarkDelivered,
+          hint: l10n.needsPaymentRight,
+          go: (context, run) => actions.markDelivered(run),
+        );
+      case DeliveryNextMove.open:
+        return _RowButton(
+          key: const ValueKey('order-row-main'),
+          label: l10n.ordersGlassOpen,
+          width: width,
+          onPressed: onToggleExpanded,
+        );
+    }
+  }
+
+  /// По этому заказу уже идёт ход с деньгами: пока бокс не ответил, ни одна
+  /// кнопка строки не нажимается — куда бы строка за это время ни переехала.
+  bool _rowBusy(BuildContext context) =>
+      OrderMovesScope.maybeOf(context)?.isBusy(order.id) ?? false;
+
+  /// Кнопки строки: главное действие и второе рядом. Доступность и сами
+  /// действия — те же, что у кнопок раскрытой карточки ([OrderActions]).
+  List<Widget> _rowButtons(BuildContext context, _DeliveryView? delivery) {
+    final l10n = l10nOf(context);
+    final g = GlassLayout.of(context);
+    final actions = _actions(context, delivery);
+    final status = order.orderStatus.toUpperCase();
+    final busy = _rowBusy(context);
+    // На узком экране вторая кнопка шире первой подписи не бывает («Выдать»
+    // короче, чем «Оплатить» со значком), поэтому место делится почти
+    // поровну — иначе «Оплатить» ужималась и читалась мельче «Счёта».
+    final mainWidth = g.narrow ? 122.0 : 178.0;
+    final secondWidth = g.narrow ? 110.0 : 128.0;
+    // Все кнопки строки доставки занимают один и тот же блок. На узком он
+    // уже: освободившееся место отдано подписи под суммой, где стоит стадия
+    // («Забрал без оплаты») — её нельзя обрезать.
+    final deliveryBlock = g.narrow
+        ? _kNarrowDeliveryBlock
+        : mainWidth + AppSpace.g5 + secondWidth;
+
+    if (_waiting) {
+      // Новый заказ открывают, а не принимают вслепую: внутри виден состав
+      // и стоит «Принять». Красная — только тому, кто может принять.
+      return [
+        _RowButton(
+          key: const ValueKey('order-row-open'),
+          label: actions.mayCreate
+              ? l10n.ordersGlassOpenAndAccept
+              : l10n.ordersGlassOpen,
+          icon: Icons.chevron_right,
+          tone: actions.mayCreate ? _RowTone.primary : _RowTone.glass,
+          width: delivery != null
+              ? deliveryBlock
+              : mainWidth + secondWidth + AppSpace.g5,
+          onPressed: onToggleExpanded,
+        ),
+      ];
+    }
+
+    Widget pay() => _RowButton(
+      key: const ValueKey('order-row-pay'),
+      label: l10n.payOrder,
+      icon: Icons.credit_card,
+      width: secondWidth,
+      onPressed: busy ? null : actions.pay,
+    );
+
+    Widget? main;
+    Widget? second;
+
+    if (delivery != null) {
+      if (actions.hasLiveActions) {
+        // «Другая оплата»: гость расплатился у стойки, а не курьеру. Случай
+        // редкий, а рядом стоит ход с деньгами курьера — поэтому она не
+        // вторая «Оплатить» во весь рост, а значок с подсказкой: на виду,
+        // но слабее главного хода. Главная кнопка забирает её место.
+        if (actions.canPay) {
+          second = GlassIconButton(
+            key: const ValueKey('order-row-pay'),
+            icon: Icons.credit_card,
+            tooltip: l10n.otherPayment,
+            color: AppColors.ink2,
+            blur: false,
+            onPressed: busy ? null : actions.pay,
+          );
+        }
+        main = _deliveryRowMain(
+          context,
+          actions,
+          second == null
+              ? deliveryBlock
+              : deliveryBlock - AppLayout.control - AppSpace.g5,
+        );
+      }
+    } else {
+      // Выдать пакет — ход стойки; он переживает оплату.
+      if (actions.canHandOver) {
+        main = _RowButton(
+          key: const ValueKey('order-row-main'),
+          label: l10n.handOverOrder,
+          tone: status == 'READY' || status == 'CLOSED'
+              ? _RowTone.selected
+              : _RowTone.glass,
+          width: mainWidth,
+          // Из строки — с вопросом: отменить «выдан» в кассе нечем.
+          onPressed: busy ? null : actions.handOverAsked,
+        );
+      }
+      // Сначала счёт, потом оплата — тот же порядок, что в карточке.
+      if (actions.canPay) {
+        second = pay();
+      } else if (actions.canPrintBill) {
+        second = _RowButton(
+          key: const ValueKey('order-row-bill'),
+          label: l10n.ordersGlassBill,
+          icon: Icons.receipt_long,
+          width: secondWidth,
+          onPressed: busy ? null : actions.printBill,
+        );
+      }
+      // Закрытый заказ: копию чека гость просит и после оплаты.
+      if (second == null && actions.canReprintClosed) {
+        second = _RowButton(
+          key: const ValueKey('order-row-receipt'),
+          label: l10n.ordersGlassReceipt,
+          icon: Icons.print_outlined,
+          width: secondWidth,
+          onPressed: busy ? null : actions.reprintClosed,
+        );
+      }
+    }
+
+    return [
+      ?main,
+      if (main != null && second != null) const SizedBox(width: AppSpace.g5),
+      ?second,
+      if (main == null && second == null)
+        const _RowChevron(icon: Icons.chevron_right),
+    ];
+  }
+
+  /// Строка списка, как на макетах GlassDelivery / GlassTakeaway /
+  /// GlassAllOrders: блок состояния, кто и куда, время, сумма, действия.
   Widget _buildHeader(BuildContext context, _DeliveryView? delivery) {
-    final strong = AppStyle.body.copyWith(
-      color: AppColors.ink,
-      fontWeight: FontWeight.w800,
-    );
-    final quiet = AppStyle.label.copyWith(
-      color: AppColors.ink2,
-      fontWeight: FontWeight.w600,
-    );
+    final l10n = l10nOf(context);
+    final status = order.orderStatus.toUpperCase();
+    final cancelled = status == 'CANCELLED';
 
-    // The leading facts, joined by dividers rather than each carrying one, so
-    // a takeaway order — which has no table — does not leave a dangling
-    // separator behind. Каждый может потерять буквы, но не сломать строку:
-    // ширину делят блок состояния, сумма и кнопка.
-    final facts = <Widget>[
-      if (order.tableName != null)
-        Flexible(
+    final dishes = order.items
+        .where((i) => i.status.toUpperCase() != 'CANCELLED')
+        .length;
+    final cancelReason = cancelled ? order.cancelledReason?.trim() : null;
+
+    final String who;
+    final String details;
+    if (rowActions) {
+      // Список одного вида или счета стола. Первая строка — чей это заказ:
+      // стол, имя, телефон; без них — вид заказа, больше назвать нечем.
+      // Вторая, серым: куда везти (у доставки — только адрес, как на
+      // макете), к какому часу, сколько блюд и что просил гость.
+      who = [
+        ?order.tableName,
+        ?_guestName,
+        if (_isOffPremise) ?_customerPhone,
+      ].join(' · ');
+      details = [
+        ?order.fullAddress,
+        if (order.scheduledFor != null)
+          scheduledLabel(l10n, order.scheduledFor!),
+        if (order.fullAddress == null && dishes > 0)
+          l10n.ordersGlassDishes(dishes),
+        if (_orderNote != null) '«${_orderNote!}»',
+      ].join(' · ');
+    } else {
+      // «Все заказы»: в одном списке лежит всё подряд, поэтому первая
+      // строка называет вид и стол, а вторая — кто, куда и сколько.
+      who = [_orderTypeLabel(context), ?order.tableName].join(' · ');
+      details = [
+        ?order.fullAddress,
+        ?_guestName,
+        if (_isOffPremise && order.fullAddress == null) ?_customerPhone,
+        if (dishes > 0) l10n.ordersGlassDishes(dishes),
+        if (cancelReason != null && cancelReason.isNotEmpty) cancelReason,
+        if (_orderNote != null) '«${_orderNote!}»',
+      ].join(' · ');
+    }
+    // Вторую строку ведёт значок: булавка у адреса, часы у «заберут к».
+    final IconData? lead = rowActions && order.fullAddress != null
+        ? Icons.location_on_outlined
+        : rowActions && order.scheduledFor != null
+        ? Icons.schedule
+        : null;
+
+    final stage = _stageLabel(context, delivery);
+    final taken = _takenAt?.toLocal();
+
+    final row = LayoutBuilder(
+      builder: (context, box) {
+        final g = GlassLayout.of(context);
+        // Тесная строка (узкий экран с раскрытой шторкой разделов): первой
+        // уходит колонка времени, потом подпись под суммой сжимается.
+        final tight = box.maxWidth < 700;
+        final buttons = expanded || onToggleExpanded == null
+            ? <Widget>[
+                if (onToggleExpanded != null)
+                  const _RowChevron(icon: Icons.keyboard_arrow_up),
+              ]
+            : rowActions
+            ? _rowButtons(context, delivery)
+            : const <Widget>[_RowChevron(icon: Icons.chevron_right)];
+
+        return SizedBox(
+          height: 64,
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.table_restaurant_outlined,
-                size: 18,
-                color: AppColors.ink2,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  order.tableName!,
-                  style: strong,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ),
-      // Имя — рядом со столом, потому что отвечает на тот же вопрос: чей это
-      // счёт. В шапке, а не только в раскрытой карточке: зал ищет «заказ
-      // Мяхри» среди свёрнутых, и ради имени пришлось бы открывать каждый
-      // (Расул, 19 дек 2026).
-      if (_guestName != null)
-        Flexible(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.person_outline, size: 18, color: AppColors.ink2),
-              const SizedBox(width: 4),
-              // Длинное имя теряет буквы, а не ломает строку.
-              Flexible(
-                child: Text(
-                  _guestName!,
-                  style: strong,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ),
-      Flexible(
-        child: Text(
-          _orderTypeLabel(context),
-          // Без стола и без имени вид заказа — единственное, что его
-          // называет: тогда он стоит первым и крупно.
-          style: order.tableName == null && _guestName == null ? strong : quiet,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-      // Приготовить к: «к 18:30» — к какому часу заказ должен быть готов.
-      if (order.scheduledFor != null)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.schedule, size: 16, color: AppColors.accentBrand),
-            const SizedBox(width: 4),
-            Text(
-              scheduledLabel(l10nOf(context), order.scheduledFor!),
-              style: AppStyle.label.copyWith(color: AppColors.accentBrand),
-            ),
-          ],
-        ),
-    ];
-
-    // Вторая строка: куда везти, кому звонить, когда заказ завели и сколько
-    // он висит. Это факты другого рода: верхняя строка говорит, что это за
-    // заказ, вторая — как у него дела. Не помещаются — переносятся, а не
-    // обрезаются: номер телефона без цифр бессмыслен.
-    final whenFacts = <Widget>[
-      if (order.fullAddress != null)
-        // The one fact that can lose letters without losing its meaning.
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.location_on_outlined,
-                size: 15,
-                color: AppColors.ink2,
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  order.fullAddress!,
-                  style: AppStyle.caption.copyWith(color: AppColors.ink2),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ),
-      // A dine-in order is a table you walk up to; a delivery or a bag over
-      // the counter is a person on the phone, and the number lived only
-      // inside the opened card — so chasing one order meant opening every
-      // order.
-      if (_isOffPremise && _customerPhone != null)
-        _Fact(icon: Icons.call_outlined, label: _customerPhone!),
-      if (_takenAt != null)
-        _Fact(
-          icon: Icons.schedule,
-          label: _formatOrderDateTime(_takenAt!.toLocal()),
-        ),
-      // Только пока заказ живой: «висит четыре месяца» про закрытый счёт —
-      // это не про работу зала, а про то, когда его завели.
-      if (_takenAt != null && !order.isSettled) _OrderAge(since: _takenAt!),
-      // А у закрытого — когда он закрылся. Время приёма без него говорит
-      // половину: по карточке не понять, счёт вели десять минут или весь
-      // вечер. Отменённый считается закрытым так же: чем именно он кончился,
-      // уже сказано блоком слева.
-      // Кто закрыл — рядом со временем, одной подписью: «Закрыл: Miyassar,
-      // 19:12». У заказов, закрытых до этой записи, имени нет — тогда, как
-      // и раньше, одно время.
-      if (order.isSettled && order.settledAt != null)
-        _Fact(
-          icon: Icons.task_alt,
-          label: order.closedAt != null && order.closedByName != null
-              ? l10nOf(context).orderClosedBy(
-                  order.closedByName!,
-                  _formatOrderDateTime(order.closedAt!.toLocal()),
-                )
-              : l10nOf(context).orderSettledAt(
-                  _formatOrderDateTime(order.settledAt!.toLocal()),
-                ),
-        ),
-    ];
-
-    final stage = _buildStageBadge(context, delivery);
-    final narrow = GlassLayout.of(context).narrow;
-    // «Открыть и принять» обещает кнопку «Принять» внутри, а она есть только
-    // у того, кто создаёт заказы. Остальным — обычное «Открыть».
-    final offersAccept =
-        _waiting &&
-        !expanded &&
-        onToggleExpanded != null &&
-        (context.watch<AuthProvider>().user?.canCreateOrders ?? false);
-
-    final topRow = Row(
-      children: [
-        _buildStateBlock(context),
-        const SizedBox(width: AppSpace.g5),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  // The facts take what is left after the badge and the
-                  // chevron, instead of sharing the row with a Spacer.
-                  Expanded(child: Row(children: _withDividers(facts))),
-                  if (stage != null) ...[
-                    const SizedBox(width: AppSpace.g3),
-                    Flexible(child: stage),
+              _buildStateBlock(context),
+              const SizedBox(width: AppSpace.g5),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      who.isEmpty ? _orderTypeLabel(context) : who,
+                      style: AppStyle.body.copyWith(color: AppColors.ink),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (details.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          if (lead != null) ...[
+                            GlassGlyph.of(
+                              lead,
+                              size: 15,
+                              color: AppColors.ink3,
+                            ),
+                            const SizedBox(width: 5),
+                          ],
+                          Expanded(
+                            child: Text(
+                              details,
+                              style: AppStyle.caption.copyWith(
+                                color: AppColors.ink2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-              if (whenFacts.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: AppSpace.g5,
-                  runSpacing: 2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: whenFacts,
+              if (taken != null && !tight) ...[
+                const SizedBox(width: AppSpace.g5),
+                SizedBox(
+                  width: g.narrow ? 72 : 84,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        DateFormat('HH:mm').format(taken),
+                        style: AppStyle.body.copyWith(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        maxLines: 1,
+                      ),
+                      const SizedBox(height: 1),
+                      // Живому — сколько висит; закрытому — какого числа.
+                      if (!order.isSettled)
+                        _OrderAge(since: _takenAt!)
+                      else
+                        Text(
+                          DateFormat('dd.MM').format(taken),
+                          style: AppStyle.caption.copyWith(
+                            color: AppColors.ink3,
+                          ),
+                          maxLines: 1,
+                        ),
+                    ],
+                  ),
                 ),
               ],
+              // Сумма — пока карточка закрыта: в раскрытой она стоит крупно
+              // в итогах, и повторять её в шапке — второй счёт на карточке.
+              if (!expanded) ...[
+                const SizedBox(width: AppSpace.g5),
+                SizedBox(
+                  // На узком экране сумме тесно только рядом с кнопками:
+                  // во «Всех заказах» их нет, и колонка держит полную
+                  // ширину; у доставки под суммой стоит стадия.
+                  width: !g.narrow || !rowActions
+                      ? 170
+                      : delivery != null
+                      ? 136
+                      : 112,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          Money.format(order.total),
+                          style: AppStyle.sum.copyWith(
+                            color: cancelled ? AppColors.ink3 : AppColors.ink,
+                            decoration: cancelled
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                          maxLines: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        _sumNote(context, delivery),
+                        key: stage == null
+                            ? null
+                            : const ValueKey('delivery-stage-badge'),
+                        style: AppStyle.caption.copyWith(color: AppColors.ink3),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                      ),
+                    ],
+                  ),
+                ),
+              ] else if (stage != null) ...[
+                const SizedBox(width: AppSpace.g5),
+                Flexible(
+                  child: Text(
+                    stage,
+                    key: const ValueKey('delivery-stage-badge'),
+                    style: AppStyle.caption.copyWith(color: AppColors.ink3),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+              if (buttons.isNotEmpty) const SizedBox(width: AppSpace.g5),
+              ...buttons,
             ],
           ),
-        ),
-        // Сумма — пока карточка закрыта: в раскрытой она стоит крупно над
-        // кнопками, и повторять её в шапке — второй счёт на той же карточке.
-        if (!expanded) ...[
-          const SizedBox(width: AppSpace.g5),
-          Text(
-            Money.format(order.total),
-            style: AppStyle.sum.copyWith(
-              color: order.orderStatus.toUpperCase() == 'CANCELLED'
-                  ? AppColors.ink3
-                  : AppColors.ink,
-              decoration: order.orderStatus.toUpperCase() == 'CANCELLED'
-                  ? TextDecoration.lineThrough
-                  : null,
-            ),
-            maxLines: 1,
-          ),
-        ],
-        if (onToggleExpanded != null) ...[
-          const SizedBox(width: AppSpace.g5),
-          _OpenHint(
-            expanded: expanded,
-            // На узком экране подписи нет: её место нужно фактам.
-            label: expanded || narrow
-                ? null
-                : offersAccept
-                ? l10nOf(context).ordersGlassOpenAndAccept
-                : l10nOf(context).ordersGlassOpen,
-            tooltip: expanded
-                ? l10nOf(context).ordersGlassCollapse
-                : l10nOf(context).ordersGlassOpen,
-            strong: offersAccept,
-          ),
-        ],
-      ],
+        );
+      },
     );
 
-    // What is actually on the order, under the facts about it. Only while the
-    // card is shut: opened, the lines themselves are right below with their
-    // prices and their own pictures, and a strip repeating them is noise.
-    //
-    // A cashier scanning a list of shut cards is looking for an order by what
-    // is in it — "the one with the two breakfasts" — and until now the only
-    // way to find out was to open each one in turn.
-    final dishes = _collapsedDishes(context);
-
     final header = Padding(
-      padding: const EdgeInsets.all(AppSpace.g4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          topRow,
-          // Комментарий — на свёрнутой карточке, а не только в развёрнутой.
-          //
-          // «Без лука», «позвонить за десять минут», «аллергия на орехи» —
-          // это то, ради чего заказ открывали бы поодиночке. Строкой под
-          // фактами и в кавычках: так её не спутать с названием блюда.
-          if (!expanded && _orderNote != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              '«${_orderNote!}»',
-              style: AppStyle.caption.copyWith(
-                color: AppColors.textBrand,
-                fontWeight: FontWeight.w700,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-          if (!expanded && dishes.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.s2),
-            // Wrap, а не Row: в ряду все фишки были Flexible и делили ширину
-            // поровну, так что «Гренки» оставляли пустое место, а «Батырма из
-            // баклажанов» рядом обрывалась. Здесь каждая занимает свою ширину,
-            // а лишние переходят на вторую строку.
-            Wrap(
-              spacing: AppSpace.s2,
-              runSpacing: AppSpace.s2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: dishes,
-            ),
-          ],
-        ],
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      child: row,
     );
 
     if (onToggleExpanded == null) return header;
@@ -532,25 +722,25 @@ class PosOrderCard extends StatelessWidget {
   /// Пока заказ закрыт, строка не нажимается: счёт пробит, и менять его
   /// надо не отсюда.
   Widget _serviceRow(BuildContext context, PosOrderServiceCharge service) {
-    final editable =
-        (context.watch<AuthProvider>().user?.canCreateOrders ?? false) &&
-        !order.isSettled;
+    final actions = OrderActions.watch(context, order);
+    final editable = actions.canAddService;
     final money = service.isDiscount
         ? '−${Money.amount(service.total)}'
         : Money.amount(service.total);
-    final color = service.isDiscount ? AppColors.textSuccess : null;
+    final color = service.isDiscount ? AppColors.ok : null;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: InkWell(
-        onTap: editable ? () => _addService(context) : null,
+        onTap: editable ? actions.addService : null,
         child: Row(
           children: [
             Expanded(
               child: Text(
                 _serviceLabel(context, service),
-                style: AppStyle.b2Regular.copyWith(
-                  color: AppColors.textSecondary,
+                style: AppStyle.label.copyWith(
+                  color: AppColors.ink2,
+                  fontWeight: FontWeight.w600,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -559,14 +749,16 @@ class PosOrderCard extends StatelessWidget {
             const SizedBox(width: AppSpace.s2),
             Text(
               '$money ${Money.currency}',
-              style: AppStyle.b2Semibold.copyWith(color: color),
+              maxLines: 1,
+              softWrap: false,
+              style: AppStyle.label.copyWith(color: color ?? AppColors.ink),
             ),
             if (editable) ...[
               const SizedBox(width: 4),
-              const Icon(
+              const GlassGlyph.of(
                 Icons.chevron_right,
                 size: 16,
-                color: AppColors.textTertiary,
+                color: AppColors.ink3,
               ),
             ],
           ],
@@ -585,19 +777,6 @@ class PosOrderCard extends StatelessWidget {
         : '${service.amount}';
     return '$name $rate%';
   }
-
-  /// Факты, разделённые чёрточками, а не каждый со своей: у заказа «с
-  /// собой» нет стола, и чёрточка при нём повисала в пустоте.
-  List<Widget> _withDividers(List<Widget> facts) => [
-    for (var i = 0; i < facts.length; i++) ...[
-      if (i > 0) ...[
-        const SizedBox(width: AppSpace.g3),
-        _headerDivider(),
-        const SizedBox(width: AppSpace.g3),
-      ],
-      facts[i],
-    ],
-  ];
 
   /// Когда заказ завели.
   ///
@@ -640,61 +819,22 @@ class PosOrderCard extends StatelessWidget {
     return typed == null || typed.isEmpty ? null : typed;
   }
 
-  /// Past this many the strip stops naming dishes and starts counting them:
-  /// a row of twelve chips is as unreadable as no row at all.
-  static const int _collapsedDishLimit = 6;
-
-  /// The dishes named under the header while the card is shut.
-  ///
-  /// Cancelled lines are left out — the strip is for recognising the order,
-  /// and a dish that came off is not in it any more.
-  List<Widget> _collapsedDishes(BuildContext context) {
-    final lang = LanguageProvider.instance.lang;
-    final lines = [
-      for (final item in order.items)
-        if (item.status.toUpperCase() != 'CANCELLED') item,
-    ];
-    if (lines.isEmpty) return const [];
-
-    final shown = lines.take(_collapsedDishLimit).toList();
-    final hidden = lines.length - shown.length;
-
-    return [
-      for (final item in shown) _DishChip(item: item, lang: lang),
-      if (hidden > 0)
-        Text(
-          '+$hidden',
-          style: AppStyle.b4Medium.copyWith(color: AppColors.textTertiary),
-        ),
-    ];
-  }
-
-  /// The badge at the end of the header. A delivery drawn the new way says
+  /// A delivery drawn the new way says
   /// its stage — "Оплачено курьером · в пути", "Не доставлен · …" — because
   /// the order status alone no longer tells a paid order from an unpaid one.
   /// An order nobody has taken yet still says so first, and the stages where
   /// nothing has happened to the money keep the order's own status.
   ///
-  /// Само состояние заказа теперь в блоке слева; здесь остаётся только
-  /// стадия доставки — то, чего в слове «Готов» нет. Null, когда сказать
+  /// Само состояние заказа — в блоке слева; здесь остаётся стадия доставки —
+  /// то, чего в слове «Готов» нет: строкой под суммой. Null, когда сказать
   /// сверх состояния нечего.
-  Widget? _buildStageBadge(BuildContext context, _DeliveryView? delivery) {
-    final stageBadge = delivery == null || _waiting
-        ? null
-        : deliveryStageBadge(
-            l10nOf(context),
-            delivery.stage,
-            delivery.couriers.deliveryFor(order.id),
-          );
-    if (stageBadge == null) return null;
-    return DsBadge(
-      key: const ValueKey('delivery-stage-badge'),
-      label: stageBadge.label,
-      tone: stageBadge.tone,
-      icon: stageBadge.icon,
-      // The fail reason is what gets cut first; the panel has it in full.
-      maxWidth: 300,
-    );
+  String? _stageLabel(BuildContext context, _DeliveryView? delivery) {
+    if (delivery == null || _waiting) return null;
+    return deliveryStageBadge(
+      l10nOf(context),
+      delivery.stage,
+      delivery.couriers.deliveryFor(order.id),
+    )?.label;
   }
 
   /// Why a cancelled order came off, under the header where the pill says
@@ -711,22 +851,33 @@ class PosOrderCard extends StatelessWidget {
     final reason = order.cancelledReason?.trim();
     if (reason == null || reason.isEmpty) return null;
 
+    // Красным текстом на волоске, без заливки: опасное в «Стекле» — это
+    // цвет слова, а не плашка.
     return Container(
       width: double.infinity,
-      color: AppColors.backgroundErrorSoft,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s4,
-        vertical: AppSpace.s3,
+      padding: const EdgeInsets.fromLTRB(14, AppSpace.g4, 14, AppSpace.g4),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.hair)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 16, color: AppColors.textError),
-          const SizedBox(width: AppSpace.s2),
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: GlassGlyph(
+              GlassIcons.alert,
+              size: 16,
+              color: AppColors.tintInk,
+            ),
+          ),
+          const SizedBox(width: AppSpace.g3),
           Expanded(
             child: Text(
               '${l10nOf(context).reasonLabel}: $reason',
-              style: AppStyle.paraSm.copyWith(color: AppColors.textError),
+              style: AppStyle.label.copyWith(
+                color: AppColors.tintInk,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -734,18 +885,27 @@ class PosOrderCard extends StatelessWidget {
     );
   }
 
-  Widget _headerDivider() => const Text(
-    '·',
-    style: TextStyle(
-      color: AppColors.ink3,
-      fontWeight: FontWeight.w800,
-      fontSize: 15,
-    ),
-  );
+  /// Кто и когда закрыл счёт — мелкой строкой в раскрытой карточке.
+  String? _settledLine(BuildContext context) {
+    final l10n = l10nOf(context);
+    if (!order.isSettled || order.settledAt == null) return null;
+    return order.closedAt != null && order.closedByName != null
+        ? l10n.orderClosedBy(
+            order.closedByName!,
+            _formatOrderDateTime(order.closedAt!.toLocal()),
+          )
+        : l10n.orderSettledAt(_formatOrderDateTime(order.settledAt!.toLocal()));
+  }
 
+  /// Раскрытая карточка — чек заказа с макета: слева строки блюд «2 × …» на
+  /// волоске, справа строки гостя, итоги и кнопки.
   Widget _buildContent(BuildContext context, _DeliveryView? delivery) {
+    final l10n = l10nOf(context);
+    final actions = _actions(context, delivery);
+    final settledLine = _settledLine(context);
+    final note = _orderNote;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
       child: Row(
         // Not IntrinsicHeight: a Wrap reports the height of one run, so with
         // two rows of dishes the panel was measured 49px short and overflowed.
@@ -773,15 +933,20 @@ class PosOrderCard extends StatelessWidget {
                       isFirst: group.round == order.rounds.first.round,
                     ),
                   for (var i = 0; i < group.items.length; i++)
-                    Padding(
-                      // One dish per line, read top to bottom. No rules
-                      // between them: the thumbnails already break the rows
-                      // up, and a grid of lines on a card this dense reads as
-                      // a spreadsheet.
-                      padding: EdgeInsets.only(
-                        bottom: i == group.items.length - 1 ? 0 : 14,
+                    // Строка блюда на волосяной линии, как строка чека на
+                    // макете заказа.
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: i == group.items.length - 1
+                            ? null
+                            : const Border(
+                                bottom: BorderSide(color: AppColors.hair),
+                              ),
                       ),
-                      child: _buildItemRow(context, group.items[i]),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        child: _buildItemRow(context, group.items[i]),
+                      ),
                     ),
                 ],
               ],
@@ -792,65 +957,107 @@ class PosOrderCard extends StatelessWidget {
             // Fixed rather than a share of the row: the money column holds
             // the same handful of figures whatever the order, and a flexible
             // one stole space the dishes needed.
-            width: 280,
-            padding: const EdgeInsets.only(left: AppSpace.s5),
+            width: GlassLayout.of(context).narrow ? 280 : 340,
+            padding: const EdgeInsets.only(left: AppSpace.s5, top: 2),
             decoration: const BoxDecoration(
-              border: Border(left: BorderSide(color: AppColors.borderDefault)),
+              border: Border(left: BorderSide(color: AppColors.hair)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  l10nOf(context).comment,
-                  style: AppStyle.b2Medium.copyWith(
-                    color: AppColors.textTertiary,
+                // Строки гостя, как в чеке макета: плотное стекло, значок
+                // слева. Комментарий — целиком, сколько бы строк он ни занял.
+                GlassSurface(
+                  level: GlassLevel.strong,
+                  radius: AppRadius.inner,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
                   ),
-                ),
-                Text(
-                  order.note?.trim().isNotEmpty == true
-                      ? order.note!
-                      : l10nOf(context).nothingInComments,
-                  style: AppStyle.b1Medium,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 2),
+                        child: GlassGlyph(
+                          GlassIcons.comment,
+                          size: 18,
+                          color: AppColors.ink2,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              l10n.comment,
+                              style: AppStyle.caption.copyWith(
+                                color: AppColors.ink3,
+                              ),
+                            ),
+                            Text(
+                              note ?? l10n.nothingInComments,
+                              style: AppStyle.label.copyWith(
+                                color: note == null
+                                    ? AppColors.ink2
+                                    : AppColors.ink,
+                                fontWeight: note == null
+                                    ? FontWeight.w600
+                                    : FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 // Имя на заказе. Гость за столиком представляется — «это для
                 // Мяхри», — и зал ищет его по имени, а не по номеру стола:
                 // на вынос и в зале с переставленной мебелью номер ничего не
                 // говорит. Раньше имя показывалось, только если приехало с
                 // сайта; теперь его можно вписать здесь.
-                const SizedBox(height: 12),
                 _GuestName(order: order),
                 // A fixed gap, not a Spacer: without IntrinsicHeight the
                 // column is min-sized and has no free space to hand out.
-                const SizedBox(height: AppSpace.s5),
+                const SizedBox(height: AppSpace.g5),
                 // Outside the action block on purpose: a closed or cancelled
                 // order has no buttons left, and what it came to is still the
                 // first thing anyone asks about it.
                 _buildMoneySummary(context, delivery),
                 // Закрытый заказ: кнопок у него не осталось, а копию чека
                 // гость просит и после оплаты.
-                if (order.orderStatus.toUpperCase() == 'CLOSED' &&
-                    (context.watch<AuthProvider>().user?.canCapturePayments ??
-                        false)) ...[
+                if (actions.canReprintClosed) ...[
                   const SizedBox(height: AppSpace.s4),
-                  _reprintClosedButton(context),
+                  GlassPill(
+                    key: const ValueKey('order-reprint-closed'),
+                    label: l10n.printReceipt,
+                    icon: Icons.print_outlined,
+                    expand: true,
+                    onPressed: actions.reprintClosed,
+                    blur: false,
+                  ),
                 ],
                 // Деньги на заказе есть — их можно снять: не та сумма, не тот
                 // способ, не тот заказ. Закрытый заказ после этого снова в
                 // работе.
-                if (_canVoidPayment(context)) ...[
+                if (actions.canVoidPayment) ...[
                   const SizedBox(height: AppSpace.s2),
-                  DsButton(
+                  GlassPill(
                     key: const ValueKey('order-void-payment'),
-                    label: l10nOf(context).voidPaymentTitle,
-                    icon: Icons.undo,
+                    label: l10n.voidPaymentTitle,
+                    icon: Icons.arrow_back,
                     expand: true,
-                    onPressed: () => showVoidPayment(context, order: order),
+                    onPressed: actions.voidPayment,
+                    blur: false,
                   ),
                 ],
-                if (_canShowActions(delivery)) ...[
+                if (actions.hasLiveActions) ...[
                   const SizedBox(height: AppSpace.s4),
-                  _buildActionButtons(context, delivery),
+                  _buildActionButtons(context, delivery, actions),
                 ],
                 // A delivered order has nothing left to press, only a line
                 // saying who carried it and when.
@@ -862,13 +1069,15 @@ class PosOrderCard extends StatelessWidget {
                   ),
                 // Полный номер смены, мелко и один раз: на чеке и в шапке
                 // карточки стоит короткий 1…100, а этот нужен, когда заказ
-                // ищут в отчёте или сверяют с боксом.
+                // ищут в отчёте или сверяют с боксом. Рядом — кто и когда
+                // закрыл счёт.
                 const SizedBox(height: AppSpace.s3),
                 Text(
-                  l10nOf(context).orderFullId(order.orderNumber),
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
+                  [
+                    l10n.orderFullId(order.orderNumber),
+                    ?settledLine,
+                  ].join(' · '),
+                  style: AppStyle.caption.copyWith(color: AppColors.ink3),
                 ),
               ],
             ),
@@ -877,22 +1086,6 @@ class PosOrderCard extends StatelessWidget {
       ),
     );
   }
-
-  bool _canShowActions(_DeliveryView? delivery) {
-    // Delivered and cancelled are history; every other stage is live, even
-    // once the courier's money is in.
-    if (delivery != null) return delivery.stage.isActive;
-    final status = order.orderStatus.toUpperCase();
-    if (status == 'CANCELLED') return false;
-    // A paid order has nothing left to press — except a takeaway nobody has
-    // handed over yet. At a counter the money comes while the food is still
-    // being packed, so the bag crosses it after the bill is closed.
-    if (status == 'CLOSED') return _awaitsHandover;
-    return true;
-  }
-
-  bool get _awaitsHandover =>
-      order.orderType.toUpperCase() == 'TAKEAWAY' && !order.handedOver;
 
   Widget _moneyRow(
     BuildContext context,
@@ -911,8 +1104,9 @@ class PosOrderCard extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: AppStyle.b2Regular.copyWith(
-                color: AppColors.textSecondary,
+              style: AppStyle.label.copyWith(
+                color: AppColors.ink2,
+                fontWeight: FontWeight.w600,
               ),
               maxLines: labelLines,
               overflow: TextOverflow.ellipsis,
@@ -921,7 +1115,9 @@ class PosOrderCard extends StatelessWidget {
           const SizedBox(width: AppSpace.s2),
           Text(
             '$value ${Money.currency}',
-            style: AppStyle.b2Semibold.copyWith(color: color),
+            maxLines: 1,
+            softWrap: false,
+            style: AppStyle.label.copyWith(color: color ?? AppColors.ink),
           ),
         ],
       ),
@@ -951,14 +1147,11 @@ class PosOrderCard extends StatelessWidget {
     // money actually came from lives in the payments table, and until now
     // nothing on the console showed it.
     return InkWell(
-      onTap: () => showOrderMoneyDialog(context, order: order),
-      borderRadius: BorderRadius.circular(AppRadius.r12),
+      onTap: OrderActions(context, order).showMoney,
+      borderRadius: BorderRadius.circular(AppRadius.inner),
       child: Container(
-        padding: const EdgeInsets.all(AppSpace.s4),
-        decoration: BoxDecoration(
-          color: AppColors.soft,
-          borderRadius: BorderRadius.circular(AppRadius.r12),
-        ),
+        // Итоги без плашки: строки и крупная сумма, как в чеке на макете.
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.g3),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -986,7 +1179,7 @@ class PosOrderCard extends StatelessWidget {
                   context,
                   line.label,
                   '-${line.amount.toStringAsFixed(2)}',
-                  color: AppColors.textSuccess,
+                  color: AppColors.ok,
                 ),
               if (order.deliveryFee > 0)
                 _moneyRow(
@@ -1026,9 +1219,7 @@ class PosOrderCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.paymentTotal,
-                    style: AppStyle.labelSm.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+                    style: AppStyle.body.copyWith(color: AppColors.ink),
                   ),
                 ),
                 const SizedBox(width: AppSpace.s2),
@@ -1038,10 +1229,7 @@ class PosOrderCard extends StatelessWidget {
                     alignment: Alignment.centerRight,
                     child: Text(
                       Money.format(order.total),
-                      style: AppStyle.h3Semibold.copyWith(
-                        color: AppColors.ink,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                      style: AppStyle.total.copyWith(color: AppColors.ink),
                     ),
                   ),
                 ),
@@ -1059,13 +1247,13 @@ class PosOrderCard extends StatelessWidget {
                 context,
                 l10n.paymentPaid,
                 Money.amount(order.amountPaid),
-                color: AppColors.textSuccess,
+                color: AppColors.ok,
               ),
               _moneyRow(
                 context,
                 l10n.paymentDue,
                 Money.amount(order.amountDue),
-                color: AppColors.textWarning,
+                color: AppColors.waitInk,
               ),
             ],
             const SizedBox(height: AppSpace.s2),
@@ -1074,10 +1262,10 @@ class PosOrderCard extends StatelessWidget {
               children: [
                 Text(
                   l10n.moneyDialogOpen,
-                  style: AppStyle.b4Medium.copyWith(color: AppColors.ink2),
+                  style: AppStyle.caption.copyWith(color: AppColors.ink2),
                 ),
                 const SizedBox(width: 2),
-                const Icon(
+                const GlassGlyph.of(
                   Icons.chevron_right,
                   size: 14,
                   color: AppColors.ink2,
@@ -1106,7 +1294,7 @@ class PosOrderCard extends StatelessWidget {
           context,
           l10n.courierPaysCafe,
           Money.amount(money.toPay),
-          color: AppColors.textPrimary,
+          color: AppColors.ink,
         ),
       ];
     }
@@ -1115,43 +1303,18 @@ class PosOrderCard extends StatelessWidget {
         context,
         l10n.paidByCourierRow,
         Money.amount(money.due),
-        color: AppColors.textSuccess,
+        color: AppColors.ok,
       ),
       if (money.fee > 0)
         _moneyRow(
           context,
           l10n.courierKeepsFeeRow,
           Money.amount(money.fee),
-          color: AppColors.textTertiary,
+          color: AppColors.ink3,
           // A sentence, not a label: cut to one line it said nothing.
           labelLines: 2,
         ),
     ];
-  }
-
-  /// Дописать блюда в этот заказ.
-  ///
-  /// Гость передумал на полпути, курьер ещё не уехал, за столом попросили
-  /// ещё чаю. Бокс берёт добавку в любой живой заказ — вплоть до уже
-  /// отданного — и сам снимает с него «готов», если новое блюдо ещё не
-  /// приготовлено.
-  /// Открыть услуги заказа. Список, птички и само применение живут в панели;
-  /// сюда возвращается только то, изменили ли набор, — чтобы обновить заказ
-  /// на экране.
-  Future<void> _addService(BuildContext context) async {
-    final changed = await showOrderServicePicker(
-      context,
-      orderId: order.id,
-      // Птички изначально стоят там, где услуга уже на заказе.
-      applied: {
-        for (final row in order.serviceCharges)
-          if (row.serviceChargeId.isNotEmpty) row.serviceChargeId,
-      },
-      note: order.serviceNote,
-      tableId: order.tableId,
-    );
-    if (!changed || !context.mounted) return;
-    await context.read<OrderProvider>().fetchOrders();
   }
 
   /// Одна кнопка на всё, что в заказе можно поменять.
@@ -1166,80 +1329,57 @@ class PosOrderCard extends StatelessWidget {
   /// с его содержимым: блюда, адрес, телефон, комментарий, тип — и одно
   /// «Сохранить». Карточке остались деньги и судьба заказа: принять, счёт,
   /// оплата, отмена.
-  Widget _editButton(BuildContext context) => DsButton(
+  Widget _editButton(BuildContext context, OrderActions actions) => GlassPill(
     key: const ValueKey('order-edit'),
     label: l10nOf(context).editOrder,
     icon: Icons.edit_outlined,
     expand: true,
-    onPressed: () => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (_) => OrderEditScreen(order: order),
-      ),
-    ),
+    onPressed: actions.edit,
+    blur: false,
   );
 
-  Widget _buildActionButtons(BuildContext context, _DeliveryView? delivery) {
-    if (delivery != null) return _buildDeliveryActions(context, delivery);
+  /// «Принять» — красная, одна на карточку.
+  Widget _acceptButton(BuildContext context, OrderActions actions) =>
+      GlassPrimaryButton(
+        label: l10nOf(context).accept,
+        icon: Icons.check,
+        onPressed: actions.accept,
+        height: 56,
+      );
 
-    final user = context.watch<AuthProvider>().user;
-    final canPay = user?.canCapturePayments ?? false;
-    final canCancel = user?.canCancelOrders ?? false;
-    // Who carries it is a decision about this order, so it sits on the card
-    // whether or not this person is the one who takes the money.
-    final isDelivery = order.orderType.toUpperCase() == 'DELIVERY';
-    final isSettled =
-        order.orderStatus == 'CLOSED' || order.orderStatus == 'CANCELLED';
-    // Nobody has answered this order yet — a delivery, a takeaway or a
-    // booking's food arriving from the remote. Until someone does, its lines
-    // belong to no one: the kitchen leaves unaccepted lines off the pass, so
-    // the food sits in the database and nothing is cooked.
-    final needsAnswer =
-        (user?.canCreateOrders ?? false) && order.orderStatus == 'PENDING';
+  /// «Счёт»: первый раз, остаток или ещё раз — меняется только подпись.
+  ///
+  /// A printed bill is not the end of it: a table that split the bill asks
+  /// for the rest next, and a guest who ordered again needs a second paper.
+  Widget _billButton(BuildContext context, OrderActions actions) {
+    final l10n = l10nOf(context);
+    return GlassPill(
+      label: !order.billRequested
+          ? l10n.requestBill
+          : order.hasUnbilledItems
+          ? l10n.billRest
+          : l10n.billAgain,
+      icon: order.billRequested && !order.hasUnbilledItems
+          ? Icons.check
+          : Icons.receipt_long,
+      expand: true,
+      onPressed: actions.printBill,
+      blur: false,
+    );
+  }
 
-    // Handing the bag over is the counter's own move, and it outlives payment:
-    // takeaway is paid for while the food is still being packed, so a closed
-    // order is usually still waiting on the pass. Nothing here about a
-    // cancelled order — it never reaches this block at all.
-    final canHandOver =
-        (user?.canCreateOrders ?? false) &&
-        order.orderType.toUpperCase() == 'TAKEAWAY';
+  Widget _cancelButton(BuildContext context, OrderActions actions) => GlassPill(
+    label: l10nOf(context).cancelOrder,
+    expand: true,
+    onPressed: actions.cancel,
+    tone: GlassPillTone.danger,
+    blur: false,
+  );
 
-    // Пока заказ живой, в него можно дописать блюда: бокс принимает добавку
-    // во всё, кроме закрытого и отменённого.
-    final canAppend = (user?.canCreateOrders ?? false) && !isSettled;
-    // Услугу ставит тот же, кто ведёт заказ. Отдельного права на скидку нет
-    // намеренно: «Персонал — минус 20%» это решение зала, а не кассы.
-    final canAddService = canAppend;
-
-    if (!canPay &&
-        !canCancel &&
-        !isDelivery &&
-        !canHandOver &&
-        !needsAnswer &&
-        !canAddService &&
-        !canAppend) {
-      return const SizedBox.shrink();
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Not before the kitchen has it: the server refuses the run, and a
-        // button that answers with an error is worse than one that waits.
-        // Above everything: an order nobody has taken is not a bill yet, and
-        // every other action here assumes it is.
-        if (needsAnswer) ...[
-          DsButton.primary(
-            label: l10nOf(context).accept,
-            icon: Icons.check,
-            expand: true,
-            onPressed: () => _acceptOrder(context),
-          ),
-          const SizedBox(height: AppSpace.s2),
-        ],
-        if (isDelivery && !isSettled && order.readyForCourier)
-          OrderCourierBlock(orderId: order.id),
+  /// Что решают до счёта и оплаты: блюда, от которых отказался официант, и
+  /// блюда, которые гость дозаказал.
+  List<Widget> _pendingDecisions(BuildContext context, OrderActions actions) =>
+      [
         // A waiter has asked for a line to come off. The money decision is
         // the cashier's, and it sits above bill/pay for the same reason the
         // acceptance banner does — you would not close a bill mid-argument.
@@ -1254,11 +1394,51 @@ class PosOrderCard extends StatelessWidget {
         // not reach the pass on their own — someone accepts the new lines
         // first. Sits above bill/pay because you would not close a bill with
         // dishes still unsent.
-        if (order.hasItemsAwaitingAcceptance) ...[
-          _buildNewItemsBanner(context),
+        if (actions.canAcceptNewItems) ...[
+          _buildNewItemsBanner(context, actions),
           const SizedBox(height: AppSpace.s2),
         ],
-        if (canPay && !isSettled)
+      ];
+
+  Widget _buildActionButtons(
+    BuildContext context,
+    _DeliveryView? delivery,
+    OrderActions actions,
+  ) {
+    if (delivery != null) {
+      return _buildDeliveryActions(context, delivery, actions);
+    }
+
+    // Who carries it is a decision about this order, so it sits on the card
+    // whether or not this person is the one who takes the money.
+    final isDelivery = order.orderType.toUpperCase() == 'DELIVERY';
+    final showsBillAndPay = actions.canPrintBill;
+    final canHandOver = actions.offersHandOver;
+
+    if (!actions.mayTakePayment &&
+        !actions.mayCancel &&
+        !isDelivery &&
+        !canHandOver &&
+        !actions.canAccept &&
+        !actions.canEdit) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Not before the kitchen has it: the server refuses the run, and a
+        // button that answers with an error is worse than one that waits.
+        // Above everything: an order nobody has taken is not a bill yet, and
+        // every other action here assumes it is.
+        if (actions.canAccept) ...[
+          _acceptButton(context, actions),
+          const SizedBox(height: AppSpace.s2),
+        ],
+        if (isDelivery && !actions.isSettled && order.readyForCourier)
+          OrderCourierBlock(orderId: order.id),
+        ..._pendingDecisions(context, actions),
+        if (showsBillAndPay)
           // Closing is two moves: the bill prints, the guest checks it, then
           // they pay. Paying stays out of reach until the bill has been out,
           // so the order of events at the counter is the order on screen.
@@ -1268,34 +1448,18 @@ class PosOrderCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DsButton(
-                // A printed bill is not the end of it: a table that split the
-                // bill asks for the rest next, and a guest who ordered again
-                // needs a second paper. Only the wording changes.
-                label: !order.billRequested
-                    ? l10nOf(context).requestBill
-                    : order.hasUnbilledItems
-                    ? l10nOf(context).billRest
-                    : l10nOf(context).billAgain,
-                icon: order.billRequested && !order.hasUnbilledItems
-                    ? Icons.check
-                    : Icons.receipt_long,
-                expand: true,
-                onPressed: () => _requestBill(context),
-              ),
+              _billButton(context, actions),
               const SizedBox(height: AppSpace.s2),
               // Чёрная, а не красная: красное в карточке — только «Принять»,
               // то, без чего заказ не начнётся. Условие прежнее.
               GlassPill(
                 key: const ValueKey('order-pay'),
                 label: l10nOf(context).payOrder,
-                icon: Icons.payments_outlined,
+                icon: Icons.credit_card,
                 tone: GlassPillTone.selected,
                 expand: true,
                 blur: false,
-                onPressed: order.billRequested
-                    ? () => _payOrder(context)
-                    : null,
+                onPressed: actions.canPay ? actions.pay : null,
               ),
             ],
           ),
@@ -1303,44 +1467,41 @@ class PosOrderCard extends StatelessWidget {
         // the waiter's to serve and a delivery is the courier's. Sits under
         // bill and pay because that is the order of events at a counter.
         if (canHandOver) ...[
-          if (canPay && !isSettled) const SizedBox(height: AppSpace.s2),
-          DsButton(
+          if (showsBillAndPay) const SizedBox(height: AppSpace.s2),
+          GlassPill(
             label: order.handedOver
                 ? l10nOf(context).orderHandedOver
                 : l10nOf(context).handOverOrder,
             icon: order.handedOver ? Icons.check : Icons.shopping_bag_outlined,
             expand: true,
-            onPressed: order.handedOver ? null : () => _handOver(context),
+            onPressed: actions.canHandOver ? actions.handOver : null,
+            blur: false,
           ),
         ],
         // Блюда, адрес, телефон, комментарий, тип, услуга, пересадка — всё
         // это за одной кнопкой, на экране самого заказа.
-        if (canAppend) ...[
-          if (canPay || canHandOver) const SizedBox(height: AppSpace.s2),
-          _editButton(context),
+        if (actions.canEdit) ...[
+          if (actions.mayTakePayment || canHandOver)
+            const SizedBox(height: AppSpace.s2),
+          _editButton(context, actions),
         ],
         // Поверх заказа ушедших гостей заказали новые: их часть выносится в
         // свой заказ. Не для доставки и не когда деньги уже взяты — бокс
         // такое не делит.
-        if (canAppend && _canSplit) ...[
+        if (actions.canSplit) ...[
           const SizedBox(height: AppSpace.s2),
-          DsButton(
+          GlassPill(
             key: const ValueKey('order-split'),
             label: l10nOf(context).splitOrder,
             icon: Icons.call_split,
             expand: true,
-            onPressed: () => showSplitOrder(context, order: order),
+            onPressed: actions.split,
+            blur: false,
           ),
         ],
-        if ((canPay || canHandOver) && canCancel)
+        if ((actions.mayTakePayment || canHandOver) && actions.canCancel)
           const SizedBox(height: AppSpace.s2),
-        if (canCancel)
-          DsButton(
-            label: l10nOf(context).cancelOrder,
-            variant: DsButtonVariant.danger,
-            expand: true,
-            onPressed: () => _cancelOrder(context),
-          ),
+        if (actions.canCancel) _cancelButton(context, actions),
       ],
     );
   }
@@ -1352,199 +1513,79 @@ class PosOrderCard extends StatelessWidget {
   /// small "Другая оплата" is left for the rare guest who pays at the counter.
   /// Cancelling is offered only while none of the courier's money is in —
   /// after a failed run "Еда вернулась" does it, giving the money back first.
-  Widget _buildDeliveryActions(BuildContext context, _DeliveryView delivery) {
+  Widget _buildDeliveryActions(
+    BuildContext context,
+    _DeliveryView delivery,
+    OrderActions actions,
+  ) {
     final l10n = l10nOf(context);
-    final user = context.watch<AuthProvider>().user;
-    final canPay = user?.canCapturePayments ?? false;
-    final canCancel = user?.canCancelOrders ?? false;
-    final needsAnswer =
-        (user?.canCreateOrders ?? false) && order.orderStatus == 'PENDING';
-    final stage = delivery.stage;
-    final run = delivery.couriers.deliveryFor(order.id)?.status;
-    final beforeTheRoad =
-        (run == null || run.isBeforeTheRoad) &&
-        order.orderStatus.toUpperCase() != 'OUT_FOR_DELIVERY';
-
-    // Not before the order is accepted: the box refuses a courier for food
-    // nobody is cooking, and an accepted order is the kitchen's a moment
-    // later (see [PosOrder.readyForCourier]). Once money or a failed run is
-    // in the picture the panel is there regardless.
-    final showsPanel =
-        order.readyForCourier || stage != DeliveryStage.noCourier;
-
-    final otherPayment =
-        canPay &&
-        ((!order.isCardPayment &&
-                const {
-                  DeliveryStage.noCourier,
-                  DeliveryStage.cooking,
-                  DeliveryStage.courierToPay,
-                  DeliveryStage.takenUnpaid,
-                }.contains(stage)) ||
-            // The card at the door did not work and the guest paid another
-            // way.
-            stage == DeliveryStage.deliveredAwaitingCard);
-
-    // The box refuses to cancel a delivery with money on it: once anything
-    // is paid, the only way out is "Еда вернулась", which gives it back
-    // first. Nor once the courier is on the road.
-    final cancellable =
-        canCancel &&
-        order.amountPaid <= 0.005 &&
-        beforeTheRoad &&
-        (const {
-              DeliveryStage.noCourier,
-              DeliveryStage.cooking,
-              DeliveryStage.courierToPay,
-            }.contains(stage) ||
-            (stage == DeliveryStage.paidOnline && beforeTheRoad));
-
-    // «Клиент не взял заказ» for a courier without the app. Only the app could
-    // mark a run failed, so once the courier had paid — or left — the till
-    // had no way out: no cancel, and "Еда вернулась" waits for a failure that
-    // never comes. Who may give a courier their money back may say this.
-    // Not for a card paid online: that money is the guest's, not the drawer's.
-    final notTaken =
-        canPay &&
-        const {
-          DeliveryStage.paidWaiting,
-          DeliveryStage.paidOnTheWay,
-          DeliveryStage.takenUnpaid,
-        }.contains(stage);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (needsAnswer) ...[
-          DsButton.primary(
-            label: l10n.accept,
-            icon: Icons.check,
-            expand: true,
-            onPressed: () => _acceptOrder(context),
-          ),
+        if (actions.canAccept) ...[
+          _acceptButton(context, actions),
           const SizedBox(height: AppSpace.s2),
         ],
-        if (showsPanel)
+        // Not before the order is accepted: the box refuses a courier for
+        // food nobody is cooking, and an accepted order is the kitchen's a
+        // moment later (see [PosOrder.readyForCourier]). Once money or a
+        // failed run is in the picture the panel is there regardless.
+        if (actions.showsDeliveryPanel)
           OrderDeliveryPanel(
             order: order,
-            stage: stage,
+            stage: delivery.stage,
             couriers: delivery.couriers,
           ),
-        if (order.hasItemsAwaitingCancelDecision) ...[
-          for (final item in order.itemsAwaitingCancelDecision)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpace.s2),
-              child: _CancelDecisionRow(order: order, item: item),
-            ),
-        ],
-        if (order.hasItemsAwaitingAcceptance) ...[
-          _buildNewItemsBanner(context),
-          const SizedBox(height: AppSpace.s2),
-        ],
+        ..._pendingDecisions(context, actions),
         // The bill travels in the bag, so it stays.
-        if (canPay)
-          DsButton(
-            label: !order.billRequested
-                ? l10n.requestBill
-                : order.hasUnbilledItems
-                ? l10n.billRest
-                : l10n.billAgain,
-            icon: order.billRequested && !order.hasUnbilledItems
-                ? Icons.check
-                : Icons.receipt_long,
-            expand: true,
-            onPressed: () => _requestBill(context),
-          ),
-        if (otherPayment) ...[
+        if (actions.canPrintBill) _billButton(context, actions),
+        if (actions.canPay) ...[
           const SizedBox(height: AppSpace.s2),
-          DsButton(
+          GlassPill(
             key: const ValueKey('delivery-other-payment'),
             label: l10n.otherPayment,
-            variant: DsButtonVariant.ghost,
-            size: DsButtonSize.sm,
+            icon: Icons.credit_card,
             expand: true,
-            onPressed: () => _payOrder(context),
+            onPressed: actions.pay,
+            blur: false,
           ),
         ],
-        if ((user?.canCreateOrders ?? false) &&
-            order.orderStatus != 'CLOSED' &&
-            order.orderStatus != 'CANCELLED') ...[
+        if (actions.canEdit) ...[
           const SizedBox(height: AppSpace.s2),
-          _editButton(context),
+          _editButton(context, actions),
         ],
-        if (cancellable) ...[
+        // The box refuses to cancel a delivery with money on it: once
+        // anything is paid, the only way out is "Еда вернулась", which gives
+        // it back first. Nor once the courier is on the road.
+        if (actions.canCancel) ...[
           const SizedBox(height: AppSpace.s2),
-          DsButton(
-            label: l10n.cancelOrder,
-            variant: DsButtonVariant.danger,
-            expand: true,
-            onPressed: () => _cancelOrder(context),
-          ),
+          _cancelButton(context, actions),
         ],
-        if (notTaken) ...[
+        // «Клиент не взял заказ» for a courier without the app.
+        if (actions.canMarkNotTaken) ...[
           const SizedBox(height: AppSpace.s2),
-          DsButton(
+          GlassPill(
             key: const ValueKey('delivery-not-taken'),
             label: l10n.cancelReasonClientNoShow,
-            icon: Icons.person_off_outlined,
-            variant: DsButtonVariant.danger,
+            icon: Icons.block,
             expand: true,
-            onPressed: () => _deliveryNotTaken(context),
+            onPressed: actions.markNotTaken,
+            tone: GlassPillTone.danger,
+            blur: false,
           ),
         ],
       ],
     );
   }
 
-  /// The guest did not take the delivery, said at the till. The box pays the
-  /// courier back what they handed over, marks the run failed and cancels the
-  /// order with «Клиент не взял заказ».
-  Future<void> _deliveryNotTaken(BuildContext context) async {
-    final l10n = l10nOfRead(context);
-    final orders = context.read<OrderProvider>();
-    final paid = DeliveryMoney.of(order).paidByCourier;
-    final ok = await showConfirmDialog(
-      context: context,
-      title: l10n.notTakenConfirmTitle,
-      message: paid > 0.005
-          ? l10n.notTakenConfirmBodyPaid(Money.format(paid))
-          : l10n.notTakenConfirmBody,
-      cancelLabel: l10n.cancel,
-      confirmLabel: l10n.cancelOrderAction,
-      confirmIsDestructive: true,
-    );
-    if (ok != true || !context.mounted) return;
-    try {
-      await orders.courierReturned(order.id, notTaken: true);
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.orderCancelled('#${order.publicNumber}')),
-          backgroundColor: Colors.orange,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    } catch (error) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.toString().replaceFirst('Exception: ', '')),
-          backgroundColor: AppColors.textError,
-        ),
-      );
-    }
-  }
-
   /// Guest-added lines waiting for someone to accept them and send them to
   /// the kitchen.
-  Widget _buildNewItemsBanner(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.s3),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundWarningSoft,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
-        border: Border.all(color: AppColors.warning200),
-      ),
+  Widget _buildNewItemsBanner(BuildContext context, OrderActions actions) {
+    return GlassSurface(
+      level: GlassLevel.strong,
+      radius: AppRadius.inner,
+      padding: const EdgeInsets.all(AppSpace.g5),
       // Stacked, not side by side. The button's label is a sentence of
       // its own ("Accept and send to the kitchen"), and in a 280px
       // column it left the message beside it about ten pixels to live
@@ -1556,12 +1597,15 @@ class PosOrderCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.room_service_outlined,
-                size: 18,
-                color: AppColors.textWarning,
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: GlassGlyph(
+                  GlassIcons.bell,
+                  size: 18,
+                  color: AppColors.ink2,
+                ),
               ),
-              const SizedBox(width: AppSpace.s2),
+              const SizedBox(width: AppSpace.g4),
               Expanded(
                 child: Text(
                   l10nOf(context).newItemsFromGuest(
@@ -1570,197 +1614,34 @@ class PosOrderCard extends StatelessWidget {
                       (sum, item) => sum + item.quantity,
                     ),
                   ),
-                  style: AppStyle.labelSm.copyWith(
-                    color: AppColors.textWarning,
-                  ),
+                  style: AppStyle.label.copyWith(color: AppColors.ink),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpace.s2),
-          DsButton.primary(
-            label: l10nOf(context).acceptNewItems,
-            size: DsButtonSize.sm,
-            expand: true,
-            onPressed: () => _acceptPendingItems(context),
-          ),
+          // Чёрная — следующий шаг; красная в карточке одна, «Принять».
+          // На узком экране «Принять и отправить на кухню» в колонку не
+          // входит: там подпись ужимается целиком, а не теряет конец.
+          if (GlassLayout.of(context).narrow)
+            _RowButton(
+              label: l10nOf(context).acceptNewItems,
+              tone: _RowTone.selected,
+              width: double.infinity,
+              onPressed: actions.acceptNewItems,
+            )
+          else
+            GlassPill(
+              label: l10nOf(context).acceptNewItems,
+              tone: GlassPillTone.selected,
+              expand: true,
+              blur: false,
+              horizontalPadding: 10,
+              onPressed: actions.acceptNewItems,
+            ),
         ],
       ),
     );
-  }
-
-  Future<void> _acceptOrder(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final provider = context.read<OrderProvider>();
-    try {
-      await provider.acceptOrder(order.id);
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
-    }
-  }
-
-  Future<void> _handOver(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final provider = context.read<OrderProvider>();
-    try {
-      await provider.markOrderServed(order.id);
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
-    }
-  }
-
-  Future<void> _acceptPendingItems(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final provider = context.read<OrderProvider>();
-    try {
-      await provider.acceptPendingItems(order.id);
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
-    }
-  }
-
-  /// Asks what goes on the paper before printing it.
-  ///
-  /// It used to print the whole order on the spot. A table splitting the bill
-  /// had no way to ask for half of it, and the cashier's only recourse was to
-  /// print everything and do the arithmetic by hand at the table.
-  /// The bill, after a word about anything still in the kitchen.
-  ///
-  /// A guest handed a bill for food that has not arrived asks about it, and
-  /// the cashier finds out from them rather than from the screen. The count
-  /// is of dishes nobody has carried out yet — refused ones do not count,
-  /// they are not being charged for.
-  Future<void> _requestBill(BuildContext context) async {
-    final waiting = order.items
-        .where((item) => !item.served && !item.isCancelled && item.billed)
-        .length;
-
-    if (waiting > 0) {
-      // Read, not watch: this runs from a button's onPressed, and listening
-      // from outside the tree is an error the framework refuses outright.
-      final l10n = l10nOfRead(context);
-      final goOn = await showConfirmDialog(
-        context: context,
-        title: l10n.billNotAllServedTitle,
-        message: l10n.billNotAllServedBody(waiting),
-        // Both labels, because the shared dialog falls back to English
-        // literals when they are not given.
-        cancelLabel: l10n.cancel,
-        confirmLabel: l10n.billPrintAnyway,
-      );
-      if (goOn != true) return;
-    }
-    if (!context.mounted) return;
-    await showBillPicker(context, order: order);
-  }
-
-  /// Делить есть что: заказ принят, денег на нём нет, и живых блюд больше
-  /// одного — иначе в старом заказе не останется ничего.
-  bool get _canSplit {
-    if (order.orderType.toUpperCase() == 'DELIVERY') return false;
-    final status = order.orderStatus.toUpperCase();
-    if (status == 'PENDING' || status == 'CLOSED' || status == 'CANCELLED') {
-      return false;
-    }
-    if (order.amountPaid > 0.005) return false;
-    final units = order.items
-        .where((i) => !i.isCancelled)
-        .fold<int>(0, (sum, i) => sum + i.quantity);
-    return units > 1;
-  }
-
-  /// Отменить оплату может тот, кому бокс это разрешает (payments.void).
-  /// Не у доставки: там деньги курьера, у них свой путь назад.
-  bool _canVoidPayment(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
-    if (user == null || !user.hasPermission(AppPermissions.paymentsVoid)) {
-      return false;
-    }
-    if (order.orderType.toUpperCase() == 'DELIVERY') return false;
-    if (order.orderStatus.toUpperCase() == 'CANCELLED') return false;
-    return order.amountPaid > 0.005;
-  }
-
-  Widget _reprintClosedButton(BuildContext context) => DsButton(
-    key: const ValueKey('order-reprint-closed'),
-    label: l10nOf(context).printReceipt,
-    icon: Icons.print_outlined,
-    expand: true,
-    onPressed: () => _reprintClosed(context),
-  );
-
-  /// Копия чека закрытого заказа. Бокс печатает её и ничего в заказе не
-  /// меняет. Бокс старой версии отвечает «already closed» — тогда кассиру
-  /// говорят, что дело в боксе.
-  Future<void> _reprintClosed(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final provider = context.read<OrderProvider>();
-    final l10n = l10nOfRead(context);
-    try {
-      await provider.requestBill(order.id);
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.receiptSentToPrinter)),
-      );
-    } catch (e) {
-      final message = apiErrorMessage(e);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            message.toLowerCase().contains('closed')
-                ? l10n.updateBoxToReprintClosed
-                : message,
-          ),
-        ),
-      );
-    }
-  }
-
-  Future<void> _payOrder(BuildContext context) async {
-    await showPaymentDrawer(context, order: order);
-  }
-
-  Future<void> _cancelOrder(BuildContext context) async {
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => _CancelOrderDialog(
-        orderNumber: order.publicNumber,
-        isDelivery: order.orderType.toUpperCase() == 'DELIVERY',
-      ),
-    );
-
-    if (reason == null || !context.mounted) return;
-
-    try {
-      await context.read<OrderProvider>().cancelOrder(order.id, reason: reason);
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            l10nOfRead(context).orderCancelled('#${order.publicNumber}'),
-          ),
-          backgroundColor: Colors.orange,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    } catch (error) {
-      if (!context.mounted) return;
-      if (isStillPlaying('$error')) {
-        await showStillPlaying(
-          context,
-          orderId: order.id,
-          message: apiErrorMessage(error),
-        );
-        return;
-      }
-      // Бокс объясняет отказ сам — «заказ на кухне дольше 5 мин, отменить
-      // может только администратор». Показываем его слова без обёртки.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(apiErrorMessage(error)),
-          backgroundColor: AppColors.textError,
-        ),
-      );
-    }
   }
 
   /// An extra's name as the console is currently set, not the English one the
@@ -1841,35 +1722,37 @@ class PosOrderCard extends StatelessWidget {
 
     final trailing = <Widget>[
       if (item.isCancelled)
-        DsPill(
+        GlassChip(
           label: item.billed ? l10n.stillCharged : l10n.cancelledLabel,
-          tone: item.billed ? DsTone.warning : DsTone.neutral,
+          kind: item.billed ? GlassChipKind.wait : GlassChipKind.soft,
         )
       else if (item.awaitsCancelDecision)
-        DsPill(label: l10n.refusedDish, tone: DsTone.error)
+        GlassChip(label: l10n.refusedDish, kind: GlassChipKind.tint)
       else if (item.served)
-        DsPill(
+        GlassChip(
           label: l10n.statusServed,
-          tone: DsTone.success,
+          kind: GlassChipKind.ok,
           icon: Icons.check,
         ),
       // Says which of these the kitchen does not have yet, so the banner
       // above has something to point at.
       if (item.awaitsAcceptance)
-        DsPill(label: l10n.awaitingAcceptance, tone: DsTone.warning),
+        GlassChip(label: l10n.awaitingAcceptance, kind: GlassChipKind.wait),
       // Официант убрал блюдо — оно уже не в счёте. «Взять с гостя» за уже
       // приготовленное — явное действие кассира, не по умолчанию; и обратно.
       if (!order.isSettled && item.removedByWaiter)
-        DsButton(
+        GlassPill(
           label: l10n.chargeGuestAnyway,
-          size: DsButtonSize.sm,
           onPressed: () => _settleWaiterRemoval(context, item, true),
+          blur: false,
+          height: AppLayout.touchMin,
         )
       else if (!order.isSettled && item.chargedAfterWaiterRemoval)
-        DsButton(
+        GlassPill(
           label: l10n.dontCharge,
-          size: DsButtonSize.sm,
           onPressed: () => _settleWaiterRemoval(context, item, false),
+          blur: false,
+          height: AppLayout.touchMin,
         ),
     ];
 
@@ -1880,15 +1763,26 @@ class PosOrderCard extends StatelessWidget {
     final canEdit = _linesAreEditable && item.isEditable;
     final variantLabel = item.variantForLang(LanguageProvider.instance.lang);
 
+    final sub = AppStyle.caption.copyWith(
+      color: faded ? AppColors.ink3 : AppColors.ink2,
+    );
     final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _ItemThumb(
-          quantity: item.quantity,
-          imageUrl: item.imageUrl,
-          dimmed: faded,
+        // «2 ×» слева, как в чеке макета: фото блюда в строке счёта нет.
+        SizedBox(
+          width: 38,
+          child: Text(
+            '${item.quantity} ×',
+            style: AppStyle.body.copyWith(
+              color: faded ? AppColors.ink3 : AppColors.ink2,
+              fontWeight: FontWeight.w600,
+            ),
+            maxLines: 1,
+            softWrap: false,
+          ),
         ),
-        const SizedBox(width: AppSpace.s3),
+        const SizedBox(width: AppSpace.g3),
         Expanded(
           flex: 3,
           child: Column(
@@ -1903,13 +1797,10 @@ class PosOrderCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       item.nameForLang(LanguageProvider.instance.lang),
-                      style: AppStyle.labelSm.copyWith(
-                        color: faded
-                            ? AppColors.textTertiary
-                            : AppColors.textPrimary,
-                        fontWeight: FontWeight.w600,
+                      style: AppStyle.body.copyWith(
+                        color: faded ? AppColors.ink3 : AppColors.ink,
                         decoration: struck ? TextDecoration.lineThrough : null,
-                        decorationColor: AppColors.textTertiary,
+                        decorationColor: AppColors.ink3,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -1923,11 +1814,13 @@ class PosOrderCard extends StatelessWidget {
                   if (showsOffer) ...[
                     Text(
                       Money.format(item.totalPrice),
-                      style: AppStyle.b2Medium.copyWith(
-                        color: AppColors.textTertiary,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: AppStyle.label.copyWith(
+                        color: AppColors.ink3,
+                        fontWeight: FontWeight.w600,
                         decoration: TextDecoration.lineThrough,
-                        decorationColor: AppColors.textTertiary,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                        decorationColor: AppColors.ink3,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -1936,32 +1829,59 @@ class PosOrderCard extends StatelessWidget {
                     Money.format(
                       showsOffer ? item.discountedTotal : item.totalPrice,
                     ),
-                    style: AppStyle.b2Semibold.copyWith(
-                      color: faded ? AppColors.textTertiary : AppColors.ink,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: AppStyle.body.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: faded ? AppColors.ink3 : AppColors.ink,
                       decoration: struck ? TextDecoration.lineThrough : null,
-                      decorationColor: AppColors.textTertiary,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                      decorationColor: AppColors.ink3,
                     ),
                   ),
                 ],
               ),
-              // Straight under the dish, in the space the price used to take.
-              // As sibling bubbles in the old wrap they floated between two
-              // dishes and read as belonging to whichever you looked at first.
-              // The portion first, then what was added to it. A portion is
-              // not an extra — it is which of the dish was ordered — so it
-              // carries the brand tint and leads the row. A line that only
-              // said "Кофе" left the kitchen and the cashier to work out
-              // from the price which size it was, and two sizes of two
-              // dishes can come to the same money.
+              // Под названием серой строкой, как «95,00 за порцию · без
+              // лука» на макете: сначала порция — это не добавка, а какое
+              // именно блюдо заказали, — потом то, что к нему добавили.
               if (addons.isNotEmpty || variantLabel != null) ...[
-                const SizedBox(height: 5),
+                const SizedBox(height: 2),
                 Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
+                  spacing: 10,
+                  runSpacing: 2,
                   children: [
-                    if (variantLabel != null) _VariantChip(label: variantLabel),
-                    for (final addon in addons) _AddonChip(addon: addon),
+                    if (variantLabel != null)
+                      Text(
+                        variantLabel,
+                        style: sub.copyWith(
+                          color: faded ? AppColors.ink3 : AppColors.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    for (final addon in addons)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              addon.label,
+                              style: sub,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (addon.price > 0) ...[
+                            const SizedBox(width: 4),
+                            Text(
+                              Money.addition(addon.price),
+                              style: sub.copyWith(color: AppColors.ink3),
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
+                          ],
+                        ],
+                      ),
                   ],
                 ),
               ],
@@ -2002,85 +1922,10 @@ class PosOrderCard extends StatelessWidget {
 
     return InkWell(
       onTap: () => showOrderLineEditor(context, orderId: order.id, item: item),
-      borderRadius: BorderRadius.circular(AppRadius.r10),
+      borderRadius: BorderRadius.circular(AppRadius.chip),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: row,
-      ),
-    );
-  }
-}
-
-/// The dish thumbnail with how many were ordered sitting on its corner.
-///
-/// The picture is the one the line was ordered with, which the backend
-/// carries on the line itself. A dish with no photo — and a photo that will
-/// not load — falls back to the plate, so the corner count never moves.
-class _ItemThumb extends StatelessWidget {
-  const _ItemThumb({
-    required this.quantity,
-    this.imageUrl,
-    this.dimmed = false,
-  });
-
-  final int quantity;
-  final String? imageUrl;
-  final bool dimmed;
-
-  static const _fallback = Center(child: ZakazetMark(size: 22));
-
-  @override
-  Widget build(BuildContext context) {
-    final url = imageUrl;
-
-    return Opacity(
-      opacity: dimmed ? 0.5 : 1,
-      child: SizedBox(
-        height: 52,
-        width: 52,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              height: 52,
-              width: 52,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadius.r12),
-                color: AppColors.backgroundDefault,
-              ),
-              child: url == null || url.isEmpty
-                  ? _fallback
-                  : CachedNetworkImage(
-                      imageUrl: '${ApiConfig.baseUrl}$url',
-                      memCacheWidth: photoDecodeWidth(context, 52),
-                      fit: BoxFit.cover,
-                      placeholder: (_, _) => _fallback,
-                      errorWidget: (_, _, _) => _fallback,
-                    ),
-            ),
-            Positioned(
-              top: -6,
-              left: -6,
-              child: Container(
-                height: 24,
-                width: 24,
-                decoration: BoxDecoration(
-                  color: AppColors.selected,
-                  borderRadius: BorderRadius.circular(AppRadius.full),
-                ),
-                child: Center(
-                  child: Text(
-                    '$quantity',
-                    style: AppStyle.b4Semibold.copyWith(
-                      color: AppColors.textOnBrand,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -2134,25 +1979,30 @@ class _RoundHeader extends StatelessWidget {
         : l10n.roundAuthorLabel(l10n.roundLabel(round), author!);
 
     return Padding(
-      padding: EdgeInsets.only(top: isFirst ? 0 : 18, bottom: 10),
+      padding: EdgeInsets.only(top: isFirst ? 2 : 14, bottom: 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            at == null ? title : l10n.roundAtLabel(title, _clock(at)),
-            style: AppStyle.b3Semibold.copyWith(
-              color: AppColors.textTertiary,
-              letterSpacing: 12 * 0.06,
+          Expanded(
+            child: Text(
+              at == null ? title : l10n.roundAtLabel(title, _clock(at)),
+              style: AppStyle.caption.copyWith(
+                color: AppColors.ink2,
+                fontWeight: FontWeight.w700,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
-          const SizedBox(width: AppSpace.s3),
-          const Expanded(
-            child: Divider(height: 1, color: AppColors.borderDefault),
           ),
           const SizedBox(width: AppSpace.s3),
           Text(
             Money.format(sum),
-            style: AppStyle.b3Medium.copyWith(color: AppColors.textTertiary),
+            maxLines: 1,
+            softWrap: false,
+            style: AppStyle.caption.copyWith(
+              color: AppColors.ink2,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),
@@ -2184,7 +2034,7 @@ class _CancelReasonNote extends StatelessWidget {
           Text(
             reason,
             textAlign: TextAlign.right,
-            style: AppStyle.b4Medium.copyWith(color: AppColors.textError),
+            style: AppStyle.caption.copyWith(color: AppColors.tintInk),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -2192,44 +2042,12 @@ class _CancelReasonNote extends StatelessWidget {
             Text(
               note,
               textAlign: TextAlign.right,
-              style: AppStyle.b4Regular.copyWith(color: AppColors.textTertiary),
+              style: AppStyle.caption.copyWith(color: AppColors.ink3),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
         ],
       ),
-    );
-  }
-}
-
-/// One extra or combo pick, shown under the dish it belongs to.
-/// Один факт второй строки: значок и подпись.
-class _Fact extends StatelessWidget {
-  const _Fact({required this.icon, required this.label, this.tone});
-
-  final IconData icon;
-  final String label;
-  final Color? tone;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = tone ?? AppColors.textTertiary;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: color),
-        const SizedBox(width: 4),
-        // Теряет буквы, а не ломает строку: в узком списке факт длиннее
-        // самой строки («Закрыл: …, 19:12 20 / 12 / 2026»).
-        Flexible(
-          child: Text(
-            label,
-            style: AppStyle.caption.copyWith(color: color),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -2291,10 +2109,13 @@ class _OrderAgeState extends State<_OrderAge> {
         // пришедший «из будущего», не должен висеть минус три минуты.
         final age = waited.isNegative ? Duration.zero : waited;
         final late = age >= _lateAfter;
-        return _Fact(
-          icon: Icons.hourglass_bottom,
-          label: l10n.orderWaiting(_formatAge(l10n, age)),
-          tone: late ? AppColors.textError : null,
+        // «6 мин» под временем, как на макете; через час — красным.
+        return Text(
+          _formatAge(l10n, age),
+          style: AppStyle.caption.copyWith(
+            color: late ? AppColors.tintInk : AppColors.ink3,
+          ),
+          maxLines: 1,
         );
       },
     );
@@ -2311,313 +2132,6 @@ class _OrderAgeState extends State<_OrderAge> {
       return l10n.ageHours(age.inHours, age.inMinutes % 60);
     }
     return l10n.ageMinutes(age.inMinutes);
-  }
-}
-
-/// A dish named under the header of a shut card: its picture, what it is,
-/// which portion, and how many.
-class _DishChip extends StatelessWidget {
-  const _DishChip({required this.item, required this.lang});
-
-  final PosOrderItem item;
-  final String lang;
-
-  static const _fallback = Center(child: ZakazetMark(size: 12));
-
-  @override
-  Widget build(BuildContext context) {
-    final url = item.imageUrl;
-    final variant = item.variantForLang(lang);
-    final name = item.nameForLang(lang);
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(3, 3, 8, 3),
-      decoration: BoxDecoration(
-        color: AppColors.soft,
-        borderRadius: BorderRadius.circular(AppRadius.chip),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            height: 24,
-            width: 24,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.r6),
-              color: AppColors.backgroundDefault,
-            ),
-            child: url == null || url.isEmpty
-                ? _fallback
-                : CachedNetworkImage(
-                    imageUrl: '${ApiConfig.baseUrl}$url',
-                    memCacheWidth: photoDecodeWidth(context, 24),
-                    fit: BoxFit.cover,
-                    placeholder: (_, _) => _fallback,
-                    errorWidget: (_, _, _) => _fallback,
-                  ),
-          ),
-          const SizedBox(width: 6),
-          // Потолок на одну фишку, а не на её долю ряда: название блюда
-          // длиной в полкарточки — редкость, и обрывать стоит только его.
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 260),
-            child: Text(
-              variant == null ? name : '$name · $variant',
-              style: AppStyle.b4Medium.copyWith(color: AppColors.textSecondary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          if (item.quantity > 1) ...[
-            const SizedBox(width: 4),
-            Text(
-              '×${item.quantity}',
-              style: AppStyle.b4Regular.copyWith(color: AppColors.textTertiary),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Which portion of the dish was ordered. Shaped like an extra's chip and
-/// coloured unlike one, because it is not an addition to the dish — it is
-/// which of the dish this line is.
-class _VariantChip extends StatelessWidget {
-  const _VariantChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.soft2,
-        borderRadius: BorderRadius.circular(AppRadius.r6),
-      ),
-      child: Text(
-        label,
-        style: AppStyle.b4Medium.copyWith(color: AppColors.ink),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-    );
-  }
-}
-
-class _AddonChip extends StatelessWidget {
-  const _AddonChip({required this.addon});
-
-  final _AddonRow addon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(AppRadius.r6),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              addon.label,
-              style: AppStyle.b4Medium.copyWith(color: AppColors.textSecondary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          if (addon.price > 0) ...[
-            const SizedBox(width: 4),
-            Text(
-              Money.addition(addon.price),
-              style: AppStyle.b4Regular.copyWith(color: AppColors.textTertiary),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _CancelOrderDialog extends StatefulWidget {
-  const _CancelOrderDialog({
-    required this.orderNumber,
-    this.isDelivery = false,
-  });
-
-  final int orderNumber;
-
-  /// Доставка получает свой готовый ответ первым: «клиент не взял заказ» —
-  /// не ответил на звонок или отказался у двери. Это самая частая причина
-  /// отмены доставки, и в зале она бессмысленна.
-  final bool isDelivery;
-
-  @override
-  State<_CancelOrderDialog> createState() => _CancelOrderDialogState();
-}
-
-class _CancelOrderDialogState extends State<_CancelOrderDialog> {
-  late final TextEditingController _reasonController;
-
-  /// Why an order came off is the only record of what happened: it is kept
-  /// on the order and printed on the kitchen's cancel ticket. Cancelling
-  /// with nothing written was accepted here and refused by the server, so
-  /// what a cashier got for it was a validation error in a red bar.
-  bool get _hasReason => _reasonController.text.trim().isNotEmpty;
-
-  @override
-  void initState() {
-    super.initState();
-    _reasonController = TextEditingController();
-  }
-
-  /// The six the rest of the till already uses for a refused line, so the
-  /// same words mean the same thing wherever they are read. Tapping one
-  /// writes it into the box, which stays editable — "Другое" is a prompt to
-  /// type, not an answer. A delivery gets one more, first in the row:
-  /// «Клиент не взял заказ».
-  List<String> _presets(AppLocalizations l10n) => [
-    if (widget.isDelivery) l10n.cancelReasonClientNoShow,
-    l10n.cancelReasonGuestChangedMind,
-    l10n.cancelReasonTooSlow,
-    l10n.cancelReasonWrongItem,
-    l10n.cancelReasonQuality,
-    l10n.cancelReasonOutOfStock,
-  ];
-
-  @override
-  void dispose() {
-    _reasonController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      backgroundColor: AppColors.backgroundTertiary,
-      content: SizedBox(
-        // Wider than the two buttons it used to hold: the standard reasons
-        // are chips now, and "Закончились продукты" does not fit a dialog
-        // built for a yes and a no.
-        width: 420,
-        // The five standard reasons stand a chip to a line, which is what a
-        // finger wants and what a short window cannot always hold: the
-        // Windows till opens at 710 pixels tall. Scrolls rather than
-        // overflows, so the Yes is always reachable.
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                height: 72,
-                width: 72,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  color: AppColors.backgroundErrorSoft,
-                  borderRadius: BorderRadius.circular(100),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.close_rounded,
-                  size: 48,
-                  color: AppColors.textError,
-                ),
-              ),
-              Text(
-                l10nOf(context).cancelOrderTitle,
-                style: AppStyle.h4Semibold,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                l10nOf(context).cancelOrderConfirm('#${widget.orderNumber}'),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              // Tapping beats typing at a till: a touch keyboard over a dialog
-              // mid-service is how "потом впишу" becomes an empty reason.
-              Wrap(
-                spacing: AppSpace.s2,
-                runSpacing: AppSpace.s2,
-                alignment: WrapAlignment.center,
-                children: [
-                  for (final preset in _presets(l10nOf(context)))
-                    DsChoiceChip(
-                      label: preset,
-                      selected: _reasonController.text.trim() == preset,
-                      onTap: () => setState(() {
-                        _reasonController.text = preset;
-                        _reasonController.selection = TextSelection.collapsed(
-                          offset: preset.length,
-                        );
-                      }),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _reasonController,
-                maxLines: 2,
-                maxLength: 250,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  counterText: '',
-                  hintText: l10nOf(context).reasonLabel,
-                  hintStyle: AppStyle.b2Medium.copyWith(
-                    color: AppColors.textDisabled,
-                  ),
-                  filled: true,
-                  fillColor: AppColors.white,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.borderSubtle),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: DsButton(
-                      label: l10nOf(context).no,
-                      expand: true,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.s2),
-                  Expanded(
-                    child: DsButton(
-                      label: l10nOf(context).yes,
-                      variant: DsButtonVariant.danger,
-                      expand: true,
-                      // Nothing written, nothing to press. The server refuses
-                      // it anyway; saying so here costs a disabled button
-                      // instead of a failed request and a red bar.
-                      onPressed: _hasReason
-                          ? () => Navigator.of(
-                              context,
-                            ).pop(_reasonController.text.trim())
-                          : null,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -2650,13 +2164,10 @@ class _CancelDecisionRow extends StatelessWidget {
     final provider = context.read<OrderProvider>();
     final note = item.cancelNote;
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.s3),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundErrorSoft,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
-        border: Border.all(color: AppColors.error200),
-      ),
+    return GlassSurface(
+      level: GlassLevel.strong,
+      radius: AppRadius.inner,
+      padding: const EdgeInsets.all(AppSpace.g5),
       // Stacked, not a row: this banner sits in the 280px money column, where
       // a row put the dish name, two buttons and an undo side by side and
       // squeezed the name down to one character per line.
@@ -2667,10 +2178,13 @@ class _CancelDecisionRow extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.remove_circle_outline,
-                size: 18,
-                color: AppColors.textError,
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: GlassGlyph(
+                  GlassIcons.ban,
+                  size: 18,
+                  color: AppColors.tintInk,
+                ),
               ),
               const SizedBox(width: AppSpace.s2),
               Expanded(
@@ -2681,16 +2195,14 @@ class _CancelDecisionRow extends StatelessWidget {
                     Text(
                       '${item.quantity} × '
                       '${item.nameForLang(LanguageProvider.instance.lang)}',
-                      style: AppStyle.labelSm.copyWith(
-                        color: AppColors.textError,
-                      ),
+                      style: AppStyle.label.copyWith(color: AppColors.tintInk),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       Money.format(item.totalPrice),
-                      style: AppStyle.paraXs.copyWith(
-                        color: AppColors.textError,
+                      style: AppStyle.caption.copyWith(
+                        color: AppColors.tintInk,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -2700,8 +2212,8 @@ class _CancelDecisionRow extends StatelessWidget {
                         '${l10n.reasonLabel}: ${_reasonLabel(context)}',
                         if (note != null && note.isNotEmpty) note,
                       ].join(' · '),
-                      style: AppStyle.paraXs.copyWith(
-                        color: AppColors.textError,
+                      style: AppStyle.caption.copyWith(
+                        color: AppColors.tintInk,
                       ),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
@@ -2709,11 +2221,13 @@ class _CancelDecisionRow extends StatelessWidget {
                   ],
                 ),
               ),
-              DsIconButton(
-                icon: Icons.undo,
+              GlassIconButton(
+                icon: Icons.arrow_back,
                 tooltip: l10n.rejectRequest,
-                size: 32,
-                iconSize: 16,
+                size: AppLayout.touchMin,
+                iconSize: 18,
+                level: GlassLevel.solid,
+                blur: false,
                 onPressed: () => _run(
                   context,
                   () => provider.rejectItemCancel(
@@ -2728,9 +2242,8 @@ class _CancelDecisionRow extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: DsButton(
+                child: GlassPill(
                   label: l10n.keepCharge,
-                  size: DsButtonSize.sm,
                   expand: true,
                   onPressed: () => _run(
                     context,
@@ -2740,14 +2253,14 @@ class _CancelDecisionRow extends StatelessWidget {
                       chargeGuest: true,
                     ),
                   ),
+                  blur: false,
+                  height: AppLayout.touchMin,
                 ),
               ),
               const SizedBox(width: AppSpace.s2),
               Expanded(
-                child: DsButton(
+                child: GlassPill(
                   label: l10n.writeOff,
-                  variant: DsButtonVariant.danger,
-                  size: DsButtonSize.sm,
                   expand: true,
                   onPressed: () => _run(
                     context,
@@ -2757,6 +2270,9 @@ class _CancelDecisionRow extends StatelessWidget {
                       chargeGuest: false,
                     ),
                   ),
+                  tone: GlassPillTone.danger,
+                  blur: false,
+                  height: AppLayout.touchMin,
                 ),
               ),
             ],
@@ -2780,153 +2296,250 @@ class _GuestName extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final name = order.customerName?.trim() ?? '';
-    final closed = const {
-      'CLOSED',
-      'CANCELLED',
-    }.contains(order.orderStatus.toUpperCase());
+    final actions = OrderActions(context, order);
 
     // Закрытый счёт не переписывают: имя на нём — часть того, что уже
     // напечатано гостю. Править нечего — и строки нет, имя гость видит в
     // шапке.
-    if (closed) return const SizedBox.shrink();
+    if (!actions.canEditGuestName) return const SizedBox.shrink();
 
-    return InkWell(
-      onTap: () => _edit(context, l10n),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              name.isEmpty ? l10n.orderAddGuestName : l10n.orderEditGuestName,
-              style: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          Icon(
-            name.isEmpty ? Icons.add : Icons.edit_outlined,
-            size: 16,
-            color: AppColors.textTertiary,
-          ),
-        ],
+    // Строка гостя из чека макета: значок, подпись действия, карандаш.
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.g2),
+      child: GlassInfoRow(
+        icon: Icons.person_outline,
+        title: name.isEmpty ? l10n.orderAddGuestName : l10n.orderEditGuestName,
+        editIcon: name.isEmpty ? Icons.add : Icons.edit_outlined,
+        onTap: actions.editGuestName,
       ),
     );
   }
-
-  Future<void> _edit(BuildContext context, AppLocalizations l10n) async {
-    final orders = context.read<OrderProvider>();
-    final typed = await showDialog<String>(
-      context: context,
-      builder: (_) => _GuestNameDialog(initial: order.customerName ?? ''),
-    );
-    if (typed == null) return;
-    await orders.updateOrderDetails(
-      orderId: order.id,
-      // Пустая строка стирает имя: бокс отличает её от «не присылали».
-      customerName: typed,
-    );
-  }
 }
 
-class _GuestNameDialog extends StatefulWidget {
-  const _GuestNameDialog({required this.initial});
+enum _RowTone { primary, selected, glass }
 
-  final String initial;
-
-  @override
-  State<_GuestNameDialog> createState() => _GuestNameDialogState();
-}
-
-class _GuestNameDialogState extends State<_GuestNameDialog> {
-  late final _name = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = l10nOf(context);
-    return AlertDialog(
-      backgroundColor: AppColors.white,
-      title: Text(l10n.orderGuestName, style: AppStyle.h4Semibold),
-      content: SizedBox(
-        width: 360,
-        child: DsField(
-          label: l10n.orderGuestName,
-          controller: _name,
-          // Пятьдесят знаков хранит бокс, и обрезать имя молча на сохранении
-          // хуже, чем не дать дописать.
-          maxLength: 50,
-          onChanged: (_) => setState(() {}),
-        ),
-      ),
-      actions: [
-        DsButton(label: l10n.cancel, onPressed: () => Navigator.pop(context)),
-        DsButton.primary(
-          label: l10n.save,
-          onPressed: () => Navigator.pop(context, _name.text.trim()),
-        ),
-      ],
-    );
-  }
-}
-
-/// Правый край шапки карточки в списке: что будет, если нажать строку.
-///
-/// Не кнопка — нажимается вся шапка, — а подсказка в форме кнопки: «Открыть»
-/// у свёрнутой, стрелка вверх у раскрытой. У заказа, который ждёт приёма,
-/// она чёрная и говорит «Открыть и принять»: принимают его внутри.
-class _OpenHint extends StatelessWidget {
-  const _OpenHint({
-    required this.expanded,
-    required this.tooltip,
-    this.label,
-    this.strong = false,
+/// Кнопка в строке списка заказов: 48 px, таблетка. Красная — «Открыть и
+/// принять», чёрная — следующий шаг, белая — всё остальное.
+class _RowButton extends StatelessWidget {
+  const _RowButton({
+    super.key,
+    required this.label,
+    required this.width,
+    required this.onPressed,
+    this.icon,
+    this.tone = _RowTone.glass,
   });
 
-  final bool expanded;
-  final String tooltip;
-  final String? label;
-  final bool strong;
+  final String label;
+  final double width;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final _RowTone tone;
 
   @override
   Widget build(BuildContext context) {
-    final fg = strong ? AppColors.onSelected : AppColors.ink;
-    return Semantics(
-      label: label == null ? tooltip : null,
-      child: Container(
-        height: AppLayout.touchMin,
-        constraints: const BoxConstraints(minWidth: AppLayout.touchMin),
-        padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : 14),
+    final fg = switch (tone) {
+      _RowTone.primary => AppColors.onBrand,
+      _RowTone.selected => AppColors.onSelected,
+      _RowTone.glass => AppColors.ink,
+    };
+    final radius = BorderRadius.circular(AppRadius.pill);
+    if (onPressed != null) return _body(fg, radius);
+    // Кнопка, которую сейчас нажать нельзя, остаётся на месте — блёклой. И
+    // касание гасит сама: иначе оно проваливалось в строку и раскрывало
+    // карточку, будто кнопка сработала.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {},
+      child: Opacity(opacity: 0.45, child: _body(fg, radius)),
+    );
+  }
+
+  Widget _body(Color fg, BorderRadius radius) {
+    return SizedBox(
+      width: width,
+      height: AppLayout.control,
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: strong ? AppColors.selected : AppColors.solid,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          border: strong ? null : Border.all(color: AppColors.hair),
+          borderRadius: radius,
+          boxShadow: switch (tone) {
+            _RowTone.primary => AppShadow.primary,
+            _RowTone.selected => AppShadow.selected,
+            _RowTone.glass => AppShadow.inset,
+          },
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (label != null) ...[
-              Text(
-                label!,
-                style: AppStyle.label.copyWith(
-                  color: fg,
-                  fontWeight: FontWeight.w800,
+        child: Material(
+          color: switch (tone) {
+            _RowTone.primary => null,
+            _RowTone.selected => AppColors.selected,
+            _RowTone.glass => AppColors.solid,
+          },
+          type: tone == _RowTone.primary
+              ? MaterialType.transparency
+              : MaterialType.canvas,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: Ink(
+            decoration: tone == _RowTone.primary
+                ? BoxDecoration(
+                    borderRadius: radius,
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [AppColors.brandTop, AppColors.brandBottom],
+                    ),
+                  )
+                : null,
+            child: InkWell(
+              onTap: onPressed,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Center(
+                  // Подпись ужимается целиком, а не теряет буквы и не
+                  // переносит слово на вторую строку.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (icon != null) ...[
+                          GlassGlyph.of(icon!, size: 18, color: fg),
+                          const SizedBox(width: 8),
+                        ],
+                        Text(
+                          label,
+                          maxLines: 1,
+                          style: AppStyle.label.copyWith(
+                            color: fg,
+                            fontWeight: tone == _RowTone.glass
+                                ? FontWeight.w700
+                                : FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                maxLines: 1,
               ),
-              const SizedBox(width: 4),
-            ],
-            Icon(
-              expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-              size: 22,
-              color: fg,
             ),
-          ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Кнопка строки, за которой ход доставки с деньгами.
+///
+/// Сам ход — в [DeliveryMoves], общий с панелью доставки. Здесь только то,
+/// чем строка отличается от панели: под кнопкой в строке для отказа нет
+/// места, поэтому при отказе список раскрывает карточку этого заказа, и
+/// отказ стоит там, в панели доставки, под кнопкой ([OrderMoves]).
+class _RowMove extends StatefulWidget {
+  const _RowMove({
+    super.key,
+    required this.orderId,
+    required this.label,
+    required this.width,
+    required this.tone,
+    required this.allowed,
+    required this.hint,
+    required this.go,
+  });
+
+  /// Чей это ход: «занято» держится по заказу, а не по строке.
+  final String orderId;
+  final String label;
+  final double width;
+  final _RowTone tone;
+
+  /// Есть ли у кассира право на этот ход. Без права кнопка остаётся на
+  /// виду блёклой, как и в панели: исчезнувшая кнопка никому не говорит,
+  /// что такое действие вообще есть.
+  final bool allowed;
+  final String hint;
+  final Future<void> Function(BuildContext context, DeliveryRunner run) go;
+
+  @override
+  State<_RowMove> createState() => _RowMoveState();
+}
+
+class _RowMoveState extends State<_RowMove> {
+  /// «Занято», когда выше строки ходы никто не ведёт (карточка вне списка).
+  bool _ownBusy = false;
+
+  Future<bool> _run(Future<void> Function() action) async {
+    // Окно с вопросом могло пережить строку: список перестроился, пока
+    // кассир читал.
+    if (!mounted) return false;
+    final messenger = ScaffoldMessenger.of(context);
+    final moves = OrderMovesScope.read(context);
+    final id = widget.orderId;
+    // По этому заказу ход уже в пути — второй не уходит.
+    if (moves != null ? !moves.begin(id) : _ownBusy) return false;
+    if (moves == null) setState(() => _ownBusy = true);
+    final error = await DeliveryMoves.attempt(
+      context,
+      action,
+      // Сразу, до перечитывания списка. Отказ по деньгам не должен исчезать
+      // сам: список раскрывает карточку этого заказа, и слова стоят там под
+      // кнопкой, пока по заказу не сделают следующий ход.
+      onRefused: (message) {
+        if (moves != null) {
+          moves.refuse(id, message);
+          return;
+        }
+        // Карточка вне списка: раскрыть её некому — говорим полосой.
+        messenger.showSnackBar(
+          SnackBar(
+            key: const ValueKey('order-row-move-error'),
+            content: Text(message),
+            backgroundColor: AppColors.tintInk,
+            duration: const Duration(seconds: 8),
+          ),
+        );
+      },
+    );
+    // «Занято» — до конца перечитывания.
+    moves?.end(id);
+    if (moves == null && mounted) setState(() => _ownBusy = false);
+    return error == null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final busy =
+        _ownBusy ||
+        (OrderMovesScope.maybeOf(context)?.isBusy(widget.orderId) ?? false);
+    final button = _RowButton(
+      label: widget.label,
+      width: widget.width,
+      tone: widget.tone,
+      icon: busy ? Icons.hourglass_empty : null,
+      onPressed: widget.allowed && !busy
+          ? () => widget.go(context, _run)
+          : null,
+    );
+    return widget.allowed
+        ? button
+        : Tooltip(message: widget.hint, child: button);
+  }
+}
+
+/// Стрелка в конце строки: строка открывается (или сворачивается) целиком,
+/// стрелка только говорит об этом.
+class _RowChevron extends StatelessWidget {
+  const _RowChevron({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: AppLayout.touchMin,
+      height: AppLayout.touchMin,
+      child: Center(
+        child: GlassGlyph.of(icon, size: 20, color: AppColors.ink2),
       ),
     );
   }

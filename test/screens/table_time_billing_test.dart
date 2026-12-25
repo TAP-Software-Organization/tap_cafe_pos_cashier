@@ -278,6 +278,7 @@ void main() {
     );
     expect(find.byType(Text), findsNothing);
     expect(find.byType(DsButton), findsNothing);
+    expect(find.byType(GlassPill), findsNothing);
   });
 
   group('«Старт» на столе', () {
@@ -414,6 +415,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(find.byType(DsButton), findsNothing);
+    expect(find.byType(GlassPill), findsNothing);
   });
 
   testWidgets('чай к бильярду — на счёт тех, кто играет', (tester) async {

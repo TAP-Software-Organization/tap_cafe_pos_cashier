@@ -335,7 +335,7 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
                       SizedBox(
                         height: 320,
                         child: DsEmptyState(
-                          icon: Icons.search_off,
+                          icon: Icons.search,
                           title: l10n.noTablesMatch,
                           message: l10n.noTablesMatchHint,
                         ),
@@ -560,7 +560,7 @@ class _JoinHint extends StatelessWidget {
       padding: const EdgeInsets.only(left: AppSpace.g6, right: AppSpace.g1),
       child: Row(
         children: [
-          const Icon(Icons.swap_horiz, size: 20, color: AppColors.ink),
+          const GlassGlyph.of(Icons.swap_horiz, size: 20, color: AppColors.ink),
           const SizedBox(width: AppSpace.g3),
           Expanded(
             child: Text(
@@ -724,7 +724,7 @@ class _GroupHeader extends StatelessWidget {
 
     return Row(
       children: [
-        Icon(
+        GlassGlyph.of(
           label == _kTimedGroup
               ? Icons.timer_outlined
               : Icons.table_restaurant_outlined,
@@ -924,7 +924,7 @@ class _TableCardState extends State<_TableCard> {
             shape: RoundedRectangleBorder(
               borderRadius: radius,
               side: _focused
-                  ? const BorderSide(color: AppColors.borderFocus, width: 2)
+                  ? const BorderSide(color: AppColors.ink, width: 2)
                   : widget.small
                   ? BorderSide.none
                   : const BorderSide(color: AppColors.glassEdge),
@@ -1074,11 +1074,10 @@ class _SmallTable extends StatelessWidget {
                 if (paused)
                   Padding(
                     padding: const EdgeInsets.only(right: 2),
-                    child: Icon(
-                      Icons.pause,
+                    child: GlassGlyph.of(
+                      Icons.schedule,
                       size: 14,
                       color: colors.label,
-                      semanticLabel: l10n.ttPaused,
                     ),
                   ),
                 Text(
@@ -1177,12 +1176,19 @@ class _TableNumber extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.link, size: 12, color: colors.label),
+                      GlassGlyph.of(
+                        Icons.swap_horiz,
+                        size: 12,
+                        color: colors.label,
+                      ),
                       const SizedBox(width: 2),
                       Flexible(
                         child: Text(
                           '+ $joined',
-                          style: AppStyle.b3Bold.copyWith(color: colors.label),
+                          style: AppStyle.caption.copyWith(
+                            color: colors.label,
+                            fontWeight: FontWeight.w800,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1324,7 +1330,7 @@ class _TableDetails extends StatelessWidget {
     final status = table.floorStatus;
     final busy = status == TableFloorStatus.occupied;
     final booked = status == TableFloorStatus.reserved;
-    final meta = AppStyle.caption.copyWith(color: AppColors.textTertiary);
+    final meta = AppStyle.caption.copyWith(color: AppColors.ink3);
 
     // Orders nobody has accepted yet outrank the count of open ones — one
     // pill, never both.
@@ -1362,11 +1368,11 @@ class _TableDetails extends StatelessWidget {
         : null;
     final sublineColor = timer != null
         ? timer.prepaidOver
-              ? AppColors.textError
-              : AppColors.textPrimary
+              ? AppColors.tintInk
+              : AppColors.ink
         : booked
         ? AppColors.tableBookedText
-        : AppColors.textTertiary;
+        : AppColors.ink3;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1397,50 +1403,13 @@ class _TableDetails extends StatelessWidget {
                 ),
               )
             else
+              // «Мерген · 4 мест» одной строкой текста, как на макете: когда
+              // плитка узкая, строка обрезается с конца.
               Expanded(
                 child: BlocBuilder<StaffControlBloc, StaffControlState>(
-                  builder: (context, staff) => Text.rich(
-                    TextSpan(
-                      children: [
-                        const WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          child: Padding(
-                            padding: EdgeInsets.only(right: 4),
-                            child: Icon(
-                              Icons.event_seat_outlined,
-                              size: 14,
-                              color: AppColors.textTertiary,
-                            ),
-                          ),
-                        ),
-                        TextSpan(text: '${table.seats}'),
-                        const WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: AppSpace.s2,
-                            ),
-                            child: SizedBox(
-                              width: 1,
-                              height: 12,
-                              child: ColoredBox(color: AppColors.borderDefault),
-                            ),
-                          ),
-                        ),
-                        const WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          child: Padding(
-                            padding: EdgeInsets.only(right: 4),
-                            child: Icon(
-                              Icons.person_outline,
-                              size: 14,
-                              color: AppColors.textTertiary,
-                            ),
-                          ),
-                        ),
-                        TextSpan(text: _waiterLabel(l10n, staff)),
-                      ],
-                    ),
+                  builder: (context, staff) => Text(
+                    '${_waiterLabel(l10n, staff)} · '
+                    '${l10n.seatsCount(table.seats)}',
                     style: meta,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

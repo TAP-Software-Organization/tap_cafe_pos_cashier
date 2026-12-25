@@ -4131,5 +4131,84 @@
   },
   "payGlassGuestUnsaved": "Changes are not saved. Save them, or close with × to discard.",
   "payGlassShowPassword": "Show password",
-  "payGlassHidePassword": "Hide password"
+  "payGlassHidePassword": "Hide password",
+  "ordersGlassAssignCourier": "Assign courier",
+  "ordersGlassHandToCourier": "Hand to courier",
+  "ordersGlassCourierMoney": "Courier paid in",
+  "ordersGlassReceipt": "Receipt",
+  "ordersGlassBill": "Bill",
+  "ordersGlassCourierIs": "Courier: {name}",
+  "@ordersGlassCourierIs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersGlassGuestPaysCourier": "Guest pays the courier",
+  "ordersGlassGuestPaysCard": "Guest pays by card",
+  "ordersGlassRange": "{first}–{last} of {total}",
+  "@ordersGlassRange": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersGlassTomorrow": "Tomorrow",
+  "ordersGlassThisWeek": "This week",
+  "ordersGlassPast": "Past",
+  "ordersGlassFindBooking": "Guest name or phone",
+  "ordersGlassBookingChange": "Change",
+  "ordersGlassNoPreorder": "No pre-order",
+  "ordersGlassPreorderFor": "Pre-order for {amount}",
+  "@ordersGlassPreorderFor": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersGlassBookingsNone": "No bookings here",
+  "ordersGlassJoinWhich": "Join to {table}",
+  "@ordersGlassJoinWhich": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersGlassJoinPicked": "{count, plural, =0{No tables picked} one{{count} table picked} other{{count} tables picked}}",
+  "@ordersGlassJoinPicked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersGlassOrderNo": "Order № {number}",
+  "@ordersGlassOrderNo": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersGlassHandOverTitle": "Hand over order № {number}?",
+  "@ordersGlassHandOverTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersGlassHandOverBody": "The bag goes to the guest. “Handed over” cannot be undone at the till.",
+  "ordersGlassPreorder": "Preorder",
+  "ordersGlassCourierPaid": "Courier paid"
 }

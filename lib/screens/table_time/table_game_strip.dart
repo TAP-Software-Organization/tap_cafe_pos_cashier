@@ -19,6 +19,7 @@ import '../../utils/style.dart';
 import '../../utils/table_time_format.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/orders_glass_dialog.dart';
 import 'table_time_billing.dart';
 import 'table_time_sheets.dart' show confirmTableAction, showMoveTargetDrawer;
 
@@ -344,50 +345,40 @@ class _TableGameStripState extends State<TableGameStrip> {
     final playing = session != null && !session.closed;
 
     // Поля вокруг даёт экран стола: полоса стоит в его колонке вровень со
-    // списком счетов. Идущая игра — бирюзовая, как плитка такого стола в
-    // зале; без игры — плотное стекло.
-    return Container(
-      margin: const EdgeInsets.only(top: AppSpace.g3),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s4,
-        vertical: AppSpace.s3,
-      ),
-      decoration: BoxDecoration(
-        color: playing ? AppColors.timeSoft : AppColors.glassStrong,
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-        border: Border.all(
-          color: playing ? AppColors.stateGame : AppColors.glassEdge,
-        ),
-      ),
+    // списком счетов. Как панель игры на макете GlassTableTime: часы —
+    // бирюзовым блоком, под ними действия таблетками, «Стоп» красной
+    // подписью.
+    return GlassSurface(
+      level: GlassLevel.strong,
+      radius: AppRadius.tile,
+      padding: const EdgeInsets.all(AppSpace.g5),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (playing)
+          if (playing) ...[
+            _clock(l10n, tile, session),
+            const SizedBox(height: AppSpace.g4),
             Wrap(
-              spacing: AppSpace.s3,
-              runSpacing: AppSpace.s2,
+              spacing: AppSpace.g3,
+              runSpacing: AppSpace.g3,
               crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _clock(l10n, tile, session),
-                if (tile.orderId != null && tile.orderNumber != null)
-                  _bill(l10n, tile),
-                ..._playingButtons(l10n, session, mayStart, mayFix),
-              ],
-            )
-          else
+              children: _playingButtons(l10n, session, mayStart, mayFix),
+            ),
+          ] else
             ..._idle(l10n, tile, mayStart),
           // Деньги — своей строкой под часами: кто уходит, кто платит и на
           // чей счёт. Часы при этом никто не трогает.
           if (playing && mayStart && tile.orderId != null) ...[
-            const SizedBox(height: AppSpace.s3),
+            const SizedBox(height: AppSpace.g3),
             Wrap(
-              spacing: AppSpace.s2,
-              runSpacing: AppSpace.s2,
+              spacing: AppSpace.g3,
+              runSpacing: AppSpace.g3,
               children: [
-                DsButton(
+                _pill(
                   key: const ValueKey('strip-settle-guest'),
                   label: l10n.ttSettleGuest,
-                  icon: Icons.person_remove_outlined,
+                  icon: Icons.person_outline,
                   onPressed: _busy
                       ? null
                       : () => showSettleGuest(
@@ -396,10 +387,10 @@ class _TableGameStripState extends State<TableGameStrip> {
                           onDone: _changed,
                         ),
                 ),
-                DsButton(
+                _pill(
                   key: const ValueKey('strip-round'),
                   label: l10n.ttRoundOver,
-                  icon: Icons.flag_outlined,
+                  icon: Icons.check,
                   onPressed: _busy
                       ? null
                       : () => showRoundDrawer(
@@ -410,7 +401,7 @@ class _TableGameStripState extends State<TableGameStrip> {
                         ),
                 ),
                 if (tile.billElsewhere || _otherBills(tile).isNotEmpty)
-                  DsButton(
+                  _pill(
                     key: const ValueKey('strip-other-bill'),
                     label: l10n.ttToOtherBill,
                     icon: Icons.receipt_long_outlined,
@@ -423,7 +414,7 @@ class _TableGameStripState extends State<TableGameStrip> {
             const SizedBox(height: AppSpace.s2),
             Text(
               _error!,
-              style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+              style: AppStyle.caption.copyWith(color: AppColors.tintInk),
             ),
           ],
           // Прошлые не заплатили, а новые уже у стола. Отказ — не ответ:
@@ -431,13 +422,14 @@ class _TableGameStripState extends State<TableGameStrip> {
           if (_unpaid && mayStart) ...[
             const SizedBox(height: AppSpace.s2),
             Wrap(
-              spacing: AppSpace.s2,
-              runSpacing: AppSpace.s2,
+              spacing: AppSpace.g3,
+              runSpacing: AppSpace.g3,
               children: [
-                DsButton.primary(
+                _pill(
                   key: const ValueKey('strip-new-company'),
                   label: l10n.ttNewCompany,
-                  icon: Icons.group_add_outlined,
+                  icon: Icons.add,
+                  next: true,
                   onPressed: _busy
                       ? null
                       : () => _startOn((
@@ -448,10 +440,10 @@ class _TableGameStripState extends State<TableGameStrip> {
                 ),
                 // Доиграли, остановили — и захотели ещё: счёт у них тот же.
                 if (_bills.length == 1)
-                  DsButton(
+                  _pill(
                     key: const ValueKey('strip-same-guests'),
                     label: l10n.ttSameGuests(_bills.single.publicNumber),
-                    icon: Icons.replay_outlined,
+                    icon: Icons.refresh,
                     onPressed: _busy
                         ? null
                         : () => _startOn((
@@ -465,7 +457,7 @@ class _TableGameStripState extends State<TableGameStrip> {
             const SizedBox(height: AppSpace.s1),
             Text(
               l10n.ttNewCompanyHint,
-              style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+              style: AppStyle.caption.copyWith(color: AppColors.ink2),
             ),
           ],
         ],
@@ -473,22 +465,64 @@ class _TableGameStripState extends State<TableGameStrip> {
     );
   }
 
+  /// Кнопка панели игры: таблетка 48 px. [next] — чёрная подсказка шага,
+  /// [danger] — красная подпись.
+  Widget _pill({
+    Key? key,
+    required String label,
+    required VoidCallback? onPressed,
+    IconData? icon,
+    bool next = false,
+    bool danger = false,
+  }) => GlassPill(
+    key: key,
+    label: label,
+    icon: icon,
+    tone: danger
+        ? GlassPillTone.danger
+        : next
+        ? GlassPillTone.selected
+        : GlassPillTone.glass,
+    horizontalPadding: AppSpace.g6,
+    blur: false,
+    onPressed: onPressed,
+  );
+
   /// В какой счёт стола идёт время. Счёт другого стола открывается отсюда же.
   Widget _bill(AppLocalizations l10n, TableTimeTile tile) {
     if (!tile.billElsewhere) {
       return Text(
         l10n.ttBill(publicOrderNumber(tile.orderNumber!)),
-        style: AppStyle.b2Semibold,
+        style: AppStyle.caption.copyWith(color: AppColors.ink2),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       );
     }
     final label = billLabel(l10n, tile.orderNumber!, tile.orderTableName);
-    return DsButton(
+    return InkWell(
       key: const ValueKey('strip-open-bill'),
-      label: label,
-      trailingIcon: Icons.chevron_right,
-      onPressed: () => context.read<OrderProvider>().focusOrder(
+      borderRadius: BorderRadius.circular(AppRadius.chip),
+      onTap: () => context.read<OrderProvider>().focusOrder(
         orderId: tile.orderId,
         tableId: tile.orderTableId,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppLayout.touchMin),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                style: AppStyle.label.copyWith(color: AppColors.ink),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const GlassGlyph(GlassIcons.chevR, size: 16, color: AppColors.ink2),
+          ],
+        ),
       ),
     );
   }
@@ -507,47 +541,57 @@ class _TableGameStripState extends State<TableGameStrip> {
           l10n.ttPerHour(Money.format(tile.pricePerHour!)),
         if (tile.tariffName != null) tile.tariffName!,
       ].join(' · '),
-      style: AppStyle.b2Regular.copyWith(color: AppColors.textSecondary),
+      style: AppStyle.label.copyWith(
+        color: AppColors.ink2,
+        fontWeight: FontWeight.w600,
+      ),
     ),
-    const SizedBox(height: AppSpace.s3),
+    const SizedBox(height: AppSpace.g4),
     Wrap(
-      spacing: AppSpace.s3,
-      runSpacing: AppSpace.s3,
+      spacing: AppSpace.g4,
+      runSpacing: AppSpace.g4,
       crossAxisAlignment: WrapCrossAlignment.end,
       children: [
         if (mayStart) ...[
           SizedBox(
             width: 120,
-            child: DsField(
-              label: l10n.ttGuests,
+            child: TextField(
               controller: _guests,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              hintText: '4',
+              style: ordersGlassInputText,
+              decoration: ordersGlassInput(label: l10n.ttGuests, hint: '4'),
             ),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(l10n.ttPrepaid, style: AppStyle.labelSm),
-              const SizedBox(height: AppSpace.s2),
+              Text(
+                l10n.ttPrepaid,
+                style: AppStyle.caption.copyWith(color: AppColors.ink2),
+              ),
+              const SizedBox(height: AppSpace.g2),
               Wrap(
-                spacing: AppSpace.s2,
-                runSpacing: AppSpace.s2,
+                spacing: AppSpace.g2,
+                runSpacing: AppSpace.g2,
                 children: [
                   for (final minutes in const [30, 60, 120])
-                    ChoiceChip(
-                      label: Text(l10n.ttMinutesShort(minutes)),
+                    GlassPill(
+                      label: l10n.ttMinutesShort(minutes),
                       selected: _prepaid == minutes,
-                      onSelected: (_) => setState(
+                      horizontalPadding: 14,
+                      blur: false,
+                      onPressed: () => setState(
                         () => _prepaid = _prepaid == minutes ? null : minutes,
                       ),
                     ),
-                  ChoiceChip(
-                    label: Text(l10n.ttNoPrepaid),
+                  GlassPill(
+                    label: l10n.ttNoPrepaid,
                     selected: _prepaid == null,
-                    onSelected: (_) => setState(() => _prepaid = null),
+                    horizontalPadding: 14,
+                    blur: false,
+                    onPressed: () => setState(() => _prepaid = null),
                   ),
                 ],
               ),
@@ -555,30 +599,37 @@ class _TableGameStripState extends State<TableGameStrip> {
           ),
           SizedBox(
             width: 150,
-            child: DsField(
-              label: l10n.ttElapsed,
+            child: TextField(
               controller: _elapsed,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              hintText: l10n.ttElapsedHint,
+              style: ordersGlassInputText,
+              decoration: ordersGlassInput(
+                label: l10n.ttElapsed,
+                hint: l10n.ttElapsedHint,
+              ),
             ),
           ),
           SizedBox(
             width: 260,
-            child: DsField(
-              label: l10n.ttNote,
+            child: TextField(
               controller: _note,
-              hintText: l10n.ttNoteHint,
+              style: ordersGlassInputText,
+              decoration: ordersGlassInput(
+                label: l10n.ttNote,
+                hint: l10n.ttNoteHint,
+              ),
             ),
           ),
-          DsButton.primary(
+          GlassPrimaryButton.compact(
             label: l10n.ttStart,
-            icon: Icons.play_circle_outline,
+            icon: Icons.play_arrow,
+            radius: AppRadius.pill,
             onPressed: _busy ? null : _start,
           ),
           // Стол держит бронь: кассир видит, чья она, и решает сам.
           if (_error != null && _error!.contains('брон'))
-            DsButton(
+            _pill(
               label: l10n.ttSeatAnyway,
               onPressed: _busy
                   ? null
@@ -594,54 +645,88 @@ class _TableGameStripState extends State<TableGameStrip> {
   ];
 
   /// Часы и деньги: обе цифры идут от ответа бокса, а не от открытия экрана.
+  /// Бирюзовый блок с макета: часы крупно, рядом сумма за время, справа —
+  /// до какого часа оплачено и на какой счёт идёт игра.
   Widget _clock(
     AppLocalizations l10n,
     TableTimeTile tile,
     TableSessionView session,
   ) {
     final live = liveTime(tile, _since);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          session.paused ? Icons.pause_circle_outline : Icons.timer_outlined,
-          size: 18,
-          color: AppColors.textSecondary,
-        ),
-        const SizedBox(width: AppSpace.s2),
-        // Ширина под «1:02:03»: без неё каждая секунда двигала кнопки,
-        // потому что «1» в этом шрифте уже остальных цифр.
-        SizedBox(
-          width: 108,
-          child: Text(
-            formatClock(live.seconds),
-            style: AppStyle.h5Semibold.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+    final note = [
+      if (session.paused) l10n.ttPaused,
+      if (session.prepaidEndsAt != null)
+        session.prepaidOver
+            ? l10n.ttPrepaidOver
+            : l10n.ttPrepaidUntil(
+                TimeOfDay.fromDateTime(session.prepaidEndsAt!).format(context),
+              ),
+    ].join(' · ');
+    final hasBill = tile.orderId != null && tile.orderNumber != null;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.g6,
+        vertical: AppSpace.g4,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.timeSoft,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
+      ),
+      child: Wrap(
+        spacing: AppSpace.g6,
+        runSpacing: AppSpace.g2,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const GlassGlyph(
+                GlassIcons.clock,
+                size: 22,
+                color: AppColors.time,
+              ),
+              const SizedBox(width: AppSpace.g4),
+              // Ширина под «1:02:03»: без неё каждая секунда двигала бы
+              // соседей, потому что «1» уже остальных цифр.
+              SizedBox(
+                width: 132,
+                child: Text(
+                  formatClock(live.seconds),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: AppStyle.total.copyWith(
+                    color: AppColors.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(width: AppSpace.s3),
-        Text(
-          [
+          Text(
             Money.format(live.amount),
-            if (session.paused) l10n.ttPaused,
-            if (session.prepaidEndsAt != null)
-              session.prepaidOver
-                  ? l10n.ttPrepaidOver
-                  : l10n.ttPrepaidUntil(
-                      TimeOfDay.fromDateTime(
-                        session.prepaidEndsAt!,
-                      ).format(context),
-                    ),
-          ].join(' · '),
-          style: AppStyle.b2Regular.copyWith(
-            fontFeatures: const [FontFeature.tabularFigures()],
-            color: session.prepaidOver
-                ? AppColors.textError
-                : AppColors.textSecondary,
+            maxLines: 1,
+            softWrap: false,
+            style: AppStyle.sum.copyWith(color: AppColors.ink),
           ),
-        ),
-      ],
+          if (note.isNotEmpty || hasBill)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (note.isNotEmpty)
+                  Text(
+                    note,
+                    style: AppStyle.label.copyWith(
+                      color: session.prepaidOver
+                          ? AppColors.tintInk
+                          : AppColors.ink,
+                    ),
+                  ),
+                if (hasBill) _bill(l10n, tile),
+              ],
+            ),
+        ],
+      ),
     );
   }
 
@@ -659,40 +744,39 @@ class _TableGameStripState extends State<TableGameStrip> {
       // 2026). Безлимитная игра идёт, пока не нажали стоп.
       if (session.prepaidEndsAt != null)
         for (final minutes in const [30, 60])
-          DsButton(
+          _pill(
             label: '+${l10n.ttMinutesShort(minutes)}',
             onPressed: _busy
                 ? null
                 : () =>
                       _run(() => _api.extend(session.id, minutes).then((_) {})),
           ),
-      DsButton(
+      _pill(
         label: l10n.ttMove,
-        icon: Icons.swap_horiz_outlined,
+        icon: Icons.swap_horiz,
         onPressed: _busy ? null : () => _move(session.id),
       ),
     ],
     if (mayFix)
       session.paused
-          ? DsButton(
+          ? _pill(
               label: l10n.ttResume,
-              icon: Icons.play_arrow_outlined,
+              icon: Icons.play_arrow,
               onPressed: _busy
                   ? null
                   : () => _run(() => _api.resume(session.id).then((_) {})),
             )
-          : DsButton(
+          : _pill(
               label: l10n.ttPause,
-              icon: Icons.pause_outlined,
               onPressed: _busy
                   ? null
                   : () => _run(() => _api.pause(session.id).then((_) {})),
             ),
     if (mayStart)
-      DsButton(
+      _pill(
         label: l10n.ttStop,
-        variant: DsButtonVariant.danger,
-        icon: Icons.stop_circle_outlined,
+        danger: true,
+        icon: Icons.stop,
         onPressed: _busy ? null : () => _stop(session.id),
       ),
   ];

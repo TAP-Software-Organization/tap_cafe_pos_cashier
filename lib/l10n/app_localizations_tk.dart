@@ -7260,4 +7260,97 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get payGlassHidePassword => 'Paroly gizle';
+
+  @override
+  String get ordersGlassAssignCourier => 'Kurýer bellemek';
+
+  @override
+  String get ordersGlassHandToCourier => 'Kurýere bermek';
+
+  @override
+  String get ordersGlassCourierMoney => 'Kurýer puly tabşyrdy';
+
+  @override
+  String get ordersGlassReceipt => 'Çek';
+
+  @override
+  String get ordersGlassBill => 'Hasap';
+
+  @override
+  String ordersGlassCourierIs(String name) {
+    return 'Kurýer: $name';
+  }
+
+  @override
+  String get ordersGlassGuestPaysCourier => 'Myhman kurýere töleýär';
+
+  @override
+  String get ordersGlassGuestPaysCard => 'Myhman kart bilen töleýär';
+
+  @override
+  String ordersGlassRange(int first, int last, int total) {
+    return '$total-den $first–$last';
+  }
+
+  @override
+  String get ordersGlassTomorrow => 'Ertir';
+
+  @override
+  String get ordersGlassThisWeek => 'Şu hepde';
+
+  @override
+  String get ordersGlassPast => 'Geçenler';
+
+  @override
+  String get ordersGlassFindBooking => 'Myhmanyň ady ýa-da telefony';
+
+  @override
+  String get ordersGlassBookingChange => 'Üýtgetmek';
+
+  @override
+  String get ordersGlassNoPreorder => 'Öňünden sargytsyz';
+
+  @override
+  String ordersGlassPreorderFor(String amount) {
+    return 'Öňünden sargyt: $amount';
+  }
+
+  @override
+  String get ordersGlassBookingsNone => 'Bu ýerde bron ýok';
+
+  @override
+  String ordersGlassJoinWhich(String table) {
+    return '$table bilen birleşdirmek';
+  }
+
+  @override
+  String ordersGlassJoinPicked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stol saýlandy',
+      zero: 'Stol saýlanmady',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ordersGlassOrderNo(String number) {
+    return 'Sargyt № $number';
+  }
+
+  @override
+  String ordersGlassHandOverTitle(String number) {
+    return 'Sargyt № $number berilsinmi?';
+  }
+
+  @override
+  String get ordersGlassHandOverBody =>
+      'Paket myhmana berilýär. «Berildi» belligini kassada soň aýryp bolmaýar.';
+
+  @override
+  String get ordersGlassPreorder => 'Öňünden sargyt';
+
+  @override
+  String get ordersGlassCourierPaid => 'Kurýer töledi';
 }

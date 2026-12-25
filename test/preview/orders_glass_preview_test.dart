@@ -97,6 +97,110 @@ void main() {
       await _snap(tester, 'orders_glass_all_orders_$tag.png');
     });
 
+    testWidgets('доставка, раскрыт заказ с курьером, $tag', (tester) async {
+      await _open(tester, size);
+      await openOrdersSection(tester, 'delivery');
+      await tester.tap(find.text('№ 9'));
+      await tester.pump();
+      await _snap(tester, 'orders_glass_delivery_courier_$tag.png');
+    });
+
+    testWidgets('окно причины отмены, $tag', (tester) async {
+      await _open(tester, size);
+      await openOrdersSection(tester, 'takeaway');
+      await tester.tap(find.text('№ 98'));
+      await tester.pump();
+      await tester.ensureVisible(find.text('Отмена'));
+      await tester.pump();
+      await tester.tap(find.text('Отмена'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await _snap(tester, 'orders_glass_dialog_cancel_$tag.png');
+    });
+
+    testWidgets('окно имени гостя, $tag', (tester) async {
+      await _open(tester, size);
+      await openOrdersSection(tester, 'takeaway');
+      await tester.tap(find.text('№ 98'));
+      await tester.pump();
+      await tester.tap(find.text('Изменить имя'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await _snap(tester, 'orders_glass_dialog_name_$tag.png');
+    });
+
+    testWidgets('окно новой брони, $tag', (tester) async {
+      await _open(tester, size);
+      await openOrdersSection(tester, 'bookings');
+      await tester.tap(find.byKey(const ValueKey('orders-new-order')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await _snap(tester, 'orders_glass_dialog_booking_$tag.png');
+    });
+
+    testWidgets('брони, «Изменить», $tag', (tester) async {
+      await _open(tester, size);
+      await openOrdersSection(tester, 'bookings');
+      await tester.tap(find.byKey(const ValueKey('booking-change')).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await _snap(tester, 'orders_glass_bookings_menu_$tag.png');
+    });
+
+    testWidgets('окно состава предзаказа, $tag', (tester) async {
+      await _open(tester, size);
+      await openOrdersSection(tester, 'bookings');
+      // Третья бронь — Сердар: его предзаказ уже на кухне.
+      await tester.tap(find.byKey(const ValueKey('booking-change')).at(2));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('booking-move-viewPreorder')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await _snap(tester, 'orders_glass_dialog_preorder_$tag.png');
+    });
+
+    testWidgets('окно «Выдать» из строки, $tag', (tester) async {
+      await _open(tester, size);
+      await openOrdersSection(tester, 'takeaway');
+      await tester.tap(find.byKey(const ValueKey('order-row-main')).last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await _snap(tester, 'orders_glass_dialog_hand_over_$tag.png');
+    });
+
+    testWidgets('окно денег курьера из строки, $tag', (tester) async {
+      await _open(tester, size);
+      await openOrdersSection(tester, 'delivery');
+      await tester.tap(
+        find.byKey(const ValueKey('order-row-courier-paid')).last,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await _snap(tester, 'orders_glass_dialog_courier_money_$tag.png');
+    });
+
+    testWidgets('окно периода, $tag', (tester) async {
+      await _open(tester, size);
+      await openOrdersSection(tester, 'all');
+      await tester.tap(find.byKey(const ValueKey('orders-date-range')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await _snap(tester, 'orders_glass_dialog_dates_$tag.png');
+    });
+
+    testWidgets('окно соединения столов, $tag', (tester) async {
+      await _open(tester, size);
+      await tester.tap(find.byKey(const ValueKey('floor-tool-join')));
+      await tester.pump();
+      await tester.tap(find.text('160.00 m'), warnIfMissed: false);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Стол 5'));
+      await tester.pump();
+      await _snap(tester, 'orders_glass_join_$tag.png');
+    });
+
     testWidgets('счета стола, $tag', (tester) async {
       await _open(tester, size);
       await tester.tap(find.text('160.00 m'), warnIfMissed: false);

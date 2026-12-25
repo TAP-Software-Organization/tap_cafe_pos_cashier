@@ -7362,4 +7362,98 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payGlassHidePassword => 'Hide password';
+
+  @override
+  String get ordersGlassAssignCourier => 'Assign courier';
+
+  @override
+  String get ordersGlassHandToCourier => 'Hand to courier';
+
+  @override
+  String get ordersGlassCourierMoney => 'Courier paid in';
+
+  @override
+  String get ordersGlassReceipt => 'Receipt';
+
+  @override
+  String get ordersGlassBill => 'Bill';
+
+  @override
+  String ordersGlassCourierIs(String name) {
+    return 'Courier: $name';
+  }
+
+  @override
+  String get ordersGlassGuestPaysCourier => 'Guest pays the courier';
+
+  @override
+  String get ordersGlassGuestPaysCard => 'Guest pays by card';
+
+  @override
+  String ordersGlassRange(int first, int last, int total) {
+    return '$first–$last of $total';
+  }
+
+  @override
+  String get ordersGlassTomorrow => 'Tomorrow';
+
+  @override
+  String get ordersGlassThisWeek => 'This week';
+
+  @override
+  String get ordersGlassPast => 'Past';
+
+  @override
+  String get ordersGlassFindBooking => 'Guest name or phone';
+
+  @override
+  String get ordersGlassBookingChange => 'Change';
+
+  @override
+  String get ordersGlassNoPreorder => 'No pre-order';
+
+  @override
+  String ordersGlassPreorderFor(String amount) {
+    return 'Pre-order for $amount';
+  }
+
+  @override
+  String get ordersGlassBookingsNone => 'No bookings here';
+
+  @override
+  String ordersGlassJoinWhich(String table) {
+    return 'Join to $table';
+  }
+
+  @override
+  String ordersGlassJoinPicked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tables picked',
+      one: '$count table picked',
+      zero: 'No tables picked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ordersGlassOrderNo(String number) {
+    return 'Order № $number';
+  }
+
+  @override
+  String ordersGlassHandOverTitle(String number) {
+    return 'Hand over order № $number?';
+  }
+
+  @override
+  String get ordersGlassHandOverBody =>
+      'The bag goes to the guest. “Handed over” cannot be undone at the till.';
+
+  @override
+  String get ordersGlassPreorder => 'Preorder';
+
+  @override
+  String get ordersGlassCourierPaid => 'Courier paid';
 }

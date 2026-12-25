@@ -12851,6 +12851,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide password'**
   String get payGlassHidePassword;
+
+  /// No description provided for @ordersGlassAssignCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign courier'**
+  String get ordersGlassAssignCourier;
+
+  /// No description provided for @ordersGlassHandToCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand to courier'**
+  String get ordersGlassHandToCourier;
+
+  /// No description provided for @ordersGlassCourierMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier paid in'**
+  String get ordersGlassCourierMoney;
+
+  /// No description provided for @ordersGlassReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get ordersGlassReceipt;
+
+  /// No description provided for @ordersGlassBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill'**
+  String get ordersGlassBill;
+
+  /// No description provided for @ordersGlassCourierIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier: {name}'**
+  String ordersGlassCourierIs(String name);
+
+  /// No description provided for @ordersGlassGuestPaysCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest pays the courier'**
+  String get ordersGlassGuestPaysCourier;
+
+  /// No description provided for @ordersGlassGuestPaysCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest pays by card'**
+  String get ordersGlassGuestPaysCard;
+
+  /// No description provided for @ordersGlassRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}–{last} of {total}'**
+  String ordersGlassRange(int first, int last, int total);
+
+  /// No description provided for @ordersGlassTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get ordersGlassTomorrow;
+
+  /// No description provided for @ordersGlassThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get ordersGlassThisWeek;
+
+  /// No description provided for @ordersGlassPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Past'**
+  String get ordersGlassPast;
+
+  /// No description provided for @ordersGlassFindBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest name or phone'**
+  String get ordersGlassFindBooking;
+
+  /// No description provided for @ordersGlassBookingChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get ordersGlassBookingChange;
+
+  /// No description provided for @ordersGlassNoPreorder.
+  ///
+  /// In en, this message translates to:
+  /// **'No pre-order'**
+  String get ordersGlassNoPreorder;
+
+  /// No description provided for @ordersGlassPreorderFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-order for {amount}'**
+  String ordersGlassPreorderFor(String amount);
+
+  /// No description provided for @ordersGlassBookingsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookings here'**
+  String get ordersGlassBookingsNone;
+
+  /// No description provided for @ordersGlassJoinWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'Join to {table}'**
+  String ordersGlassJoinWhich(String table);
+
+  /// No description provided for @ordersGlassJoinPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No tables picked} one{{count} table picked} other{{count} tables picked}}'**
+  String ordersGlassJoinPicked(int count);
+
+  /// No description provided for @ordersGlassOrderNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Order № {number}'**
+  String ordersGlassOrderNo(String number);
+
+  /// No description provided for @ordersGlassHandOverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over order № {number}?'**
+  String ordersGlassHandOverTitle(String number);
+
+  /// No description provided for @ordersGlassHandOverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The bag goes to the guest. “Handed over” cannot be undone at the till.'**
+  String get ordersGlassHandOverBody;
+
+  /// No description provided for @ordersGlassPreorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Preorder'**
+  String get ordersGlassPreorder;
+
+  /// No description provided for @ordersGlassCourierPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier paid'**
+  String get ordersGlassCourierPaid;
 }
 
 class _AppLocalizationsDelegate
