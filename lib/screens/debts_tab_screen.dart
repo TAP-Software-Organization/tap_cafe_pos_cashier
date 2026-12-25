@@ -17,6 +17,7 @@ import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/debt_close_sheet.dart';
 import '../widgets/ds/ds.dart';
+import '../widgets/glass_text_field.dart';
 import '../widgets/order_view_sheet.dart';
 import '../widgets/staff_name.dart';
 
@@ -192,7 +193,7 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
               ),
               SizedBox(
                 width: 260,
-                child: DsField(
+                child: GlassTextField(
                   label: '',
                   controller: _search,
                   hintText: l10n.debtorSearch,
@@ -480,7 +481,7 @@ class _RepaySheetState extends State<_RepaySheet> {
             onChanged: (v) => setState(() => _type = v),
           ),
           const SizedBox(height: AppSpace.s4),
-          DsField(
+          GlassTextField(
             label: l10n.paymentReceived,
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -585,7 +586,7 @@ class _UnlinkSheetState extends State<_UnlinkSheet> {
             style: AppStyle.b2Regular.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: AppSpace.s4),
-          DsField(
+          GlassTextField(
             label: l10n.debtReason,
             controller: _reason,
             maxLength: 250,

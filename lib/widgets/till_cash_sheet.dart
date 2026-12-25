@@ -16,6 +16,7 @@ import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'cash_desks_sheet.dart';
 import 'ds/ds.dart';
+import 'glass_text_field.dart';
 
 /// «Касса» в шапке: расход из кассы и аванс сотруднику («Бухгалтерия»,
 /// фаза 2, Rasul, 8 Dec 2026).
@@ -247,7 +248,7 @@ class _TillCashSheetState extends State<TillCashSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DsField(
+          GlassTextField(
             label: l10n.cashAmount,
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -320,7 +321,7 @@ class _TillCashSheetState extends State<TillCashSheet> {
             ),
           ],
           const SizedBox(height: AppSpace.s3),
-          DsField(
+          GlassTextField(
             label: l10n.cashComment,
             hintText: l10n.cashCommentHint,
             controller: _comment,

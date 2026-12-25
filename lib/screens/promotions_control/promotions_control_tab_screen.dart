@@ -9,6 +9,7 @@ import '../../utils/colors.dart';
 import 'promotion_editor_drawer.dart';
 import 'promotion_pick_entity.dart';
 import '../../utils/tokens.dart';
+import '../../utils/glass_layout.dart';
 import '../../widgets/ds/ds.dart';
 import '../../utils/style.dart';
 
@@ -16,7 +17,12 @@ import '../../utils/style.dart';
 /// order engine auto-applies eligible promotions; here they are created,
 /// edited, toggled active, and deleted.
 class PromotionsControlTabScreen extends StatefulWidget {
-  const PromotionsControlTabScreen({super.key});
+  const PromotionsControlTabScreen({super.key, this.api, this.loadEntities});
+
+  /// Для тестов и снимков: откуда брать акции и что можно выбрать целью.
+  /// В кассе оба пусты — работает бокс.
+  final PromotionsApiService? api;
+  final Future<List<PickEntity>> Function()? loadEntities;
 
   @override
   State<PromotionsControlTabScreen> createState() =>
@@ -25,7 +31,7 @@ class PromotionsControlTabScreen extends StatefulWidget {
 
 class _PromotionsControlTabScreenState
     extends State<PromotionsControlTabScreen> {
-  final PromotionsApiService _api = PromotionsApiService();
+  late final PromotionsApiService _api = widget.api ?? PromotionsApiService();
 
   List<Promotion> _promotions = const [];
   List<PickEntity> _entities = const [];
@@ -53,7 +59,8 @@ class _PromotionsControlTabScreenState
     });
     try {
       final promotions = await _api.list();
-      final entities = await _loadCatalogEntities();
+      final entities =
+          await (widget.loadEntities?.call() ?? _loadCatalogEntities());
       if (!mounted) return;
       setState(() {
         _promotions = promotions;
@@ -189,43 +196,72 @@ class _PromotionsControlTabScreenState
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final g = GlassLayout.of(context);
+    final pad = g.screenPad;
     return Stack(
       children: [
-        Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.s6,
-                AppSpace.s4,
-                AppSpace.s6,
-                0,
+        Padding(
+          padding: EdgeInsets.fromLTRB(pad, 0, pad, pad),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: GlassCard(
+                  padding: const EdgeInsets.all(AppSpace.g6),
+                  clip: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                l10n.promotions,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppStyle.body.copyWith(
+                                  color: AppColors.ink,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpace.g3),
+                            GlassChip(
+                              label: '${_promotions.length}',
+                              kind: GlassChipKind.soft,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: RefreshIndicator(
+                          onRefresh: _load,
+                          child: _buildBody(l10n),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              child: Row(
-                children: [
-                  Text(
-                    l10n.promotions,
-                    style: AppStyle.labelMd.copyWith(
-                      color: AppColors.textPrimary,
+              SizedBox(width: pad),
+              // Действия раздела — правой колонкой; главное здесь одно.
+              SizedBox(
+                width: g.actionTileWideWidth,
+                child: GlassActionColumn(
+                  children: [
+                    GlassActionTile.wide(
+                      label: l10n.newPromotion,
+                      icon: Icons.add,
+                      tone: GlassTileTone.primary,
+                      onPressed: () => _openEditor(),
                     ),
-                  ),
-                  const SizedBox(width: AppSpace.s2),
-                  DsPill(label: '${_promotions.length}', tone: DsTone.neutral),
-                  const Spacer(),
-                  DsButton.primary(
-                    label: l10n.newPromotion,
-                    icon: Icons.add,
-                    onPressed: () => _openEditor(),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: _load,
-                child: _buildBody(l10n),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
         // Scrim + editor drawer, both in this tab's tree — no overlay route.
         // Positioned.fill, because a bare Container in a Stack is given loose
@@ -297,7 +333,9 @@ class _PromotionsControlTabScreenState
             child: DsEmptyState(
               icon: Icons.sell_outlined,
               title: l10n.noPromotions,
-              action: DsButton.primary(
+              // Красная «Новая акция» уже стоит справа; здесь — её тихая
+              // копия под рукой.
+              action: DsButton(
                 label: l10n.newPromotion,
                 icon: Icons.add,
                 onPressed: () => _openEditor(),
@@ -308,69 +346,98 @@ class _PromotionsControlTabScreenState
       );
     }
 
+    final narrow = GlassLayout.of(context).narrow;
     return ListView.separated(
-      padding: const EdgeInsets.all(AppSpace.s6),
+      padding: EdgeInsets.zero,
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: _promotions.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
+      separatorBuilder: (_, _) => const GlassHair(),
       itemBuilder: (_, i) {
         final promo = _promotions[i];
-        return DsRow(
-          onTap: () => _openEditor(promo),
-          children: [
-            _TypeMark(type: promo.type, label: _typeShort(promo.type)),
-            const SizedBox(width: AppSpace.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+        final muted = !promo.isActive;
+        return Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: () => _openEditor(promo),
+            borderRadius: BorderRadius.circular(AppRadius.inner),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              child: Row(
                 children: [
-                  Text(
-                    promo.displayName,
-                    style: AppStyle.labelSm.copyWith(
-                      color: AppColors.textPrimary,
+                  _TypeMark(type: promo.type, label: _typeShort(promo.type)),
+                  const SizedBox(width: AppSpace.g5),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          promo.displayName,
+                          style: AppStyle.body.copyWith(
+                            color: muted ? AppColors.ink2 : AppColors.ink,
+                            fontWeight: FontWeight.w800,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          promotionSummary(l10n, promo),
+                          style: AppStyle.caption.copyWith(
+                            color: AppColors.ink3,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    promotionSummary(l10n, promo),
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textTertiary,
+                  const SizedBox(width: AppSpace.g5),
+                  if (!narrow) ...[
+                    GlassChip(
+                      label: promo.scope == 'ORDER'
+                          ? l10n.promoOnOrder
+                          : l10n.promoOnItems,
+                      kind: promo.scope == 'ORDER'
+                          ? GlassChipKind.book
+                          : GlassChipKind.soft,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    const SizedBox(width: AppSpace.g5),
+                  ],
+                  DsSwitch(
+                    value: promo.isActive,
+                    semanticLabel: promo.displayName,
+                    onChanged: (v) => _toggleActive(promo, v),
+                  ),
+                  const SizedBox(width: AppSpace.g4),
+                  if (narrow)
+                    GlassIconButton(
+                      icon: Icons.edit_outlined,
+                      tooltip: l10n.edit,
+                      level: GlassLevel.strong,
+                      onPressed: () => _openEditor(promo),
+                    )
+                  else
+                    GlassPill(
+                      label: l10n.edit,
+                      icon: Icons.edit_outlined,
+                      tone: GlassPillTone.strong,
+                      blur: false,
+                      onPressed: () => _openEditor(promo),
+                    ),
+                  const SizedBox(width: AppSpace.g3),
+                  // Опасное — красный значок на светлом, не заливка.
+                  GlassIconButton(
+                    icon: Icons.delete_outline,
+                    tooltip: l10n.delete,
+                    level: GlassLevel.strong,
+                    color: AppColors.tintInk,
+                    onPressed: () => _delete(promo),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: AppSpace.s3),
-            DsBadge(
-              label: promo.scope == 'ORDER'
-                  ? l10n.promoOnOrder
-                  : l10n.promoOnItems,
-              tone: promo.scope == 'ORDER' ? DsTone.info : DsTone.neutral,
-            ),
-            const SizedBox(width: AppSpace.s3),
-            DsSwitch(
-              value: promo.isActive,
-              semanticLabel: promo.displayName,
-              onChanged: (v) => _toggleActive(promo, v),
-            ),
-            const SizedBox(width: AppSpace.s2),
-            DsIconButton(
-              icon: Icons.edit_outlined,
-              tooltip: l10n.edit,
-              onPressed: () => _openEditor(promo),
-            ),
-            DsIconButton(
-              icon: Icons.delete_outline,
-              tooltip: l10n.delete,
-              color: AppColors.textError,
-              onPressed: () => _delete(promo),
-            ),
-          ],
+          ),
         );
       },
     );
@@ -399,27 +466,22 @@ class _TypeMark extends StatelessWidget {
   final String type;
   final String label;
 
-  DsTone get _tone => switch (type) {
-    'PERCENT_OFF' => DsTone.brand,
-    'FIXED_OFF' => DsTone.warning,
-    'FIXED_PRICE' => DsTone.info,
-    'BUY_X_GET_Y' => DsTone.feature,
-    _ => DsTone.neutral,
-  };
-
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 40,
-      height: 40,
+      width: 44,
+      height: 44,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: _tone.fill,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
+        color: AppColors.soft2,
+        borderRadius: BorderRadius.circular(AppRadius.chip),
       ),
       child: Text(
         label,
-        style: AppStyle.labelSm.copyWith(color: _tone.foreground),
+        style: AppStyle.body.copyWith(
+          color: AppColors.ink,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }

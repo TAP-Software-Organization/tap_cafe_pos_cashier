@@ -11,6 +11,7 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'glass_text_field.dart';
 
 /// «Кассы и переводы» (Rasul, 11 Dec 2026): ящик смены и остальные кассы
 /// филиала с балансом, «Передать деньги» и переводы, которые ждут решения.
@@ -506,7 +507,7 @@ class _CashTransferSheetState extends State<CashTransferSheet> {
             onSelected: (v) => setState(() => _to = v),
           ),
           const SizedBox(height: AppSpace.s3),
-          DsField(
+          GlassTextField(
             label: l10n.cashAmount,
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -527,7 +528,7 @@ class _CashTransferSheetState extends State<CashTransferSheet> {
             ),
           ],
           const SizedBox(height: AppSpace.s3),
-          DsField(
+          GlassTextField(
             label: l10n.cashComment,
             controller: _comment,
             maxLength: 500,

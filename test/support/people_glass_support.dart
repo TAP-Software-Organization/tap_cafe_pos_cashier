@@ -1,0 +1,299 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tap_console/models/dashboard_tab.dart';
+import 'package:tap_console/models/guest.dart';
+import 'package:tap_console/models/guest_hit.dart';
+import 'package:tap_console/models/promotion.dart';
+import 'package:tap_console/services/customers_api_service.dart';
+import 'package:tap_console/services/promotions_api_service.dart';
+import 'package:tap_console/services/review_api_service.dart';
+
+import 'glass_shell.dart';
+import 'pay_glass_support.dart';
+
+// «Гости», «На проверке», «Акции» внутри оболочки кассы на подставных
+// данных — для тестов раскладки и снимков.
+
+class GuestBook implements CustomersApiService {
+  GuestBook(this.guests);
+
+  final List<Guest> guests;
+
+  @override
+  Future<GuestPage> list({
+    String query = '',
+    int page = 1,
+    int pageSize = 50,
+  }) async {
+    final q = query.trim().toLowerCase();
+    final found = q.isEmpty
+        ? guests
+        : guests.where((g) => g.fullName.toLowerCase().contains(q)).toList();
+    return GuestPage(items: found, total: q.isEmpty ? 214 : found.length);
+  }
+
+  @override
+  Future<void> create({
+    required String fullName,
+    String? phone,
+    String? address,
+    String? birthday,
+    String? notes,
+  }) async {}
+
+  @override
+  Future<void> update(
+    String id, {
+    required String fullName,
+    String? phone,
+    String? address,
+    String? birthday,
+    String? notes,
+  }) async {}
+
+  @override
+  Future<List<GuestHit>> lookup(String phone) async => const [];
+}
+
+const previewGuests = [
+  Guest(
+    id: '1',
+    fullName: 'Айгуль Аннаева',
+    phone: '+993 65 12-34-56',
+    birthday: '1990-03-21',
+    visitsCount: 14,
+    totalSpent: 3480,
+  ),
+  Guest(
+    id: '2',
+    fullName: 'Арслан',
+    phone: '+993 61 33-22-11',
+    visitsCount: 5,
+    totalSpent: 1050,
+  ),
+  Guest(
+    id: '3',
+    fullName: 'Бегенч Оразов',
+    phone: '+993 64 00-11-22',
+    visitsCount: 4,
+    totalSpent: 884,
+  ),
+  Guest(
+    id: '4',
+    fullName: 'Гульшат',
+    phone: '+993 63 55-66-77',
+    birthday: '1995-12-30',
+    visitsCount: 2,
+    totalSpent: 1640,
+    address: 'Парахат 4, дом 12, кв. 8',
+    notes: 'Без лука, столик у окна',
+  ),
+  Guest(
+    id: '5',
+    fullName: 'Довлет Аманов',
+    phone: '+993 61 10-20-30',
+    birthday: '1988-07-14',
+    visitsCount: 9,
+    totalSpent: 2310,
+  ),
+  Guest(id: '6', fullName: 'Майса', phone: '+993 63 77-88-99', visitsCount: 1),
+  Guest(
+    id: '7',
+    fullName: 'Огулджан',
+    phone: '+993 61 44-55-66',
+    visitsCount: 3,
+    totalSpent: 742.5,
+  ),
+  Guest(
+    id: '8',
+    fullName: 'Сердар Мередов',
+    phone: '+993 62 10-20-30',
+    visitsCount: 6,
+    totalSpent: 1126,
+  ),
+];
+
+class ReviewBox extends ReviewApiService {
+  ReviewBox(this.items);
+
+  final List<Map<String, dynamic>> items;
+  final marks = <(String, String, String?)>[];
+
+  @override
+  Future<ReviewPage> list({
+    String filter = 'open',
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    final all = items.map(ReviewItem.fromJson).toList();
+    return ReviewPage(
+      items: all,
+      open: all.where((i) => i.review == null).length,
+      total: 23,
+    );
+  }
+
+  @override
+  Future<void> mark(
+    ReviewItem item, {
+    required String status,
+    String? note,
+  }) async {
+    marks.add((item.key, status, note));
+  }
+}
+
+Map<String, dynamic> _review(
+  String key,
+  String kind,
+  int number,
+  String who,
+  String at,
+  num amount,
+  Map<String, dynamic> extra, {
+  String? reason,
+  Map<String, dynamic>? review,
+}) => {
+  'key': key,
+  'kind': kind,
+  'orderNumber': number,
+  'orderType': 'DINE_IN',
+  'at': at,
+  'who': who,
+  'amount': amount,
+  'extra': extra,
+  if (reason != null) 'reason': reason,
+  if (review != null) 'review': review,
+};
+
+final previewReview = [
+  _review('a', 'DISCOUNT', 1056, 'Айна', '2026-12-25T19:20:00', 84.5, {
+    'name': 'Постоянный гость',
+  }),
+  _review(
+    'b',
+    'UNPAID_CLOSE',
+    1047,
+    'Айна',
+    '2026-12-25T17:05:00',
+    350,
+    {'onTab': true, 'debtor': 'Сердар Мередов'},
+    review: {
+      'status': 'QUESTION',
+      'note': 'кто разрешил в долг?',
+      'by': 'Джерен',
+      'at': '2026-12-25T18:00:00',
+    },
+  ),
+  _review(
+    'c',
+    'ORDER_CANCEL',
+    1040,
+    'Айна',
+    '2026-12-25T14:12:00',
+    160,
+    const {},
+    reason: 'Гость ушёл, не дождавшись',
+  ),
+  _review(
+    'd',
+    'WRITE_OFF',
+    1033,
+    'Мерген',
+    '2026-12-24T21:40:00',
+    65,
+    {'name': 'Салат «Цезарь» с курицей', 'unpaid': true},
+    reason: 'уронили',
+    review: {'status': 'CHECKED', 'by': 'Джерен', 'at': '2026-12-25T10:00:00'},
+  ),
+  _review('e', 'SERVICE_WAIVED', 1029, 'Айна', '2026-12-24T20:15:00', 48, {
+    'name': 'Обслуживание',
+  }, reason: 'просьба гостя'),
+  _review(
+    'f',
+    'REFUND',
+    1012,
+    'Айна',
+    '2026-12-23T13:30:00',
+    70,
+    const {},
+    reason: 'Холодное блюдо',
+  ),
+];
+
+class PromoBox extends PromotionsApiService {
+  PromoBox(this.promotions);
+
+  final List<Promotion> promotions;
+  final toggled = <(String, bool)>[];
+
+  @override
+  Future<List<Promotion>> list() async => promotions;
+
+  @override
+  Future<Promotion> setActive(String id, bool isActive) async {
+    toggled.add((id, isActive));
+    return promotions.firstWhere((p) => p.id == id);
+  }
+}
+
+Promotion _promo(
+  String id,
+  String name,
+  String type,
+  String scope, {
+  num? percent,
+  num? amount,
+  bool active = true,
+  bool exclusive = false,
+}) => Promotion.fromJson({
+  'id': id,
+  'nameEn': name,
+  'nameRu': name,
+  'type': type,
+  'scope': scope,
+  if (percent != null) 'percent': percent,
+  if (amount != null) 'amount': amount,
+  'isActive': active,
+  'isExclusive': exclusive,
+});
+
+final previewPromos = [
+  _promo('1', 'Счастливые часы', 'PERCENT_OFF', 'ORDER', percent: 10),
+  _promo('2', 'Скидка именинникам', 'PERCENT_OFF', 'ORDER', percent: 15),
+  _promo('3', '2 + 1 на шашлык', 'BUY_X_GET_Y', 'ITEMS'),
+  _promo('4', 'Бизнес-ланч', 'FIXED_PRICE', 'ITEMS', amount: 65),
+  _promo(
+    '5',
+    'Минус 50 от 500',
+    'FIXED_OFF',
+    'ORDER',
+    amount: 50,
+    exclusive: true,
+  ),
+  _promo(
+    '6',
+    'Кальян по будням',
+    'PERCENT_OFF',
+    'ITEMS',
+    percent: 25,
+    active: false,
+  ),
+];
+
+/// Раздел внутри оболочки кассы (шторка и верхняя полоса настоящие).
+Future<void> pumpSection(
+  WidgetTester tester,
+  Size size, {
+  required DashboardTab tab,
+  required Widget body,
+  bool softShadows = false,
+}) async {
+  await setGlassSize(tester, size, softShadows: softShadows);
+  await tester.pumpWidget(
+    shellApp(
+      home: GlassShellDemo(selected: tab, body: body),
+    ),
+  );
+  await tester.pumpAndSettle();
+}

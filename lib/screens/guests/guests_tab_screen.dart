@@ -8,11 +8,14 @@ import '../../models/guest.dart';
 import '../../services/customers_api_service.dart';
 import '../../utils/api_error_message.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/money.dart';
 import '../../utils/phone_input_formatter.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_text_field.dart';
+import '../../widgets/pay_glass_kit.dart';
 
 /// «Гости»: справочник филиала.
 ///
@@ -82,79 +85,92 @@ class _GuestsTabScreenState extends State<GuestsTabScreen> {
     if (saved ?? false) await _load();
   }
 
+  void _onSearch(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), _load);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final g = GlassLayout.of(context);
+    final pad = g.screenPad;
+
+    final Widget list;
+    if (_loading) {
+      list = const Center(child: CircularProgressIndicator());
+    } else if (_guests.isEmpty) {
+      list = Center(
+        child: Text(
+          _search.text.trim().isEmpty
+              ? l10n.guestsEmpty
+              : l10n.guestsNothingFound,
+          textAlign: TextAlign.center,
+          style: AppStyle.body.copyWith(color: AppColors.ink3),
+        ),
+      );
+    } else {
+      list = RefreshIndicator(
+        onRefresh: _load,
+        // Гостей у кафе тысячи: строим только видимые.
+        child: ListView.separated(
+          padding: EdgeInsets.zero,
+          itemCount: _guests.length,
+          separatorBuilder: (_, _) => const GlassHair(),
+          itemBuilder: (_, i) =>
+              _GuestRow(guest: _guests[i], onTap: () => _edit(_guests[i])),
+        ),
+      );
+    }
+
     return Padding(
-      padding: const EdgeInsets.all(AppSpace.s5),
-      child: Column(
+      padding: EdgeInsets.fromLTRB(pad, 0, pad, pad),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  width: 320,
-                  child: DsField(
-                    label: '',
+          Expanded(
+            child: GlassCard(
+              padding: const EdgeInsets.all(AppSpace.g6),
+              clip: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GlassTextField.search(
                     controller: _search,
                     hintText: l10n.guestsSearchHint,
-                    onChanged: (_) {
-                      _debounce?.cancel();
-                      _debounce = Timer(
-                        const Duration(milliseconds: 300),
-                        _load,
-                      );
-                    },
+                    onChanged: _onSearch,
                   ),
-                ),
-              ),
-              const SizedBox(width: AppSpace.s4),
-              DsButton.primary(
-                label: l10n.guestsAdd,
-                icon: Icons.person_add_alt_1_outlined,
-                onPressed: () => _edit(null),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.s4),
-          Text(
-            l10n.guestsCount(_total),
-            style: AppStyle.b2Regular.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: AppSpace.s3),
-          if (_error != null)
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
-            ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _guests.isEmpty
-                ? Center(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
                     child: Text(
-                      _search.text.trim().isEmpty
-                          ? l10n.guestsEmpty
-                          : l10n.guestsNothingFound,
-                      style: AppStyle.b2Regular.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
-                    ),
-                  )
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    // Гостей у кафе тысячи: строим только видимые.
-                    child: ListView.separated(
-                      itemCount: _guests.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: AppSpace.s2),
-                      itemBuilder: (_, i) => _GuestRow(
-                        guest: _guests[i],
-                        onTap: () => _edit(_guests[i]),
-                      ),
+                      l10n.guestsCount(_total),
+                      style: AppStyle.caption.copyWith(color: AppColors.ink3),
                     ),
                   ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpace.g3),
+                      child: PayGlassNote(message: _error!),
+                    ),
+                  Expanded(child: list),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(width: pad),
+          // Действия раздела — правой колонкой; главное здесь одно.
+          SizedBox(
+            width: g.actionTileWideWidth,
+            child: GlassActionColumn(
+              children: [
+                GlassActionTile.wide(
+                  label: l10n.guestsAdd,
+                  icon: Icons.add,
+                  tone: GlassTileTone.primary,
+                  onPressed: () => _edit(null),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -179,42 +195,72 @@ class _GuestRow extends StatelessWidget {
       if (guest.address != null) guest.address!,
       if (guest.notes != null) guest.notes!,
     ].join(' · ');
+    final name = guest.fullName.trim();
+    final initial = name.isEmpty ? '' : name.characters.first.toUpperCase();
+
     return Material(
-      color: AppColors.backgroundSecondary,
-      borderRadius: BorderRadius.circular(AppRadius.r12),
+      type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
+        borderRadius: BorderRadius.circular(AppRadius.inner),
         child: Padding(
-          padding: const EdgeInsets.all(AppSpace.s4),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           child: Row(
             children: [
-              const Icon(Icons.person_outline, color: AppColors.textSecondary),
-              const SizedBox(width: AppSpace.s3),
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.soft2,
+                  shape: BoxShape.circle,
+                ),
+                child: initial.isEmpty
+                    ? const Icon(
+                        Icons.person_outline,
+                        size: 22,
+                        color: AppColors.ink2,
+                      )
+                    : Text(
+                        initial,
+                        style: AppStyle.body.copyWith(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: AppSpace.g5),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(guest.fullName, style: AppStyle.b1Medium),
+                    Text(
+                      guest.fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.body.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     if (under.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
                         under,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppStyle.paraXs.copyWith(
-                          color: AppColors.textTertiary,
-                        ),
+                        style: AppStyle.caption.copyWith(color: AppColors.ink3),
                       ),
                     ],
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpace.s3),
+              const SizedBox(width: AppSpace.g5),
               if (guest.totalSpent > 0)
                 Text(
                   Money.format(guest.totalSpent),
-                  style: AppStyle.b1Semibold,
+                  maxLines: 1,
+                  style: AppStyle.sum.copyWith(color: AppColors.ink),
                 ),
             ],
           ),
@@ -323,26 +369,27 @@ class _GuestSheetState extends State<_GuestSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DsField(
+          GlassTextField(
             label: l10n.guestFullNameLabel,
             controller: _name,
+            capitalizeFirst: true,
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: AppSpace.s4),
-          DsField(
+          GlassTextField(
             label: l10n.phone,
             controller: _phone,
             keyboardType: TextInputType.phone,
             inputFormatters: [TurkmenLocalPhoneFormatter()],
           ),
           const SizedBox(height: AppSpace.s4),
-          DsField(
+          GlassTextField(
             label: l10n.guestAddressLabel,
             controller: _address,
             hintText: l10n.guestAddressHint,
           ),
           const SizedBox(height: AppSpace.s4),
-          DsField(
+          GlassTextField(
             label: l10n.guestBirthdayLabel,
             controller: _birthday,
             hintText: 'ДД.ММ.ГГГГ',
@@ -352,7 +399,7 @@ class _GuestSheetState extends State<_GuestSheet> {
             errorText: _birthdayOk ? null : l10n.guestBirthdayBad,
           ),
           const SizedBox(height: AppSpace.s4),
-          DsField(
+          GlassTextField(
             label: l10n.guestNotesLabel,
             controller: _notes,
             hintText: l10n.guestNotesHint,
@@ -360,10 +407,7 @@ class _GuestSheetState extends State<_GuestSheet> {
           ),
           if (_error != null) ...[
             const SizedBox(height: AppSpace.s3),
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
-            ),
+            PayGlassNote(message: _error!),
           ],
         ],
       ),

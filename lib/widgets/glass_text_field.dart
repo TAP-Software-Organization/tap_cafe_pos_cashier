@@ -48,6 +48,19 @@ class GlassKeyboardController extends ChangeNotifier {
   /// открывается на ней же.
   GlassKeyboardLayout? _lastLayout;
 
+  /// Цифровая панель встаёт в угол, противоположный полю: поле в правой
+  /// шторке не должно оказаться под ней.
+  bool _numpadOnLeft = false;
+
+  static bool _isOnRightHalf(_GlassTextFieldState owner) {
+    final box = owner.context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return false;
+    final width = MediaQuery.maybeSizeOf(owner.context)?.width;
+    if (width == null) return false;
+    final center = box.localToGlobal(box.size.center(Offset.zero)).dx;
+    return center > width / 2;
+  }
+
   /// Показана ли своя клавиатура.
   bool get isShown => _owner != null;
 
@@ -78,6 +91,7 @@ class GlassKeyboardController extends ChangeNotifier {
 
     final previous = _owner;
     _owner = owner;
+    _numpadOnLeft = _isOnRightHalf(owner);
     _height = owner._numpad ? _NumpadPanel.height : _TextPanel.height;
     if (_entry == null) {
       _entry = OverlayEntry(builder: (_) => const _KeyboardHost());
@@ -772,7 +786,11 @@ class _KeyboardHost extends StatelessWidget {
     if (owner == null || !owner.mounted) return const SizedBox.shrink();
 
     return Align(
-      alignment: owner._numpad ? Alignment.bottomRight : Alignment.bottomCenter,
+      alignment: !owner._numpad
+          ? Alignment.bottomCenter
+          : (GlassKeyboardController.instance._numpadOnLeft
+                ? Alignment.bottomLeft
+                : Alignment.bottomRight),
       child: TapRegion(
         groupId: _GlassTextFieldState._tapGroup,
         child: Material(

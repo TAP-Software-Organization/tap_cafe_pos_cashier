@@ -422,6 +422,9 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
   Widget _methods(AppLocalizations l10n, GlassLayout g) {
     void pick(_Method m) => setState(() {
       _method = m;
+      // Плитка способа выводит и из списания — как «Назад»: с тем же
+      // сбросом сообщения об ошибке.
+      if (_closingShort) _error = null;
       _closingShort = false;
       _target = _Target.received;
     });

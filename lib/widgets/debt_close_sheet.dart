@@ -11,6 +11,7 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'glass_text_field.dart';
 import 'staff_name.dart';
 
 enum _Kind { customer, staff }
@@ -235,13 +236,13 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
           ),
           const SizedBox(height: AppSpace.s4),
           if (_creating) ...[
-            DsField(
+            GlassTextField(
               label: l10n.debtCustomerName,
               controller: _newName,
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: AppSpace.s3),
-            DsField(
+            GlassTextField(
               label: l10n.debtCustomerPhone,
               controller: _newPhone,
               hintText: '+993',
@@ -258,7 +259,7 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
               ),
             ),
           ] else ...[
-            DsField(
+            GlassTextField(
               label: l10n.debtorSearch,
               controller: _search,
               onChanged: _onSearch,
@@ -303,7 +304,7 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
             ),
             const SizedBox(height: AppSpace.s3),
           ],
-          DsField(
+          GlassTextField(
             label: moving == null ? l10n.debtNote : l10n.debtReason,
             controller: _note,
             maxLength: 250,
