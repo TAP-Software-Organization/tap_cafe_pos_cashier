@@ -23,6 +23,20 @@ Future<void> loadPreviewFonts() async {
   }
   await loader.load();
 
+  // Запасной шрифт: знаки, которых в Nunito нет (стрелка «→»).
+  final fallback = FontLoader(AppStyle.fontFamilyFallback.first);
+  for (final path in const [
+    'assets/fonts/inter/InterDisplay-SemiBold.ttf',
+    'assets/fonts/inter/InterDisplay-Bold.ttf',
+    'assets/fonts/inter/InterDisplay-ExtraBold.ttf',
+    'assets/fonts/inter/InterDisplay-Black.ttf',
+  ]) {
+    fallback.addFont(
+      File(path).readAsBytes().then((b) => ByteData.view(b.buffer)),
+    );
+  }
+  await fallback.load();
+
   // Значки Material лежат рядом с движком Flutter, а не в проекте.
   for (
     var dir = File(Platform.resolvedExecutable).parent;

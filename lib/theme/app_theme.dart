@@ -36,6 +36,8 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.light,
       fontFamily: AppStyle.fontFamily,
+      // Знаки, которых в Nunito нет (стрелка «→»), — из InterDisplay.
+      fontFamilyFallback: AppStyle.fontFamilyFallback,
       colorScheme: const ColorScheme.light(
         primary: brand,
         onPrimary: AppColors.onBrand,
