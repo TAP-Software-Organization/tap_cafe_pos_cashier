@@ -435,6 +435,26 @@ class _GuestPanelState extends State<_GuestPanel> {
             if (guest.totalSpent > 0) Money.format(guest.totalSpent),
           ].join(' · ');
 
+    final phoneField = GlassTextField(
+      key: const ValueKey('guest-phone'),
+      label: l10n.phone,
+      controller: _phone,
+      keyboardType: TextInputType.phone,
+      inputFormatters: [TurkmenLocalPhoneFormatter()],
+      fillColor: AppColors.soft,
+    );
+    final birthdayField = GlassTextField(
+      key: const ValueKey('guest-birthday'),
+      label: l10n.guestBirthdayLabel,
+      controller: _birthday,
+      hintText: 'ДД.ММ.ГГГГ',
+      keyboardType: TextInputType.number,
+      inputFormatters: [BirthdayInputFormatter()],
+      fillColor: AppColors.soft,
+      onChanged: (_) => setState(() {}),
+      errorText: _birthdayOk ? null : l10n.guestBirthdayBad,
+    );
+
     return GlassCard(
       key: const ValueKey('guest-panel'),
       padding: const EdgeInsets.all(22),
@@ -515,35 +535,21 @@ class _GuestPanelState extends State<_GuestPanel> {
                     onChanged: (_) => setState(() {}),
                   ),
                   const SizedBox(height: AppSpace.g6),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: GlassTextField(
-                          key: const ValueKey('guest-phone'),
-                          label: l10n.phone,
-                          controller: _phone,
-                          keyboardType: TextInputType.phone,
-                          inputFormatters: [TurkmenLocalPhoneFormatter()],
-                          fillColor: AppColors.soft,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpace.g5),
-                      Expanded(
-                        child: GlassTextField(
-                          key: const ValueKey('guest-birthday'),
-                          label: l10n.guestBirthdayLabel,
-                          controller: _birthday,
-                          hintText: 'ДД.ММ.ГГГГ',
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [BirthdayInputFormatter()],
-                          fillColor: AppColors.soft,
-                          onChanged: (_) => setState(() {}),
-                          errorText: _birthdayOk ? null : l10n.guestBirthdayBad,
-                        ),
-                      ),
-                    ],
-                  ),
+                  // Телефон и день рождения рядом, как на макете; на узком
+                  // экране номер в половину панели не входит — друг под другом.
+                  if (GlassLayout.of(context).narrow) ...[
+                    phoneField,
+                    const SizedBox(height: AppSpace.g6),
+                    birthdayField,
+                  ] else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: phoneField),
+                        const SizedBox(width: AppSpace.g5),
+                        Expanded(child: birthdayField),
+                      ],
+                    ),
                   const SizedBox(height: AppSpace.g6),
                   GlassTextField(
                     key: const ValueKey('guest-address'),
