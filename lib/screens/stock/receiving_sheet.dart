@@ -14,6 +14,7 @@ import '../../providers/setup_provider.dart';
 import '../../services/stock_api_service.dart';
 import '../../services/data_changes.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/money.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
@@ -56,6 +57,13 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
   String? _error;
   bool _loading = true;
   bool _busy = false;
+
+  /// Строка, которую набирают цифровой панелью, и какое из двух её полей.
+  String? _selectedId;
+  bool _priceActive = false;
+
+  /// Лупа открыла строку поиска.
+  bool _searching = false;
 
   /// Поставщика и место хранения заводят в справочнике, не уходя с прихода, —
   /// и тогда список должен их знать, когда приход снова перед глазами
@@ -235,50 +243,50 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
     );
   }
 
+  StockProductOption? get _selected => (_options?.products ?? const [])
+      .where((p) => p.id == _selectedId)
+      .firstOrNull;
+
+  /// Поле, в которое сейчас пишет цифровая панель.
+  TextEditingController? get _activeBox {
+    final p = _selected;
+    if (p == null) return null;
+    return _controller(_priceActive ? _price : _qty, p.id);
+  }
+
+  void _select(StockProductOption p, {bool price = false}) => setState(() {
+    _selectedId = p.id;
+    _priceActive = price;
+  });
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final lang = context.watch<LanguageProvider>().lang;
+    final g = GlassLayout.of(context);
     final options = _options;
     final needle = _search.text.trim();
     final shown = (options?.products ?? const <StockProductOption>[])
         .where((p) => searchHit(needle, [p.nameEn, p.nameRu, p.nameTm]))
         .toList();
+    final suppliers = options?.suppliers ?? const [];
+    final widths = (
+      qty: g.narrow ? 84.0 : 112.0,
+      price: g.narrow ? 92.0 : 124.0,
+      sum: g.narrow ? 84.0 : 100.0,
+    );
 
-    // Pinned to the bottom, not left at the end of the list. Every product
-    // the cafe holds is on this sheet, so the driver's three lines sit
-    // somewhere in a hundred rows — and the running total is the thing being
-    // checked against the paper in the cashier's hand while they type.
-    final footer = _loading
-        ? null
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_error != null) ...[
-                // Beside the total and the button that was refused, rather
-                // than wherever the list happened to be scrolled to.
-                Text(
-                  _error!,
-                  style: AppStyle.paraXs.copyWith(color: AppColors.textError),
-                ),
-                const SizedBox(height: AppSpace.s2),
-              ],
-              GlassFormTotal(
-                label: l10n.receivingTotal,
-                value: Money.format(_total),
-              ),
-            ],
-          );
-
-    // Раскладка макета GlassReceiving: лист накладной в карточке, всё, что
-    // что-то делает, — плитками справа, итог прижат к низу листа.
+    // Раскладка макета GlassReceiving: слева лист накладной таблицей, рядом
+    // карточка выбранной строки с цифровой панелью и итогом, всё, что что-то
+    // делает, — плитками справа.
     return GlassFormScreen(
       title: l10n.receivingTitle,
       subtitle: l10n.receivingSubtitle,
       backLabel: l10n.stockTab,
       backTileLabel: l10n.secGlassBackToStock,
       onClose: () => Navigator.of(context).pop(false),
+      maxContentWidth: double.infinity,
+      bodyPadding: const EdgeInsets.fromLTRB(8, 14, 8, 8),
       // Пока документ уходит на бокс, это видно в полосе: плитка в это время
       // не нажимается, а крутилки сама не несёт.
       headTrailing: _busy
@@ -313,10 +321,9 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
           onPressed: _busy ? null : _history,
         ),
       ],
-      footer: footer,
-      // Крутит себя сам: шапка уезжает вместе со списком, а строки строятся
-      // только видимые. На складе Кристалла 718 позиций, у каждой два поля
-      // ввода — полторы тысячи полей разом не построишь.
+      side: _loading ? null : _panel(l10n, lang),
+      // Крутит себя сам: шапка стоит, а строки строятся только видимые. На
+      // складе Кристалла 718 позиций — разом их не построишь.
       scrollable: false,
       child: _loading
           ? const Center(
@@ -325,237 +332,453 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
                 child: CircularProgressIndicator(),
               ),
             )
-          : CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      DsField(
-                        label: l10n.receivingNumber,
-                        controller: _number,
-                        hintText: l10n.receivingNumberHint,
-                        enabled: !_busy,
-                      ),
-                      if ((options?.suppliers ?? const []).isNotEmpty) ...[
-                        const SizedBox(height: AppSpace.s4),
-                        Text(l10n.receivingSupplier, style: AppStyle.labelSm),
-                        const SizedBox(height: AppSpace.s2),
-                        Wrap(
-                          spacing: AppSpace.s2,
-                          runSpacing: AppSpace.s2,
-                          children: [
-                            // Выбранный поставщик — чёрный; второе
-                            // нажатие снимает выбор.
-                            for (final s in options!.suppliers)
-                              GlassChoicePill(
-                                label: s.name,
-                                selected: _supplierId == s.id,
-                                onPressed: _busy
-                                    ? null
-                                    : () => setState(
-                                        () => _supplierId = _supplierId == s.id
-                                            ? null
-                                            : s.id,
-                                      ),
+                      Expanded(
+                        child: suppliers.isEmpty
+                            ? const SizedBox.shrink()
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _caption(l10n.receivingSupplier),
+                                  const SizedBox(height: 6),
+                                  SizedBox(
+                                    height: AppLayout.touchMin,
+                                    child: ListView.separated(
+                                      scrollDirection: Axis.horizontal,
+                                      itemCount: suppliers.length,
+                                      separatorBuilder: (_, _) =>
+                                          const SizedBox(width: AppSpace.g2),
+                                      // Выбранный поставщик — чёрный; второе
+                                      // нажатие снимает выбор.
+                                      itemBuilder: (_, i) {
+                                        final s = suppliers[i];
+                                        return GlassChoicePill(
+                                          label: s.name,
+                                          selected: _supplierId == s.id,
+                                          onPressed: _busy
+                                              ? null
+                                              : () => setState(
+                                                  () => _supplierId =
+                                                      _supplierId == s.id
+                                                      ? null
+                                                      : s.id,
+                                                ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
                               ),
+                      ),
+                      const SizedBox(width: AppSpace.g5),
+                      SizedBox(
+                        width: g.narrow ? 132 : 150,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _caption(l10n.receivingNumber),
+                            const SizedBox(height: 6),
+                            SizedBox(
+                              height: AppLayout.touchMin,
+                              child: TextField(
+                                key: const ValueKey('rcv_number'),
+                                controller: _number,
+                                enabled: !_busy,
+                                cursorColor: AppColors.brand,
+                                style: AppStyle.body.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.ink,
+                                ),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: AppColors.solid,
+                                  hintText: l10n.receivingNumberHint,
+                                  hintStyle: AppStyle.caption.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.ink3,
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  border: _numberEdge(AppColors.hair, 1),
+                                  enabledBorder: _numberEdge(AppColors.hair, 1),
+                                  disabledBorder: _numberEdge(
+                                    AppColors.hair,
+                                    1,
+                                  ),
+                                  focusedBorder: _numberEdge(
+                                    AppColors.selected,
+                                    2,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
-                      ],
-                      const SizedBox(height: AppSpace.s4),
-                      DsSearchField(
-                        controller: _search,
-                        hintText: l10n.receivingSearch,
-                        width: double.infinity,
-                        onChanged: (_) => setState(() {}),
                       ),
-                      const SizedBox(height: AppSpace.s3),
+                      const SizedBox(width: AppSpace.g3),
+                      GlassIconButton(
+                        icon: Icons.search,
+                        tooltip: l10n.receivingSearch,
+                        size: AppLayout.touchMin,
+                        level: GlassLevel.strong,
+                        selected: _searching,
+                        blur: false,
+                        onPressed: () => setState(() {
+                          _searching = !_searching;
+                          if (!_searching) _search.clear();
+                        }),
+                      ),
                     ],
                   ),
                 ),
-                if (shown.isEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpace.s5,
-                      ),
-                      child: Text(
-                        l10n.receivingNoProducts,
-                        style: AppStyle.paraSm.copyWith(
-                          color: AppColors.textTertiary,
-                        ),
-                      ),
+                if (_searching)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+                    child: DsSearchField(
+                      controller: _search,
+                      hintText: l10n.receivingSearch,
+                      width: double.infinity,
+                      onChanged: (_) => setState(() {}),
                     ),
-                  )
-                else
-                  SliverList.builder(
-                    itemCount: shown.length,
-                    itemBuilder: (_, i) => _row(shown[i], lang, l10n),
                   ),
+                const SizedBox(height: AppSpace.g4),
+                GlassFormTableHead(
+                  cells: [
+                    (l10n.product, null),
+                    (l10n.receivingQty, widths.qty),
+                    (l10n.receivingPrice, widths.price),
+                    (l10n.receivingLineTotal, widths.sum),
+                  ],
+                ),
+                Expanded(
+                  child: shown.isEmpty
+                      ? GlassSectionEmpty(l10n.receivingNoProducts)
+                      : ListView.builder(
+                          itemCount: shown.length,
+                          itemBuilder: (_, i) =>
+                              _row(shown[i], lang, l10n, widths),
+                        ),
+                ),
               ],
             ),
     );
   }
 
-  /// One product: name, what it is bought by, how much came and at what price.
-  Widget _row(StockProductOption p, String lang, AppLocalizations l10n) {
+  OutlineInputBorder _numberEdge(Color color, double width) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
+  Widget _caption(String text) => Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: AppStyle.caption.copyWith(
+      fontWeight: FontWeight.w700,
+      color: AppColors.ink2,
+    ),
+  );
+
+  /// What one unit means on the shelf and what it cost last time, in the unit
+  /// the line is typed in — «2 мешка» sits next to what is left, not grams to
+  /// divide in one's head (Rasul, 5 Dec 2026). A box before 1.1.7 sends
+  /// neither, and the line stays empty.
+  String _info(StockProductOption p, AppLocalizations l10n) {
     final unit = _unit(p);
-    final base = unitLabelOf(l10n, p.baseUnit);
     final factor = unit?.factorToBase ?? 1;
-    final said = unit?.code ?? base;
+    final said = unit?.code ?? unitLabelOf(l10n, p.baseUnit);
     final lastEach = p.lastPricePerBase == null
         ? null
         : p.lastPricePerBase! * factor;
+    return [
+      if (p.onHand != null)
+        '${l10n.receivingInStock}: ${_short(p.onHand! / factor)} $said',
+      if (lastEach != null)
+        '${l10n.receivingLastPrice}: ${Money.format(lastEach)} / $said',
+    ].join(' · ');
+  }
+
+  /// One product: name, how much came, at what price, and what the line
+  /// costs. Набирают не в строке, а цифровой панелью справа: касание строки
+  /// выбирает её, касание ячейки — ещё и поле.
+  Widget _row(
+    StockProductOption p,
+    String lang,
+    AppLocalizations l10n,
+    ({double qty, double price, double sum}) widths,
+  ) {
+    final unit = _unit(p);
+    final said = unit?.code ?? unitLabelOf(l10n, p.baseUnit);
+    final qtyBox = _controller(_qty, p.id);
     final priceBox = _controller(_price, p.id);
+    final selected = p.id == _selectedId;
     // Сколько пришло × по какой цене. В той единице, в которой набрано: два
     // мешка по десять — двадцать, а не сумма за грамм.
-    final lineTotal =
-        _number_(_controller(_qty, p.id).text) * _number_(priceBox.text);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            flex: 3,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+    final lineTotal = _number_(qtyBox.text) * _number_(priceBox.text);
+    return GlassFormTableRow(
+      key: ValueKey('rcv_row_${p.id}'),
+      selected: selected,
+      onTap: _busy ? null : () => _select(p),
+      children: [
+        Expanded(
+          child: GlassFormRowTitle(
+            title: p.name(lang),
+            subtitle: _info(p, l10n),
+          ),
+        ),
+        const SizedBox(width: AppSpace.g5),
+        GlassFormCell(
+          width: widths.qty,
+          value: qtyBox.text.trim(),
+          unit: said,
+          active: selected && !_priceActive,
+          onTap: _busy ? null : () => _select(p),
+        ),
+        const SizedBox(width: AppSpace.g5),
+        GlassFormCell(
+          width: widths.price,
+          value: priceBox.text.trim(),
+          active: selected && _priceActive,
+          onTap: _busy ? null : () => _select(p, price: true),
+        ),
+        const SizedBox(width: AppSpace.g5),
+        // Сколько стоит эта строка (Расул, 17 дек 2026). Не поле: это ответ,
+        // а не вопрос. Пусто, пока не заполнено и то, и другое — нулём
+        // накладная не сходится ни с чем.
+        SizedBox(
+          width: widths.sum,
+          child: Text(
+            lineTotal > 0 ? Money.format(lineTotal) : '—',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.fade,
+            textAlign: TextAlign.right,
+            style: AppStyle.body.copyWith(
+              fontWeight: FontWeight.w800,
+              color: lineTotal > 0 ? AppColors.ink : AppColors.ink3,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Карточка выбранной строки: в чём считают, сколько и почём, цифровая
+  /// панель, сумма строки и итог накладной.
+  Widget _panel(AppLocalizations l10n, String lang) {
+    final p = _selected;
+    final unit = p == null ? null : _unit(p);
+    final base = p == null ? '' : unitLabelOf(l10n, p.baseUnit);
+    final factor = unit?.factorToBase ?? 1;
+    final said = unit?.code ?? base;
+    final lastEach = p?.lastPricePerBase == null
+        ? null
+        : p!.lastPricePerBase! * factor;
+    final qtyBox = p == null ? null : _controller(_qty, p.id);
+    final priceBox = p == null ? null : _controller(_price, p.id);
+    final lineTotal = p == null
+        ? 0.0
+        : _number_(qtyBox!.text) * _number_(priceBox!.text);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (p == null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.g5),
+            child: Text(
+              l10n.secGlassPickRow,
+              style: AppStyle.body.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink3,
+              ),
+            ),
+          )
+        else ...[
+          Text(
+            p.name(lang),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppStyle.sum.copyWith(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
+          if (p.onHand != null)
+            Text(
+              '${l10n.receivingInStock}: ${_short(p.onHand! / factor)} $said',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppStyle.caption.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink2,
+              ),
+            ),
+          const SizedBox(height: AppSpace.g4),
+          // What the quantity and the price are typed in. Says plainly what
+          // one unit means on the shelf, so nobody types sacks into a box
+          // that counts grams.
+          SizedBox(
+            height: AppLayout.touchMin,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
               children: [
-                Text(p.name(lang), style: AppStyle.labelSm),
-                const SizedBox(height: 4),
-                // What the quantity and the price are typed in. Says plainly
-                // what one unit means on the shelf, so nobody types sacks
-                // into a box that counts grams.
-                Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: [
-                    DsTagChip(
-                      label: base,
-                      selected: unit == null,
-                      showCheck: false,
-                      onTap: _busy
-                          ? null
-                          : () => setState(() => _unitOf[p.id] = ''),
-                    ),
-                    for (final u in p.units)
-                      DsTagChip(
-                        label: u.code,
-                        caption: '${_short(u.factorToBase)} $base',
-                        selected: unit?.id == u.id,
-                        showCheck: false,
-                        onTap: _busy
-                            ? null
-                            : () => setState(() => _unitOf[p.id] = u.id),
-                      ),
-                  ],
+                GlassPill(
+                  label: base,
+                  selected: unit == null,
+                  tone: unit == null
+                      ? GlassPillTone.selected
+                      : GlassPillTone.strong,
+                  height: AppLayout.touchMin,
+                  horizontalPadding: AppSpace.g6,
+                  blur: false,
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _unitOf[p.id] = ''),
                 ),
-                // In the unit chosen above, so «2 мешка» sits next to what is
-                // left and what it cost last time, not grams to divide in
-                // one's head (Rasul, 5 Dec 2026). A box before 1.1.7 sends
-                // neither, and the line stays empty.
-                if (p.onHand != null || lastEach != null) ...[
-                  const SizedBox(height: 4),
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: AppSpace.s2,
-                    children: [
-                      if (p.onHand != null)
-                        Text(
-                          '${l10n.receivingInStock}: ${_short(p.onHand! / factor)} $said',
-                          style: AppStyle.paraXs.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      if (lastEach != null)
-                        Text(
-                          '${l10n.receivingLastPrice}: ${Money.format(lastEach)} / $said',
-                          style: AppStyle.paraXs.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      if (lastEach != null &&
-                          priceBox.text.trim().isEmpty &&
-                          !_busy)
-                        InkWell(
-                          onTap: () => priceBox.text = _price4(lastEach),
-                          child: Text(
-                            l10n.receivingUseLastPrice,
-                            style: AppStyle.labelXs.copyWith(
-                              color: AppColors.textBrand,
-                            ),
-                          ),
-                        ),
-                    ],
+                for (final u in p.units) ...[
+                  const SizedBox(width: AppSpace.g2),
+                  GlassPill(
+                    label: u.code,
+                    count: '${_short(u.factorToBase)} $base',
+                    selected: unit?.id == u.id,
+                    tone: unit?.id == u.id
+                        ? GlassPillTone.selected
+                        : GlassPillTone.strong,
+                    height: AppLayout.touchMin,
+                    horizontalPadding: AppSpace.g6,
+                    blur: false,
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() => _unitOf[p.id] = u.id),
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(width: AppSpace.s2),
-          Expanded(
-            flex: 2,
-            child: DsField(
-              label: l10n.receivingQty,
-              controller: _controller(_qty, p.id),
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+          const SizedBox(height: AppSpace.g4),
+          Row(
+            children: [
+              Expanded(
+                child: GlassFormNumberField(
+                  key: const ValueKey('rcv_qty'),
+                  label: l10n.receivingQty,
+                  controller: qtyBox!,
+                  unit: said,
+                  active: !_priceActive,
+                  enabled: !_busy,
+                  onTap: () => setState(() => _priceActive = false),
+                ),
               ),
-              enabled: !_busy,
-            ),
-          ),
-          const SizedBox(width: AppSpace.s2),
-          Expanded(
-            flex: 2,
-            child: DsField(
-              label: l10n.receivingPrice,
-              controller: priceBox,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+              const SizedBox(width: AppSpace.g3),
+              Expanded(
+                child: GlassFormNumberField(
+                  key: const ValueKey('rcv_price'),
+                  label: l10n.receivingPrice,
+                  controller: priceBox!,
+                  active: _priceActive,
+                  enabled: !_busy,
+                  onTap: () => setState(() => _priceActive = true),
+                ),
               ),
-              enabled: !_busy,
-            ),
+            ],
           ),
-          // Сколько стоит эта строка (Расул, 17 дек 2026: «написал, пришло 2
-          // килограмма по 10 манат — рядом должна появиться общая сумма 20
-          // манат»). Считать в уме, глядя на две колонки, приходилось на
-          // каждой позиции накладной, а сверять её с бумагой — по итогу,
-          // когда ошибка уже внутри.
-          //
-          // Не поле: это ответ, а не вопрос. Пусто, пока не заполнено и то,
-          // и другое — нулём накладная не сходится ни с чем.
-          const SizedBox(width: AppSpace.s2),
-          Expanded(
-            flex: 2,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+          if (lastEach != null) ...[
+            const SizedBox(height: AppSpace.g3),
+            SizedBox(
+              height: AppLayout.touchMin,
+              child: Row(
                 children: [
-                  Text(
-                    l10n.receivingLineTotal,
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textSecondary,
+                  Expanded(
+                    child: Text(
+                      '${l10n.receivingLastPrice}: '
+                      '${Money.format(lastEach)} / $said',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.caption.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink2,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    lineTotal > 0 ? Money.format(lineTotal) : '—',
-                    style: AppStyle.labelSm.copyWith(
-                      color: lineTotal > 0
-                          ? AppColors.textPrimary
-                          : AppColors.textTertiary,
+                  if (priceBox.text.trim().isEmpty && !_busy)
+                    GlassPill(
+                      label: l10n.receivingUseLastPrice,
+                      tone: GlassPillTone.strong,
+                      height: AppLayout.touchMin,
+                      horizontalPadding: AppSpace.g6,
+                      blur: false,
+                      onPressed: () => priceBox.text = _price4(lastEach),
                     ),
-                  ),
                 ],
               ),
             ),
+          ],
+        ],
+        const SizedBox(height: AppSpace.g4),
+        Expanded(
+          child: GlassFormNumpad(
+            controller: _activeBox,
+            enabled: !_busy,
+            backspaceLabel: l10n.kbBackspace,
+          ),
+        ),
+        const SizedBox(height: AppSpace.g3),
+        const GlassHair(),
+        const SizedBox(height: AppSpace.g3),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.receivingLineTotal,
+                style: AppStyle.label.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink2,
+                ),
+              ),
+            ),
+            Text(
+              lineTotal > 0 ? Money.format(lineTotal) : '—',
+              style: AppStyle.label.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink2,
+              ),
+            ),
+          ],
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: AppSpace.g2),
+          // Beside the total and the button that was refused, rather than
+          // wherever the list happened to be scrolled to.
+          Text(
+            _error!,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: AppStyle.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.tintInk,
+            ),
           ),
         ],
-      ),
+        const SizedBox(height: AppSpace.g2),
+        // The running total is the thing being checked against the paper in
+        // the cashier's hand while they type — always in sight.
+        GlassFormTotal(label: l10n.receivingTotal, value: Money.format(_total)),
+      ],
     );
   }
 

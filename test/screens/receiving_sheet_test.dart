@@ -7,6 +7,9 @@ import 'package:tap_console/models/receiving.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/stock/receiving_sheet.dart';
 import 'package:tap_console/services/stock_api_service.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
+
+import '../support/sections_stock_forms.dart';
 
 /// Typing in a delivery while the driver waits (card #114).
 ///
@@ -87,12 +90,6 @@ Future<void> _pump(WidgetTester tester, _FakeStock api) async {
   await tester.pumpAndSettle();
 }
 
-/// The quantity box of one product row.
-Finder _qtyOf(String product) => find.descendant(
-  of: find.ancestor(of: find.text(product), matching: find.byType(Row)).first,
-  matching: find.byType(TextField),
-);
-
 /// A catalogue long enough that the list runs off the bottom of the screen.
 ReceivingOptions _longCatalogue() => ReceivingOptions(
   products: [
@@ -139,7 +136,7 @@ void main() {
     final api = _FakeStock(_longCatalogue());
     await _pump(tester, api);
 
-    await tester.enterText(_qtyOf('Товар 0').first, '5');
+    await typeReceiving(tester, 'Товар 0', qty: '5');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Принять'));
     await tester.pumpAndSettle();
@@ -151,21 +148,30 @@ void main() {
     await _pump(tester, _FakeStock(_options()));
 
     expect(find.text('Рис'), findsOneWidget);
+    expect(find.text('Соль'), findsOneWidget);
+
+    // В чём набирают — в карточке выбранной строки.
+    await tester.tap(find.text('Рис'));
+    await tester.pumpAndSettle();
     // Says plainly what one unit means on the shelf, so nobody types sacks
     // into a box that counts grams.
-    expect(find.text('мешок'), findsOneWidget);
+    expect(find.widgetWithText(GlassPill, 'мешок'), findsOneWidget);
     expect(find.text('25000 г'), findsOneWidget);
-    expect(find.text('Соль'), findsOneWidget);
     // Each row can also be typed in its own base unit.
-    expect(find.text('г'), findsNWidgets(2));
+    expect(find.widgetWithText(GlassPill, 'г'), findsOneWidget);
+
+    await tester.tap(find.text('Соль'));
+    await tester.pumpAndSettle();
+    expect(find.text('мешок'), findsNothing);
+    expect(find.widgetWithText(GlassPill, 'г'), findsOneWidget);
   });
 
   testWidgets('sends only the rows somebody filled in', (tester) async {
     final api = _FakeStock(_options());
     await _pump(tester, api);
 
-    await tester.enterText(_qtyOf('Рис').first, '2');
-    await tester.enterText(_qtyOf('Рис').last, '120');
+    await typeReceiving(tester, 'Рис', qty: '2');
+    await typeReceiving(tester, 'Рис', price: '120');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Принять'));
     await tester.pumpAndSettle();
@@ -186,8 +192,8 @@ void main() {
     final api = _FakeStock(_options());
     await _pump(tester, api);
 
-    await tester.enterText(_qtyOf('Соль').first, '500');
-    await tester.enterText(_qtyOf('Соль').last, '0.02');
+    await typeReceiving(tester, 'Соль', qty: '500');
+    await typeReceiving(tester, 'Соль', price: '0.02');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Принять'));
     await tester.pumpAndSettle();
@@ -200,8 +206,8 @@ void main() {
   testWidgets('adds the invoice up as it is typed', (tester) async {
     await _pump(tester, _FakeStock(_options()));
 
-    await tester.enterText(_qtyOf('Рис').first, '2');
-    await tester.enterText(_qtyOf('Рис').last, '120');
+    await typeReceiving(tester, 'Рис', qty: '2');
+    await typeReceiving(tester, 'Рис', price: '120');
     await tester.pumpAndSettle();
 
     // The cashier checks this against the paper before pressing anything.
@@ -216,8 +222,8 @@ void main() {
   ) async {
     await _pump(tester, _FakeStock(_options()));
 
-    await tester.enterText(_qtyOf('Рис').first, '2');
-    await tester.enterText(_qtyOf('Рис').last, '10');
+    await typeReceiving(tester, 'Рис', qty: '2');
+    await typeReceiving(tester, 'Рис', price: '10');
     await tester.pumpAndSettle();
 
     // Два по десять — двадцать, и это видно у самой строки.
@@ -229,7 +235,7 @@ void main() {
   testWidgets('без цены сумма строки молчит', (tester) async {
     await _pump(tester, _FakeStock(_options()));
 
-    await tester.enterText(_qtyOf('Рис').first, '2');
+    await typeReceiving(tester, 'Рис', qty: '2');
     await tester.pumpAndSettle();
 
     expect(find.text('—'), findsWidgets);
@@ -252,8 +258,8 @@ void main() {
 
     await tester.tap(find.text('Ак Йол'));
     await tester.pumpAndSettle();
-    await tester.enterText(_qtyOf('Рис').first, '1');
-    await tester.enterText(_qtyOf('Рис').last, '120');
+    await typeReceiving(tester, 'Рис', qty: '1');
+    await typeReceiving(tester, 'Рис', price: '120');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Принять'));
     await tester.pumpAndSettle();
@@ -266,8 +272,8 @@ void main() {
       ..failWith = 'That purchase unit does not belong';
     await _pump(tester, api);
 
-    await tester.enterText(_qtyOf('Рис').first, '1');
-    await tester.enterText(_qtyOf('Рис').last, '120');
+    await typeReceiving(tester, 'Рис', qty: '1');
+    await typeReceiving(tester, 'Рис', price: '120');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Принять'));
     await tester.pumpAndSettle();
@@ -303,9 +309,17 @@ void main() {
       );
       await _pump(tester, api);
 
+      // В строке таблицы — одной серой строкой.
+      expect(
+        find.text('Остаток: 2 мешок · Последняя цена: 120.00 m / мешок'),
+        findsOneWidget,
+      );
+      // Единицы и «Подставить» — в карточке выбранной строки.
+      await tester.tap(find.text('Рис'));
+      await tester.pumpAndSettle();
       // 50 000 g is two sacks; 0.0048 a gram is 120 a sack.
       expect(find.text('Остаток: 2 мешок'), findsOneWidget);
-      expect(find.textContaining('Последняя цена: 120.00'), findsOneWidget);
+      expect(find.text('Последняя цена: 120.00 m / мешок'), findsOneWidget);
 
       await tester.tap(find.text('г'));
       await tester.pumpAndSettle();
@@ -315,7 +329,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Подставить'));
       await tester.pumpAndSettle();
-      await tester.enterText(_qtyOf('Рис').first, '2');
+      await typeReceiving(tester, 'Рис', qty: '2');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Принять'));
       await tester.pumpAndSettle();
@@ -350,10 +364,12 @@ void main() {
     );
     await _pump(tester, api);
 
-    expect(find.text('кг'), findsOneWidget);
+    await tester.tap(find.text('Помидоры'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(GlassPill, 'кг'), findsOneWidget);
     // 5 kg at 30 a kilo: the box has no кг row, so it gets grams and a price per gram.
-    await tester.enterText(_qtyOf('Помидоры').first, '5');
-    await tester.enterText(_qtyOf('Помидоры').last, '30');
+    await typeReceiving(tester, 'Помидоры', qty: '5');
+    await typeReceiving(tester, 'Помидоры', price: '30');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Принять'));
     await tester.pumpAndSettle();
@@ -367,7 +383,16 @@ void main() {
   testWidgets('narrows the list as the cashier searches', (tester) async {
     await _pump(tester, _FakeStock(_options()));
 
-    await tester.enterText(find.byType(TextField).at(1), 'сол');
+    // Поиск открывает лупа в шапке листа.
+    await tester.tap(find.byTooltip('Найти продукт'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(DsSearchField),
+        matching: find.byType(TextField),
+      ),
+      'сол',
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Соль'), findsOneWidget);
