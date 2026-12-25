@@ -505,6 +505,57 @@ void main() {
     });
   });
 
+  group('в форме', () {
+    testWidgets('validator работает как у TextFormField', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      final form = GlobalKey<FormState>();
+      await _pump(
+        tester,
+        Form(
+          key: form,
+          child: GlassTextField(
+            label: 'Название',
+            controller: c,
+            validator: (v) =>
+                (v ?? '').trim().isEmpty ? 'Нужно название' : null,
+          ),
+        ),
+      );
+      expect(find.text('Нужно название'), findsNothing);
+
+      expect(form.currentState!.validate(), isFalse);
+      await tester.pump();
+      expect(find.text('Нужно название'), findsOneWidget);
+
+      // Набрали своей клавиатурой — проверка видит новый текст.
+      await tester.tap(find.byType(GlassTextField));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('ф'));
+      await tester.pump();
+      expect(form.currentState!.validate(), isTrue);
+      await tester.pump();
+      expect(find.text('Нужно название'), findsNothing);
+    });
+
+    testWidgets('явный errorText важнее проверки', (tester) async {
+      final c = TextEditingController(text: 'x');
+      addTearDown(c.dispose);
+      await _pump(
+        tester,
+        Form(
+          child: GlassTextField(
+            label: 'Название',
+            controller: c,
+            errorText: 'Занято',
+            validator: (_) => null,
+          ),
+        ),
+      );
+      expect(find.text('Занято'), findsOneWidget);
+    });
+  });
+
   group('место под клавиатуру', () {
     testWidgets('GlassKeyboardAvoider отдаёт её высоту как viewInsets', (
       tester,

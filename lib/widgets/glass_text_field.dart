@@ -248,6 +248,10 @@ class GlassTextField extends StatefulWidget {
     this.fillColor,
     this.prefixText,
     this.textInputAction,
+    this.validator,
+    this.autovalidateMode,
+    this.helperText,
+    this.suffixText,
   }) : _search = false;
 
   /// Поле поиска: лупа слева, крестик «стереть» справа, высота 48.
@@ -285,7 +289,11 @@ class GlassTextField extends StatefulWidget {
        radius = AppRadius.inner,
        fillColor = null,
        prefixText = null,
-       textInputAction = null;
+       textInputAction = null,
+       validator = null,
+       autovalidateMode = null,
+       helperText = null,
+       suffixText = null;
 
   final TextEditingController controller;
 
@@ -350,6 +358,18 @@ class GlassTextField extends StatefulWidget {
   /// Неизменяемое начало поля: «+993 ».
   final String? prefixText;
   final TextInputAction? textInputAction;
+
+  /// Проверка для `Form`: с ней поле ведёт себя как `TextFormField` —
+  /// `Form.validate()` его спрашивает, ошибка показывается под полем.
+  /// Получает текущий текст контроллера. Явный [errorText] важнее.
+  final FormFieldValidator<String>? validator;
+  final AutovalidateMode? autovalidateMode;
+
+  /// Пояснение под полем — видно и когда поле заполнено.
+  final String? helperText;
+
+  /// Неизменяемый хвост поля: «%».
+  final String? suffixText;
 
   final bool _search;
 
@@ -430,9 +450,19 @@ class _GlassTextFieldState extends State<GlassTextField> {
     super.dispose();
   }
 
+  /// Состояние поля формы — когда у поля есть `validator`.
+  FormFieldState<String>? _form;
+
   void _onText() {
+    if (!mounted) return;
+    // Форма узнаёт о правке, откуда бы она ни пришла: с настоящей
+    // клавиатуры, со своей или из кода.
+    final form = _form;
+    if (form != null && form.value != widget.controller.text) {
+      form.didChange(widget.controller.text);
+    }
     // Крестик поиска появляется и исчезает вместе с текстом.
-    if (mounted && widget._search) setState(() {});
+    if (widget._search) setState(() {});
   }
 
   void _onKeyboardChanged() {
@@ -586,6 +616,24 @@ class _GlassTextFieldState extends State<GlassTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final validator = widget.validator;
+    if (validator == null) {
+      _form = null;
+      return _buildField(context, widget.errorText);
+    }
+    return FormField<String>(
+      initialValue: widget.controller.text,
+      autovalidateMode: widget.autovalidateMode,
+      enabled: widget.enabled,
+      validator: (_) => validator(widget.controller.text),
+      builder: (state) {
+        _form = state;
+        return _buildField(context, widget.errorText ?? state.errorText);
+      },
+    );
+  }
+
+  Widget _buildField(BuildContext context, String? errorText) {
     final search = widget._search;
     final enabled = widget.enabled;
     final active = widget.highlighted ?? _active;
@@ -603,7 +651,7 @@ class _GlassTextFieldState extends State<GlassTextField> {
     Widget? suffix = widget.suffixIcon;
     if (search && widget.controller.text.isNotEmpty) {
       suffix = IconButton(
-        icon: const Icon(Icons.close, size: 18, color: AppColors.ink3),
+        icon: const GlassGlyph.of(Icons.close, size: 18, color: AppColors.ink3),
         onPressed: _clear,
       );
     }
@@ -634,13 +682,18 @@ class _GlassTextFieldState extends State<GlassTextField> {
             widget.fillColor ?? (enabled ? AppColors.solid : AppColors.soft),
         hintText: widget.hintText,
         hintStyle: textStyle.copyWith(color: AppColors.textFaint),
+        helperText: widget.helperText,
+        helperMaxLines: 2,
+        helperStyle: AppStyle.caption.copyWith(color: AppColors.ink3),
+        suffixText: widget.suffixText,
+        suffixStyle: textStyle.copyWith(color: AppColors.ink3),
         prefixText: widget.prefixText,
         prefixStyle: textStyle.copyWith(color: AppColors.ink3),
-        errorText: widget.errorText,
+        errorText: errorText,
         errorStyle: AppStyle.caption.copyWith(color: AppColors.textError),
         errorMaxLines: 2,
         prefixIcon: search
-            ? const Icon(Icons.search, size: 20, color: AppColors.ink3)
+            ? const GlassGlyph.of(Icons.search, size: 20, color: AppColors.ink3)
             : widget.prefixIcon,
         prefixIconConstraints: search
             ? const BoxConstraints(minWidth: 42)
@@ -867,7 +920,13 @@ class _NumpadPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final field = owner.widget;
     final labels = _labels();
-    final decimal = field.keyboardType?.decimal ?? false;
+    // Точка есть у любого числового поля, кроме телефона и явного
+    // «без дробей»: где дроби не нужны, их отсеет форматтер поля.
+    final type = field.keyboardType;
+    final decimal =
+        type != null &&
+        type.index == TextInputType.number.index &&
+        type.decimal != false;
     final label = owner._keyboardLabel;
 
     return ListenableBuilder(
