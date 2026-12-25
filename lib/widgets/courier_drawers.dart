@@ -232,6 +232,45 @@ class _AssignCourierWindowState extends State<AssignCourierWindow> {
     final status = delivery.status;
     final at = delivery.assignedAt?.toLocal();
     final unassign = widget.onUnassign;
+    final chip = status == null
+        ? null
+        : GlassChip(
+            label: deliveryStatusLabel(context, status),
+            kind: deliveryStatusChipKind(status),
+          );
+    final who = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          courier.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontFamily: AppStyle.fontFamily,
+            fontSize: 17,
+            height: 22 / 17,
+            fontWeight: FontWeight.w800,
+            color: AppColors.ink,
+          ),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          [
+            vehicleLabel(context, courier.vehicle),
+            if (at != null)
+              l10n.orderWinGlassAssignedAt(DateFormat('HH:mm').format(at)),
+          ].join(' · '),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: AppStyle.caption.copyWith(
+            color: AppColors.ink3,
+            height: 16 / 13,
+          ),
+        ),
+      ],
+    );
     return Container(
       key: const ValueKey('courier-now'),
       constraints: const BoxConstraints(minHeight: 76),
@@ -244,52 +283,28 @@ class _AssignCourierWindowState extends State<AssignCourierWindow> {
         children: [
           _CourierAvatar(name: name),
           const SizedBox(width: 14),
+          // Чип состояния — сразу за именем, как на макете; на узком окне
+          // под именем, чтобы «Ждём ответа курьера» читалось целиком.
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  courier.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: AppStyle.fontFamily,
-                    fontSize: 17,
-                    height: 22 / 17,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
+            child: narrow
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      who,
+                      if (chip != null) ...[const SizedBox(height: 4), chip],
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Flexible(child: who),
+                      if (chip != null) ...[
+                        const SizedBox(width: 14),
+                        Flexible(child: chip),
+                      ],
+                    ],
                   ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  [
-                    vehicleLabel(context, courier.vehicle),
-                    if (at != null)
-                      l10n.orderWinGlassAssignedAt(
-                        DateFormat('HH:mm').format(at),
-                      ),
-                  ].join(' · '),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppStyle.caption.copyWith(
-                    color: AppColors.ink3,
-                    height: 16 / 13,
-                  ),
-                ),
-              ],
-            ),
           ),
-          if (status != null) ...[
-            const SizedBox(width: 10),
-            Flexible(
-              child: GlassChip(
-                label: deliveryStatusLabel(context, status),
-                kind: deliveryStatusChipKind(status),
-              ),
-            ),
-          ],
           if (unassign != null) ...[
             const SizedBox(width: 12),
             SizedBox(

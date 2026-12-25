@@ -590,6 +590,7 @@ class _TariffSheetState extends State<TableTariffEditor> {
 
     // Что и когда стоит.
     final fields = SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -714,7 +715,10 @@ class _TariffSheetState extends State<TableTariffEditor> {
                       const SizedBox(width: 20),
                       Expanded(
                         flex: 10,
+                        // Поля вокруг — под тень выбранной таблетки: край
+                        // прокрутки её иначе срезает.
                         child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(0, 0, 14, 14),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: scope,

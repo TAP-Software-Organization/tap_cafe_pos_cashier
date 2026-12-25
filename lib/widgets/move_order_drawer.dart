@@ -574,7 +574,9 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
                           const SizedBox(height: 2),
                           Text(
                             where,
-                            maxLines: 1,
+                            // На узком окне «Стол 11 · Основной · 4 места»
+                            // в одну строку не входит.
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: AppStyle.sum.copyWith(
                               color: picked == null

@@ -40,8 +40,15 @@ final glassOrderWindows = <String, Future<void> Function(BuildContext)>{
       settings: DemoServices(),
     ),
   ),
-  'view': (context) =>
-      showOrderViewSheet(context, orderId: 'o1', api: DemoOrderApi()),
+  'view': (context) => showOrderViewSheet(
+    context,
+    orderId: 'o1',
+    api: DemoOrderApi(
+      note:
+          'Гость просил позвонить за десять минут до подачи горячего, счёт '
+          'разделить на двоих, торт вынести в конце вместе со свечами',
+    ),
+  ),
   'game_move': (context) => showMoveTargetDrawer(context, [
     for (var i = 1; i <= 7; i++)
       TableTimeTile(
