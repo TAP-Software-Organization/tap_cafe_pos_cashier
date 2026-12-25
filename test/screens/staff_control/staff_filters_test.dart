@@ -279,10 +279,10 @@ void main() {
 
       final badges = find.descendant(
         of: find.byType(StaffRowCard),
-        matching: find.byType(DsBadge),
+        matching: find.byType(GlassChip),
       );
       final labels = tester
-          .widgetList<DsBadge>(badges)
+          .widgetList<GlassChip>(badges)
           .map((badge) => badge.label)
           .toList();
       expect(labels, containsAll(['Администратор', 'Складовщик']));

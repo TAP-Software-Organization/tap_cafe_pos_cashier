@@ -59,6 +59,10 @@ Future<void> _pickRole(WidgetTester tester, String label) async {
 GlassSectionAction _onlyTile(WidgetTester tester) =>
     tester.widget<GlassSectionAction>(find.byType(GlassSectionAction));
 
+List<GlassSectionAction> _tiles(WidgetTester tester) => tester
+    .widgetList<GlassSectionAction>(find.byType(GlassSectionAction))
+    .toList();
+
 void main() {
   group('сотрудники', () {
     testWidgets('обе вкладки на месте, открывается на людях', (tester) async {
@@ -92,58 +96,67 @@ void main() {
       expect(without.couriers.events, isEmpty);
     });
 
-    testWidgets('«Добавить сотрудника» — красная плитка справа', (
-      tester,
-    ) async {
+    testWidgets('«Добавить сотрудника» — красная плитка справа, «Добавить '
+        'курьера» — под ней', (tester) async {
       final rig = await _pump(tester);
 
-      final tile = _onlyTile(tester);
-      expect(tile.label, 'Добавить сотрудника');
-      expect(tile.tone, GlassTileTone.primary);
+      final tiles = _tiles(tester);
+      expect(tiles.map((t) => t.label), [
+        'Добавить сотрудника',
+        'Добавить курьера',
+      ]);
+      expect(tiles.first.tone, GlassTileTone.primary);
+      expect(tiles.where((t) => t.tone == GlassTileTone.primary), hasLength(1));
       final card = tester.getRect(find.byType(GlassCard));
       expect(
-        tester.getRect(find.byType(GlassSectionAction)).left,
+        tester.getRect(find.byType(GlassSectionAction).first).left,
         greaterThan(card.right),
       );
 
       rig.staff.events.clear();
-      await tester.tap(find.byType(GlassSectionAction));
+      await tester.tap(find.text('Добавить сотрудника'));
       await tester.pump();
       expect(rig.staff.events, [isA<StaffControlShowInviteForm>()]);
       expect(rig.couriers.events.whereType<CouriersShowAddForm>(), isEmpty);
-    });
-
-    testWidgets('фильтр «Курьеры» меняет плитку на «Добавить курьера»', (
-      tester,
-    ) async {
-      final rig = await _pump(tester);
-
-      await _pickRole(tester, 'Курьеры');
-      expect(tester.takeException(), isNull);
-      expect(_onlyTile(tester).label, 'Добавить курьера');
-      // В списке остались только курьеры.
-      expect(find.text('Айна Бердыева'), findsNothing);
-      expect(find.text('Довран'), findsOneWidget);
 
       rig.couriers.events.clear();
       rig.staff.events.clear();
-      await tester.tap(find.byType(GlassSectionAction));
+      await tester.tap(find.text('Добавить курьера'));
       await tester.pump();
       expect(rig.couriers.events, [isA<CouriersShowAddForm>()]);
       expect(rig.staff.events, isEmpty);
-
-      await _pickRole(tester, 'Все');
-      expect(_onlyTile(tester).label, 'Добавить сотрудника');
     });
+
+    testWidgets(
+      'фильтр «Курьеры» оставляет в списке курьеров, плитки на месте',
+      (tester) async {
+        await _pump(tester);
+
+        await _pickRole(tester, 'Курьеры');
+        expect(tester.takeException(), isNull);
+        // В списке остались только курьеры.
+        expect(find.text('Айна Бердыева'), findsNothing);
+        expect(find.text('Довран'), findsOneWidget);
+        // Плитки от фильтра не зависят: красная одна, про сотрудника.
+        expect(_tiles(tester).map((t) => t.label), [
+          'Добавить сотрудника',
+          'Добавить курьера',
+        ]);
+
+        await _pickRole(tester, 'Все');
+        expect(find.text('Айна Бердыева'), findsOneWidget);
+      },
+    );
 
     testWidgets('без права на доставку чипа «Курьеры» нет', (tester) async {
       await _pump(tester, permissions: _manager);
 
       expect(find.text('Курьеры'), findsNothing);
+      // Курьеров держит тот, кто назначает доставку: без права плитки нет.
       expect(_onlyTile(tester).label, 'Добавить сотрудника');
     });
 
-    testWidgets('курьеров ноль — чипа нет, плитка про сотрудника', (
+    testWidgets('курьеров ноль — чипа нет, первого заводят плиткой', (
       tester,
     ) async {
       await _pump(
@@ -152,7 +165,10 @@ void main() {
       );
 
       expect(find.text('Курьеры'), findsNothing);
-      expect(_onlyTile(tester).label, 'Добавить сотрудника');
+      expect(_tiles(tester).map((t) => t.label), [
+        'Добавить сотрудника',
+        'Добавить курьера',
+      ]);
     });
 
     testWidgets('никого нет — так и написано', (tester) async {
@@ -172,8 +188,8 @@ void main() {
   });
 
   group('залы и столы', () {
-    testWidgets('вкладка грузит залы и показывает их, «Добавить зал» — '
-        'красная плитка', (tester) async {
+    testWidgets('вкладка грузит залы: список слева, столы выбранного справа, '
+        'плитки «Добавить стол» и «Добавить зал»', (tester) async {
       final rig = await _pump(tester);
       rig.tables.events.clear();
 
@@ -182,22 +198,55 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(rig.tables.events.whereType<TablesControlFetchAll>(), isNotEmpty);
       expect(find.byType(HallsTab), findsOneWidget);
-      expect(find.text('Основной зал'), findsOneWidget);
-      expect(find.text('Терраса'), findsOneWidget);
+      // Залы — списком слева со счётчиком столов, первый выбран.
+      final rows = tester
+          .widgetList<GlassMasterRow>(find.byType(GlassMasterRow))
+          .toList();
+      expect(rows.map((r) => r.label), ['Основной зал', 'Терраса']);
+      expect(rows.first.selected, isTrue);
+      expect(rows.map((r) => r.count), ['4', '1']);
+      // Справа — столы выбранного зала.
+      expect(find.text('Стол 1'), findsOneWidget);
+      expect(find.text('Стол 9'), findsNothing);
       // Переключатель вкладок остался над залами.
       expect(find.text('Сотрудники'), findsOneWidget);
 
-      final tile = _onlyTile(tester);
-      expect(tile.label, 'Добавить зал');
-      expect(tile.tone, GlassTileTone.primary);
+      final tiles = _tiles(tester);
+      expect(tiles.map((t) => t.label), ['Добавить стол', 'Добавить зал']);
+      expect(tiles.first.tone, GlassTileTone.primary);
+      expect(tiles.where((t) => t.tone == GlassTileTone.primary), hasLength(1));
 
       rig.tables.events.clear();
-      await tester.tap(find.byType(GlassSectionAction));
+      await tester.tap(find.text('Добавить зал'));
       await tester.pump();
       expect(rig.tables.events, [isA<TablesControlAddHall>()]);
 
-      // «Добавить стол» есть у каждого зала и красным не залит.
-      expect(find.text('Добавить стол'), findsNWidgets(2));
+      // «Добавить стол» открывает строку нового стола в выбранном зале.
+      expect(find.byKey(const ValueKey('new_table')), findsNothing);
+      await tester.tap(find.text('Добавить стол'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('new_table')), findsOneWidget);
+      await tester.tap(find.text('Отмена'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('new_table')), findsNothing);
+
+      // Другой зал — другие столы.
+      await tester.tap(find.widgetWithText(GlassMasterRow, 'Терраса'));
+      await tester.pumpAndSettle();
+      expect(find.text('Стол 9'), findsOneWidget);
+      expect(find.text('Стол 1'), findsNothing);
+
+      // Действия зала и стола на месте, с прежними событиями.
+      rig.tables.events.clear();
+      await tester.tap(find.text('Переименовать'));
+      await tester.pump();
+      expect(rig.tables.events, [isA<TablesControlStartEditingHall>()]);
+      await tester.tap(find.text('Удалить зал'));
+      await tester.pumpAndSettle();
+      expect(find.text('Отмена'), findsOneWidget, reason: 'сначала спрашивает');
+      await tester.tap(find.text('Отмена'));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Сотрудники'));
       await tester.pumpAndSettle();

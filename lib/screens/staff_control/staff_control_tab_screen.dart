@@ -10,7 +10,6 @@ import '../../models/app_permissions.dart';
 import '../../models/staff_member.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/colors.dart';
-import '../../utils/style.dart';
 import 'add_courier_card.dart';
 import 'courier_row.dart';
 import 'invite_staff_card.dart';
@@ -20,7 +19,6 @@ import 'permission_overrides_drawer.dart';
 import 'staff_role_filter.dart';
 import 'staff_edit_drawer.dart';
 import 'staff_row.dart';
-import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import '../../widgets/glass_section_scaffold.dart';
 
@@ -170,25 +168,25 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
                   // Who the box sees at work right now (card #171).
                   banner: const OnShiftStrip(),
                   actions: [
+                    // Единственное красное на экране.
+                    GlassSectionAction(
+                      label: l10nOf(context).addStaff,
+                      icon: Icons.add,
+                      tone: GlassTileTone.primary,
+                      onPressed: () => context.read<StaffControlBloc>().add(
+                        const StaffControlShowInviteForm(),
+                      ),
+                    ),
                     // Couriers and staff are taken on by different rules — a
-                    // password against the cloud, a PIN at the till — so the
-                    // tile follows whichever list is on screen.
-                    if (selectedRoleId == kCourierFilterId)
+                    // password against the cloud, a PIN at the till — so each
+                    // has its own tile, as on the GlassStaff mock. Курьеров
+                    // держит тот же, кто назначает доставку.
+                    if (canKeepRoster)
                       GlassSectionAction(
                         label: l10nOf(context).addCourier,
-                        icon: Icons.person_add_alt,
-                        tone: GlassTileTone.primary,
+                        icon: Icons.local_shipping_outlined,
                         onPressed: () => context.read<CouriersBloc>().add(
                           const CouriersShowAddForm(),
-                        ),
-                      )
-                    else
-                      GlassSectionAction(
-                        label: l10nOf(context).addStaff,
-                        icon: Icons.person_add_alt,
-                        tone: GlassTileTone.primary,
-                        onPressed: () => context.read<StaffControlBloc>().add(
-                          const StaffControlShowInviteForm(),
                         ),
                       ),
                   ],
@@ -302,7 +300,7 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
         !couriers.isShowingAddForm;
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpace.g5),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
       children: [
         if (state.isShowingInviteForm) InviteStaffCard(roles: state.roles),
         if (couriers.isShowingAddForm) const AddCourierCard(),
@@ -336,12 +334,7 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
   Widget _emptyNote(BuildContext context, String text) {
     return Padding(
       padding: const EdgeInsets.only(top: 40),
-      child: Center(
-        child: Text(
-          text,
-          style: AppStyle.h3Regular.copyWith(color: AppColors.textTertiary),
-        ),
-      ),
+      child: GlassSectionEmpty(text),
     );
   }
 }
