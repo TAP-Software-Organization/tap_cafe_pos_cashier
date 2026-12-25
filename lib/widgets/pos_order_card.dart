@@ -2371,9 +2371,9 @@ class _RowButton extends StatelessWidget {
 /// Кнопка строки, за которой ход доставки с деньгами.
 ///
 /// Сам ход — в [DeliveryMoves], общий с панелью доставки. Здесь только то,
-/// чем строка отличается от панели: пока бокс отвечает, кнопка «занята», а
-/// отказ показывается полосой внизу экрана — под кнопкой в строке списка
-/// для него нет места.
+/// чем строка отличается от панели: под кнопкой в строке для отказа нет
+/// места, поэтому при отказе список раскрывает карточку этого заказа, и
+/// отказ стоит там, в панели доставки, под кнопкой ([OrderMoves]).
 class _RowMove extends StatefulWidget {
   const _RowMove({
     super.key,
@@ -2417,19 +2417,31 @@ class _RowMoveState extends State<_RowMove> {
     // По этому заказу ход уже в пути — второй не уходит.
     if (moves != null ? !moves.begin(id) : _ownBusy) return false;
     if (moves == null) setState(() => _ownBusy = true);
-    final error = await DeliveryMoves.attempt(context, action);
+    final error = await DeliveryMoves.attempt(
+      context,
+      action,
+      // Сразу, до перечитывания списка. Отказ по деньгам не должен исчезать
+      // сам: список раскрывает карточку этого заказа, и слова стоят там под
+      // кнопкой, пока по заказу не сделают следующий ход.
+      onRefused: (message) {
+        if (moves != null) {
+          moves.refuse(id, message);
+          return;
+        }
+        // Карточка вне списка: раскрыть её некому — говорим полосой.
+        messenger.showSnackBar(
+          SnackBar(
+            key: const ValueKey('order-row-move-error'),
+            content: Text(message),
+            backgroundColor: AppColors.tintInk,
+            duration: const Duration(seconds: 8),
+          ),
+        );
+      },
+    );
+    // «Занято» — до конца перечитывания.
     moves?.end(id);
     if (moves == null && mounted) setState(() => _ownBusy = false);
-    if (error != null) {
-      messenger.showSnackBar(
-        SnackBar(
-          key: const ValueKey('order-row-move-error'),
-          content: Text(error),
-          backgroundColor: AppColors.tintInk,
-          duration: const Duration(seconds: 8),
-        ),
-      );
-    }
     return error == null;
   }
 

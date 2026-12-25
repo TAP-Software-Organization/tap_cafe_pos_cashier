@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -141,6 +143,38 @@ void main() {
 
       expect(find.byKey(const ValueKey('delivery-error')), findsOneWidget);
       expect(find.text('No open shift'), findsOneWidget);
+    });
+
+    // Прежний порядок: слова отказа — сразу, а «занято» — пока список не
+    // перечитан (вдруг бокс деньги всё-таки взял).
+    testWidgets('the refusal is said at once, busy lasts through the re-read', (
+      tester,
+    ) async {
+      final harness = await _pump(
+        tester,
+        deliveryOrder(),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      harness.ordersApi.failWith = const ApiRefusal(
+        'Failed to pay order',
+        'No open shift',
+      );
+      harness.ordersApi.fetchGate = Completer<void>();
+
+      await tester.tap(find.byKey(const ValueKey('courier-paid')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Принять 120.00 m'));
+      await tester.pumpAndSettle();
+
+      // Список ещё читается, а отказ уже написан.
+      expect(find.text('No open shift'), findsOneWidget);
+      expect(_button(tester, 'courier-paid').onPressed, isNull);
+
+      harness.ordersApi.fetchGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('No open shift'), findsOneWidget);
+      expect(_button(tester, 'courier-paid').onPressed, isNotNull);
     });
 
     testWidgets('a request that never arrived says try again', (tester) async {

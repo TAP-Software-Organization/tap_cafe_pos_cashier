@@ -221,6 +221,12 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     super.initState();
     // Orders are loaded once by DashboardScreen._bootstrapSession.
     // Fetch here only if the list is still empty (e.g. first open of tab).
+    // Отказ по деньгам из строки списка: карточка этого заказа раскрывается,
+    // и отказ написан в ней под кнопкой — не полосой, которая уйдёт раньше,
+    // чем её прочтут.
+    _moves.onRefused = (orderId) {
+      if (mounted) setState(() => _expanded.add(orderId));
+    };
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final orders = context.read<OrderProvider>();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -166,6 +168,9 @@ class FakeOrdersApi implements OrdersApiService {
   final List<String> delivered = [];
   Object? failWith;
 
+  /// Перечитывание списка ждёт, пока тест его отпустит.
+  Completer<void>? fetchGate;
+
   @override
   Future<void> payOrder({
     required String orderId,
@@ -214,7 +219,10 @@ class FakeOrdersApi implements OrdersApiService {
     DateTime? dateFrom,
     DateTime? dateTo,
     bool settledToday = false,
-  }) async => PaginatedOrders.empty;
+  }) async {
+    await fetchGate?.future;
+    return PaginatedOrders.empty;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

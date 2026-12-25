@@ -93,15 +93,33 @@ class _DeliveryStageBuilderState extends State<DeliveryStageBuilder> {
 /// нему не начинается — ни из строки, ни из панели в раскрытой карточке.
 class OrderMoves extends ChangeNotifier {
   final Set<String> _busy = <String>{};
+  final Map<String, String> _refusals = <String, String>{};
   bool _disposed = false;
+
+  /// Ход из строки списка не прошёл: экран раскрывает карточку этого
+  /// заказа — отказ написан там, под кнопкой, и сам не исчезает.
+  void Function(String orderId)? onRefused;
 
   bool isBusy(String orderId) => _busy.contains(orderId);
 
+  /// Чем кончился последний ход по заказу, если он не прошёл.
+  String? refusalOf(String orderId) => _refusals[orderId];
+
   /// Занять заказ. false — по нему уже идёт ход, второй начинать нельзя.
+  /// Новый ход снимает слова о прошлом отказе.
   bool begin(String orderId) {
     if (!_busy.add(orderId)) return false;
+    _refusals.remove(orderId);
     _changed();
     return true;
+  }
+
+  /// Бокс отказал. Говорится сразу, до перечитывания списка: «занято» при
+  /// этом ещё держится — до [end].
+  void refuse(String orderId, String message) {
+    _refusals[orderId] = message;
+    _changed();
+    if (!_disposed) onRefused?.call(orderId);
   }
 
   void end(String orderId) {
@@ -158,14 +176,18 @@ abstract final class DeliveryMoves {
   /// «Оплата картой получена» есть, пока по заказу что-то должны.
   static bool offersCardReceived(PosOrder order) => order.amountDue > 0;
 
-  /// Выполнить ход. Null — прошёл; иначе слова, которые надо показать.
+  /// Выполнить ход. Null — прошёл; иначе слова отказа.
   ///
-  /// После отказа список перечитывается: если бокс деньги всё-таки взял,
-  /// стадия сдвинется сама и кнопка уйдёт — это защита от второй оплаты.
+  /// Отказ отдаётся в [onRefused] сразу, до перечитывания: кассир должен
+  /// прочесть «деньги не записаны» раньше, чем дождётся списка. Сам вызов
+  /// возвращается только после перечитывания — всё это время кнопка
+  /// «занята». Если бокс деньги всё-таки взял, стадия сдвинется сама и
+  /// кнопка уйдёт — это защита от второй оплаты.
   static Future<String?> attempt(
     BuildContext context,
-    Future<void> Function() action,
-  ) async {
+    Future<void> Function() action, {
+    void Function(String message)? onRefused,
+  }) async {
     final l10n = l10nOfRead(context);
     final orders = context.read<OrderProvider>();
     try {
@@ -177,6 +199,7 @@ abstract final class DeliveryMoves {
           : error is BoxTooOld
           ? l10n.markDeliveredNeedsBoxUpdate
           : l10n.moneyNotSaved;
+      onRefused?.call(message);
       try {
         await orders.softRefresh();
       } catch (_) {
@@ -384,9 +407,11 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     final delivery = couriers.deliveryFor(_order.id);
 
     _keepTicking(stage == DeliveryStage.paidOnTheWay);
-    _locked =
-        _busy != null ||
-        (OrderMovesScope.maybeOf(context)?.isBusy(_order.id) ?? false);
+    final moves = OrderMovesScope.maybeOf(context);
+    _locked = _busy != null || (moves?.isBusy(_order.id) ?? false);
+    // Свой отказ — или отказ хода, начатого из строки списка: карточку
+    // раскрыли как раз затем, чтобы его прочли здесь.
+    final error = _error ?? moves?.refusalOf(_order.id);
 
     if (stage == DeliveryStage.cancelled) return const SizedBox.shrink();
     if (stage == DeliveryStage.delivered) {
@@ -423,9 +448,9 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       _courierRow(l10n, delivery!),
       ..._stageLines(l10n, stage, delivery),
       ..._actions(l10n, stage, delivery),
-      if (_error != null) ...[
+      if (error != null) ...[
         const SizedBox(height: AppSpace.s2),
-        _errorLine(_error!),
+        _errorLine(error),
       ],
     ]);
   }
@@ -963,7 +988,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
   // ---------------------------------------------------------------- actions
 
   /// Runs one money move with the button busy, and puts what went wrong
-  /// under it. On failure the list is re-read: if the box did take the money
+  /// under it — at once, before the re-read. On failure the list is re-read: if the box did take the money
   /// after all, the stage moves on by itself and the button goes away —
   /// which is the guard against paying twice.
   Future<bool> _run(_Busy what, Future<void> Function() action) async {
@@ -975,14 +1000,17 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       _busy = what;
       _error = null;
     });
-    final error = await DeliveryMoves.attempt(context, action);
+    final error = await DeliveryMoves.attempt(
+      context,
+      action,
+      // Сразу, до перечитывания списка: это деньги.
+      onRefused: (message) {
+        if (mounted) setState(() => _error = message);
+      },
+    );
+    // «Занято» — до конца перечитывания.
     moves?.end(id);
-    if (mounted) {
-      setState(() {
-        _error = error;
-        _busy = null;
-      });
-    }
+    if (mounted) setState(() => _busy = null);
     return error == null;
   }
 
