@@ -2733,5 +2733,7 @@
   "ordersGlassBookingsNone": "Bu ýerde bron ýok",
   "ordersGlassJoinWhich": "{table} bilen birleşdirmek",
   "ordersGlassJoinPicked": "{count, plural, =0{Stol saýlanmady} other{{count} stol saýlandy}}",
-  "ordersGlassOrderNo": "Sargyt № {number}"
+  "ordersGlassOrderNo": "Sargyt № {number}",
+  "ordersGlassHandOverTitle": "Sargyt № {number} berilsinmi?",
+  "ordersGlassHandOverBody": "Paket myhmana berilýär. «Berildi» belligini kassada soň aýryp bolmaýar."
 }

@@ -202,6 +202,28 @@ class FakeOrdersApi implements OrdersApiService {
   /// Orders the till said the guest did not take.
   final List<String> notTakenOrders = [];
 
+  /// Заказы «с собой», которые касса отметила выданными.
+  final List<String> served = [];
+
+  @override
+  Future<void> markOrderServed({required String orderId}) async {
+    if (failWith != null) throw failWith!;
+    served.add(orderId);
+  }
+
+  /// Заказы, по которым касса просила напечатать счёт или копию чека.
+  final List<String> bills = [];
+
+  @override
+  Future<void> requestBill({
+    required String orderId,
+    List<({String itemId, int quantity})>? lines,
+    String? printerId,
+  }) async {
+    if (failWith != null) throw failWith!;
+    bills.add(orderId);
+  }
+
   @override
   Future<void> markDelivered({required String orderId}) async {
     if (failWith != null) throw failWith!;

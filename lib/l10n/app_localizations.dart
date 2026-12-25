@@ -12653,6 +12653,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Order № {number}'**
   String ordersGlassOrderNo(String number);
+
+  /// No description provided for @ordersGlassHandOverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over order № {number}?'**
+  String ordersGlassHandOverTitle(String number);
+
+  /// No description provided for @ordersGlassHandOverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The bag goes to the guest. “Handed over” cannot be undone at the till.'**
+  String get ordersGlassHandOverBody;
 }
 
 class _AppLocalizationsDelegate

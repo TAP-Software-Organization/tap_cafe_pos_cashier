@@ -4021,5 +4021,8 @@
   "ordersGlassJoinPicked": "{count, plural, =0{No tables picked} one{{count} table picked} other{{count} tables picked}}",
   "@ordersGlassJoinPicked": {"placeholders": {"count": {"type": "int"}}},
   "ordersGlassOrderNo": "Order № {number}",
-  "@ordersGlassOrderNo": {"placeholders": {"number": {"type": "String"}}}
+  "@ordersGlassOrderNo": {"placeholders": {"number": {"type": "String"}}},
+  "ordersGlassHandOverTitle": "Hand over order № {number}?",
+  "@ordersGlassHandOverTitle": {"placeholders": {"number": {"type": "String"}}},
+  "ordersGlassHandOverBody": "The bag goes to the guest. “Handed over” cannot be undone at the till."
 }

@@ -407,7 +407,8 @@ class PosOrderCard extends StatelessWidget {
               ? _RowTone.selected
               : _RowTone.glass,
           width: mainWidth,
-          onPressed: busy ? null : actions.handOver,
+          // Из строки — с вопросом: отменить «выдан» в кассе нечем.
+          onPressed: busy ? null : actions.handOverAsked,
         );
       }
       // Сначала счёт, потом оплата — тот же порядок, что в карточке.

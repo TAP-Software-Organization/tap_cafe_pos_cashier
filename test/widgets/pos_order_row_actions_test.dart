@@ -50,6 +50,46 @@ Future<DeliveryHarness> _pump(
   return harness;
 }
 
+/// Заказ не доставки для строки списка: «с собой» или стол.
+PosOrder _counterOrder({
+  String type = 'TAKEAWAY',
+  String status = 'READY',
+  bool billed = false,
+  bool handedOver = false,
+  bool served = true,
+}) => PosOrder.fromJson({
+  'id': 'w1',
+  'orderNumber': 12,
+  'orderType': type,
+  'orderStatus': status,
+  if (type == 'DINE_IN') 'tableId': 't2',
+  if (type == 'DINE_IN') 'table': {'id': 't2', 'name': 'Стол 2'},
+  'sentAt': '2026-12-25T10:00:00.000Z',
+  if (billed) 'billRequestedAt': '2026-12-25T10:20:00.000Z',
+  if (handedOver) 'servedAt': '2026-12-25T10:30:00.000Z',
+  'customerName': 'Айгуль',
+  'customerPhone': '+99363214365',
+  'total': '40.00',
+  'subtotal': '40.00',
+  'amountPaid': status == 'CLOSED' ? '40.00' : '0.00',
+  'items': [
+    {
+      'id': 'l1',
+      'itemType': 'DISH',
+      'nameSnapshot': 'Плов',
+      'quantity': 2,
+      'billedQuantity': 2,
+      'unitPrice': '20.00',
+      'totalPrice': '40.00',
+      'status': 'SENT',
+      'served': served,
+      'lockedAt': '2026-12-25T10:00:00.000Z',
+      'extras': const [],
+    },
+  ],
+});
+
+final _main = find.byKey(const ValueKey('order-row-main'));
 final _assign = find.byKey(const ValueKey('order-row-assign'));
 final _courierPaid = find.byKey(const ValueKey('order-row-courier-paid'));
 final _delivered = find.byKey(const ValueKey('order-row-delivered'));
@@ -270,6 +310,44 @@ void main() {
     final payment = harness.ordersApi.payments.single;
     expect(payment.type, 'CARD');
     expect(payment.amount, 135);
+  });
+
+  group('«с собой»: «Выдать» в строке', () {
+    // Отменить «выдан» в кассе нечем, а строка живая: одно касание мимо —
+    // и пакет «выдан» не тому.
+    testWidgets('спрашивает, называя номер заказа и гостя', (tester) async {
+      final harness = await _pump(tester, _counterOrder());
+
+      expect(find.text('Выдать'), findsOneWidget);
+      await tester.tap(_main);
+      await tester.pumpAndSettle();
+
+      expect(harness.ordersApi.served, isEmpty, reason: 'ещё только спросили');
+      expect(find.text('Выдать заказ № 12?'), findsOneWidget);
+      expect(find.textContaining('Айгуль'), findsWidgets);
+      expect(find.textContaining('потом не снять'), findsOneWidget);
+    });
+
+    testWidgets('«Отмена» ничего не отмечает', (tester) async {
+      final harness = await _pump(tester, _counterOrder());
+      await tester.tap(_main);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('hand-over-no')));
+      await tester.pumpAndSettle();
+
+      expect(harness.ordersApi.served, isEmpty);
+      expect(find.text('Выдать заказ № 12?'), findsNothing);
+    });
+
+    testWidgets('«Выдать» в окне отмечает именно этот заказ', (tester) async {
+      final harness = await _pump(tester, _counterOrder());
+      await tester.tap(_main);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('hand-over-yes')));
+      await tester.pumpAndSettle();
+
+      expect(harness.ordersApi.served, ['w1']);
+    });
   });
 
   testWidgets('отказ бокса написан на экране, а не проглочен', (tester) async {

@@ -7248,4 +7248,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String ordersGlassOrderNo(String number) {
     return 'Order № $number';
   }
+
+  @override
+  String ordersGlassHandOverTitle(String number) {
+    return 'Hand over order № $number?';
+  }
+
+  @override
+  String get ordersGlassHandOverBody =>
+      'The bag goes to the guest. “Handed over” cannot be undone at the till.';
 }

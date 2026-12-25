@@ -7151,4 +7151,13 @@ class AppLocalizationsTk extends AppLocalizations {
   String ordersGlassOrderNo(String number) {
     return 'Sargyt № $number';
   }
+
+  @override
+  String ordersGlassHandOverTitle(String number) {
+    return 'Sargyt № $number berilsinmi?';
+  }
+
+  @override
+  String get ordersGlassHandOverBody =>
+      'Paket myhmana berilýär. «Berildi» belligini kassada soň aýryp bolmaýar.';
 }

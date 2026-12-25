@@ -11,6 +11,7 @@ import '../screens/table_time/table_time_billing.dart';
 import '../utils/api_error_message.dart';
 import '../utils/colors.dart';
 import '../utils/money.dart';
+import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'bill_picker_drawer.dart';
 import 'confirm_dialog.dart';
@@ -286,6 +287,53 @@ class OrderActions {
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.toString())));
     }
+  }
+
+  /// «Выдать» из строки списка: сначала спросить, назвав заказ.
+  ///
+  /// В строке кнопка срабатывала с одного касания, список при этом живой, а
+  /// снять «выдан» в кассе нечем. В раскрытой карточке вопроса нет: там
+  /// заказ перед глазами целиком.
+  Future<void> handOverAsked() async {
+    final l10n = l10nOfRead(context);
+    final who = [
+      for (final text in [order.customerName, order.customerPhone])
+        if (text != null && text.trim().isNotEmpty) text.trim(),
+    ].join(' · ');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => OrdersGlassDialog(
+        title: l10n.ordersGlassHandOverTitle('${order.publicNumber}'),
+        subtitle: who.isEmpty ? null : who,
+        width: 420,
+        actions: [
+          GlassPill(
+            key: const ValueKey('hand-over-no'),
+            label: l10n.cancel,
+            expand: true,
+            blur: false,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          GlassPill(
+            key: const ValueKey('hand-over-yes'),
+            label: l10n.handOverOrder,
+            tone: GlassPillTone.selected,
+            expand: true,
+            blur: false,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
+        child: Text(
+          l10n.ordersGlassHandOverBody,
+          style: AppStyle.label.copyWith(
+            color: AppColors.ink2,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await handOver();
   }
 
   // ----------------------------------------------------------- изменить

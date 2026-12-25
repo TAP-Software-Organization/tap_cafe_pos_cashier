@@ -7318,4 +7318,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String ordersGlassOrderNo(String number) {
     return 'Заказ № $number';
   }
+
+  @override
+  String ordersGlassHandOverTitle(String number) {
+    return 'Выдать заказ № $number?';
+  }
+
+  @override
+  String get ordersGlassHandOverBody =>
+      'Пакет уходит гостю. Отметку «Выдан» в кассе потом не снять.';
 }
