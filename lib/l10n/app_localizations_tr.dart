@@ -7193,4 +7193,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get secGlassDishPrice => 'Price and portions';
+
+  @override
+  String get secGlassTillPrinterTile => 'Till printer';
+
+  @override
+  String get secGlassHandOverTile => 'Hand over till';
 }

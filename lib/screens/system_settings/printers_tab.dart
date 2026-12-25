@@ -1,24 +1,25 @@
-import '../../widgets/glass_section_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
-import '../../providers/providers.dart';
 import '../../models/models.dart';
+import '../../providers/providers.dart';
+import '../../services/licence_api_service.dart';
 import '../../services/printers_api_service.dart';
 import '../../services/receipt_printers_api_service.dart';
 import '../../services/settings_api_service.dart';
 import '../../services/till_printer_choice.dart';
 import '../../utils/colors.dart';
-import '../../utils/style.dart';
-import '../../widgets/confirm_dialog.dart';
 import '../../utils/tokens.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../../widgets/ds/ds.dart';
-import '../../widgets/hand_over_till_panel.dart';
+import '../../widgets/glass_form_screen.dart';
+import '../../widgets/glass_section_scaffold.dart';
 import '../../widgets/licence_import_panel.dart';
 import '../../widgets/receipt_design_card.dart';
 import '../../widgets/receipt_logo_card.dart';
+import 'shared/settings_card.dart';
 import 'shared/system_settings_section.dart';
 import 'shared/system_settings_section_switcher.dart';
 import 'till_printers_panel.dart';
@@ -39,6 +40,7 @@ class PrintersControlTabScreen extends StatefulWidget {
     this.settingsApi,
     this.tillApi,
     this.tillChoice,
+    this.licenceApi,
   });
 
   final ValueChanged<SystemSettingsSection> onSectionSelected;
@@ -50,6 +52,7 @@ class PrintersControlTabScreen extends StatefulWidget {
   final SettingsApiService? settingsApi;
   final ReceiptPrintersApiService? tillApi;
   final TillPrinterChoice? tillChoice;
+  final LicenceApiService? licenceApi;
 
   @override
   State<PrintersControlTabScreen> createState() =>
@@ -64,12 +67,43 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
   List<Printer> _stations = [];
   BranchSettings? _settings;
   bool _isLoading = true;
-  bool _isCreatingNew = false;
   String? _error;
 
   /// Бокс знает принтеры касс — тогда принтер чеков филиала становится
   /// принтером «по умолчанию» и подписан так.
   bool _hasTillPrinters = false;
+
+  /// Панель принтеров касс: плитка «Принтер кассы» открывает её окно.
+  final _tillPanel = GlobalKey<TillPrintersPanelState>();
+
+  /// Лицензии на этом боксе в ходу — тогда есть плитка «Лицензия». Спрашиваем
+  /// один раз и только за того, кто правит настройки, как делала панель.
+  bool _licenceAvailable = false;
+  bool _licenceAsked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final canManage =
+        Provider.of<AuthProvider>(context).user?.canManageSettings ?? false;
+    if (canManage && !_licenceAsked) {
+      _licenceAsked = true;
+      _askLicence();
+    }
+  }
+
+  Future<void> _askLicence() async {
+    try {
+      final status = await (widget.licenceApi ?? LicenceApiService())
+          .fetchStatus();
+      if (!mounted) return;
+      setState(
+        () => _licenceAvailable = status != null && status.state != 'OFF',
+      );
+    } catch (_) {
+      // Не дозвонились — плитки нет, как не было панели.
+    }
+  }
 
   @override
   void initState() {
@@ -131,12 +165,6 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
   /// neither shown nor sent.
   bool get _supportsIsBar => _stations.any((s) => s.isBar != null);
 
-  /// A session is issued by one machine and means nothing to another, so a
-  /// till that has been pointed somewhere else has to sign in again. Doing it
-  /// here, immediately, beats the alternative: every screen failing with 401
-  /// and nobody able to say why.
-  void _addNew() => setState(() => _isCreatingNew = true);
-  void _cancelCreate() => setState(() => _isCreatingNew = false);
 
   Future<void> _saveKitchen(Printer printer) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -147,7 +175,6 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
         await _api.update(printer.id!, printer);
       }
       if (!mounted) return;
-      setState(() => _isCreatingNew = false);
       await _load();
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(_reason(e))));
@@ -177,7 +204,6 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
         receiptPrinterModel: printerModel,
       );
       if (!mounted) return;
-      setState(() => _isCreatingNew = false);
       await _load();
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(_reason(e))));
@@ -243,6 +269,78 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
     }
   }
 
+  /// Окно нового принтера — по красной плитке «Добавить принтер».
+  void _addNew({
+    required bool canManageStations,
+    required bool canManageReceipt,
+  }) {
+    showDialog<bool>(
+      context: context,
+      builder: (_) => _PrinterForm(
+        isCreating: true,
+        // A new printer opens on whichever role this user can actually
+        // create.
+        role: canManageStations ? PrinterRole.kitchen : PrinterRole.receipt,
+        canManageStations: canManageStations,
+        canManageReceipt: canManageReceipt,
+        receiptExists: _hasReceipt,
+        supportsPaperWidth: _supportsPaperWidth,
+        supportsPrinterModel: _supportsPrinterModel,
+        supportsPrintsAll: _supportsPrintsAll,
+        supportsIsBar: _supportsIsBar,
+        onSaveKitchen: _saveKitchen,
+        onSaveReceipt: _saveReceipt,
+      ),
+    );
+  }
+
+  /// Панель, что стояла в общей ленте, — своим экраном в общем каркасе.
+  void _openPanel(String title, Widget panel) {
+    final l10n = l10nOfRead(context);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          backgroundColor: Colors.transparent,
+          body: GlassFormScreen(
+            title: title,
+            backLabel: l10n.printers,
+            maxContentWidth: 860,
+            child: panel,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// «Передать кассу»: то же предупреждение, что стояло в панели, и та же
+  /// кнопка — окном.
+  void _handOver() {
+    final l10n = l10nOfRead(context);
+    showDialog<void>(
+      context: context,
+      builder: (window) => SettingsFormWindow(
+        title: l10n.loginOtherTenant,
+        subtitle: l10n.setupHandoverSubtitle,
+        maxWidth: 520,
+        buttons: [
+          SettingsButton(
+            label: l10n.cancel,
+            onPressed: () => Navigator.of(window).pop(),
+          ),
+          SettingsButton(
+            label: l10n.secGlassHandOverTile,
+            primary: true,
+            onPressed: () {
+              Navigator.of(window).pop();
+              if (mounted) context.read<SetupProvider>().openSetup();
+            },
+          ),
+        ],
+        children: const [],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -255,173 +353,162 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
     final canManageReceipt = user?.canManageSettings ?? false;
     final canAddAnything = canManageStations || canManageReceipt;
 
-    final nothingYet = _stations.isEmpty && !_hasReceipt && !_isCreatingNew;
+    final nothingYet = _stations.isEmpty && !_hasReceipt;
+
+    // Плитки правой колонки (макет GlassSettings). Условия те же, при
+    // которых раньше стояли кнопка или панель в ленте.
+    final actions = <Widget>[
+      if (canAddAnything && !_isLoading && _error == null)
+        GlassSectionAction(
+          label: l10n.addPrinter,
+          icon: Icons.add,
+          // Единственное красное на экране.
+          tone: GlassTileTone.primary,
+          onPressed: () => _addNew(
+            canManageStations: canManageStations,
+            canManageReceipt: canManageReceipt,
+          ),
+        ),
+      if (canManageReceipt && _hasTillPrinters)
+        GlassSectionAction(
+          label: l10n.secGlassTillPrinterTile,
+          icon: Icons.add,
+          tooltip: l10n.addTillPrinter,
+          onPressed: () => _tillPanel.currentState?.startCreating(),
+        ),
+      if (canManageReceipt || _hasReceipt) ...[
+        GlassSectionAction(
+          label: l10n.receiptLogoTitle,
+          icon: Icons.description_outlined,
+          onPressed: () => _openPanel(
+            l10n.receiptLogoTitle,
+            ReceiptLogoCard(canManage: canManageReceipt),
+          ),
+        ),
+        GlassSectionAction(
+          label: l10n.receiptDesign,
+          icon: Icons.receipt_long_outlined,
+          onPressed: () => _openPanel(
+            l10n.receiptDesign,
+            ReceiptDesignCard(canManage: canManageReceipt),
+          ),
+        ),
+      ],
+      // The licence and the hand-over stayed on this page, because neither
+      // is a question — one is a file somebody was sent, the other is the
+      // end of a shift.
+      if (canManageReceipt && _licenceAvailable)
+        GlassSectionAction(
+          label: l10n.licenceImportTitle,
+          icon: Icons.lock_outline,
+          onPressed: () => _openPanel(
+            l10n.licenceImportTitle,
+            LicenceImportPanel(api: widget.licenceApi),
+          ),
+        ),
+      if (canManageReceipt)
+        GlassSectionAction(
+          label: l10n.secGlassHandOverTile,
+          icon: Icons.swap_horiz,
+          tooltip: l10n.loginOtherTenant,
+          onPressed: _handOver,
+        ),
+    ];
+
+    final rows = <Widget>[
+      // The receipt printer first — it is the one every bill needs.
+      if (_hasReceipt)
+        _PrinterRow(
+          key: const ValueKey('receipt'),
+          role: PrinterRole.receipt,
+          canManage: canManageReceipt,
+          canManageStations: canManageStations,
+          canManageReceipt: canManageReceipt,
+          receiptExists: true,
+          receiptIp: _settings!.receiptPrinterIp,
+          receiptPort: _settings!.receiptPrinterPort,
+          receiptLanguage: _settings!.receiptPrinterLanguage,
+          receiptPaperWidth: _settings!.receiptPaperWidth,
+          receiptPrinterModel: _settings!.receiptPrinterModel,
+          isBranchDefault: _hasTillPrinters,
+          supportsPaperWidth: _supportsPaperWidth,
+          supportsPrinterModel: _supportsPrinterModel,
+          supportsPrintsAll: _supportsPrintsAll,
+          supportsIsBar: _supportsIsBar,
+          onSaveKitchen: _saveKitchen,
+          onSaveReceipt: _saveReceipt,
+          onDelete: _deleteReceipt,
+          last: _stations.isEmpty,
+        ),
+      for (final (i, station) in _stations.indexed)
+        _PrinterRow(
+          key: ValueKey(station.id),
+          role: PrinterRole.kitchen,
+          printer: station,
+          canManage: canManageStations,
+          canManageStations: canManageStations,
+          canManageReceipt: canManageReceipt,
+          receiptExists: _hasReceipt,
+          supportsPaperWidth: _supportsPaperWidth,
+          supportsPrinterModel: _supportsPrinterModel,
+          supportsPrintsAll: _supportsPrintsAll,
+          supportsIsBar: _supportsIsBar,
+          onSaveKitchen: _saveKitchen,
+          onSaveReceipt: _saveReceipt,
+          onDelete: () => _deleteStation(station),
+          last: i == _stations.length - 1,
+        ),
+    ];
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SystemSettingsTabHead(
           selected: SystemSettingsSection.printers,
           onSelected: widget.onSectionSelected,
           visibleSections: widget.visibleSections,
-          bottom: 0,
         ),
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpace.s6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Принтеры касс — сверху: «принтер этой кассы» и есть то, за
-                // чем сюда приходит кассир. На старом боксе панели нет.
-                TillPrintersPanel(
-                  canManage: canManageReceipt,
-                  api: widget.tillApi,
-                  choice: widget.tillChoice,
-                  onSupportKnown: (known) {
-                    if (mounted && known != _hasTillPrinters) {
-                      setState(() => _hasTillPrinters = known);
-                    }
-                  },
-                ),
-                // Без своей коробки: раздел стоит в стеклянной карточке
-                // экрана (макет GlassSettings), строки — на волоске.
-                GlassSectionHeader(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 0, 10),
-                  title: l10n.printers,
-                  subtitle: l10n.navSubPrinters,
-                  // Единственное красное в разделе.
-                  trailing: canAddAnything && !_isLoading && _error == null
-                      ? DsButton.primary(
-                          label: l10n.addPrinter,
-                          icon: Icons.add,
-                          onPressed: _addNew,
-                        )
-                      : null,
-                ),
-                Padding(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_isLoading)
-                        const Padding(
-                          padding: EdgeInsets.all(AppSpace.s8),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      else if (_error != null)
-                        DsEmptyState(
-                          icon: Icons.cloud_off_outlined,
-                          title: l10n.errorLabel(_error!),
-                          action: DsButton(label: l10n.retry, onPressed: _load),
-                        )
-                      else if (nothingYet)
-                        DsEmptyState(
-                          icon: Icons.print_disabled_outlined,
-                          title: l10n.noPrintersYet,
-                          action: canAddAnything
-                              ? DsButton.primary(
-                                  label: l10n.addPrinter,
-                                  icon: Icons.add,
-                                  onPressed: _addNew,
-                                )
-                              : null,
-                        )
-                      else ...[
-                        if (_isCreatingNew)
-                          Padding(
-                            padding: EdgeInsets.zero,
-                            child: _PrinterRow(
-                              key: const ValueKey('new'),
-                              isCreating: true,
-                              // A new row opens on whichever role this user can
-                              // actually create.
-                              role: canManageStations
-                                  ? PrinterRole.kitchen
-                                  : PrinterRole.receipt,
-                              canManage: true,
-                              canManageStations: canManageStations,
-                              canManageReceipt: canManageReceipt,
-                              receiptExists: _hasReceipt,
-                              supportsPaperWidth: _supportsPaperWidth,
-                              supportsPrinterModel: _supportsPrinterModel,
-                              supportsPrintsAll: _supportsPrintsAll,
-                              supportsIsBar: _supportsIsBar,
-                              onSaveKitchen: _saveKitchen,
-                              onSaveReceipt: _saveReceipt,
-                              onCancel: _cancelCreate,
-                            ),
-                          ),
-                        // The receipt printer first — it is the one every bill needs.
-                        if (_hasReceipt)
-                          Padding(
-                            padding: EdgeInsets.zero,
-                            child: _PrinterRow(
-                              key: const ValueKey('receipt'),
-                              role: PrinterRole.receipt,
-                              canManage: canManageReceipt,
-                              canManageStations: canManageStations,
-                              canManageReceipt: canManageReceipt,
-                              receiptExists: true,
-                              receiptIp: _settings!.receiptPrinterIp,
-                              receiptPort: _settings!.receiptPrinterPort,
-                              receiptLanguage:
-                                  _settings!.receiptPrinterLanguage,
-                              receiptPaperWidth: _settings!.receiptPaperWidth,
-                              receiptPrinterModel:
-                                  _settings!.receiptPrinterModel,
-                              isBranchDefault: _hasTillPrinters,
-                              supportsPaperWidth: _supportsPaperWidth,
-                              supportsPrinterModel: _supportsPrinterModel,
-                              supportsPrintsAll: _supportsPrintsAll,
-                              supportsIsBar: _supportsIsBar,
-                              onSaveKitchen: _saveKitchen,
-                              onSaveReceipt: _saveReceipt,
-                              onDelete: _deleteReceipt,
-                            ),
-                          ),
-                        for (final station in _stations)
-                          Padding(
-                            padding: EdgeInsets.zero,
-                            child: _PrinterRow(
-                              key: ValueKey(station.id),
-                              role: PrinterRole.kitchen,
-                              printer: station,
-                              canManage: canManageStations,
-                              canManageStations: canManageStations,
-                              canManageReceipt: canManageReceipt,
-                              receiptExists: _hasReceipt,
-                              supportsPaperWidth: _supportsPaperWidth,
-                              supportsPrinterModel: _supportsPrinterModel,
-                              supportsPrintsAll: _supportsPrintsAll,
-                              supportsIsBar: _supportsIsBar,
-                              onSaveKitchen: _saveKitchen,
-                              onSaveReceipt: _saveReceipt,
-                              onDelete: () => _deleteStation(station),
-                            ),
-                          ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (canManageReceipt || _hasReceipt) ...[
-                  const SizedBox(height: AppSpace.s5),
-                  ReceiptLogoCard(canManage: canManageReceipt),
-                  const SizedBox(height: AppSpace.s5),
-                  ReceiptDesignCard(canManage: canManageReceipt),
-                ],
-                // The menu password and the server address have tabs of their own
-                // now: both were questions somebody comes here to answer, and both
-                // were at the bottom of this page under the receipt design.
-                //
-                // The licence and the hand-over stayed, because neither is a
-                // question — one is a file somebody was sent, the other is the end
-                // of a shift — and a tab apiece for two buttons is a worse page.
-                if (canManageReceipt) const LicenceImportPanel(),
-                const SizedBox(height: AppSpace.s5),
-                HandOverTillPanel(canManage: canManageReceipt),
-              ],
-            ),
+          child: SettingsTabBody(
+            actions: actions,
+            children: [
+              // Принтеры касс — сверху: «принтер этой кассы» и есть то, за
+              // чем сюда приходит кассир. На старом боксе панели нет.
+              TillPrintersPanel(
+                key: _tillPanel,
+                canManage: canManageReceipt,
+                api: widget.tillApi,
+                choice: widget.tillChoice,
+                onSupportKnown: (known) {
+                  if (mounted && known != _hasTillPrinters) {
+                    setState(() => _hasTillPrinters = known);
+                  }
+                },
+              ),
+              SettingsGroupHead(
+                title: l10n.printers,
+                hint: l10n.navSubPrinters,
+              ),
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.all(AppSpace.s8),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_error != null)
+                DsEmptyState(
+                  icon: Icons.cloud_off_outlined,
+                  title: l10n.errorLabel(_error!),
+                  action: SettingsButton(label: l10n.retry, onPressed: _load),
+                )
+              else if (nothingYet)
+                // Кнопки здесь нет: добавляет красная плитка справа.
+                DsEmptyState(
+                  icon: Icons.print_outlined,
+                  title: l10n.noPrintersYet,
+                )
+              else
+                ...rows,
+            ],
           ),
         ),
       ],
@@ -429,6 +516,8 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
   }
 }
 
+/// Строка принтера кухни или чеков: помнит, что принтер ответил на
+/// «Проверить». Правка — окном [_PrinterForm].
 class _PrinterRow extends StatefulWidget {
   const _PrinterRow({
     super.key,
@@ -444,18 +533,16 @@ class _PrinterRow extends StatefulWidget {
     this.supportsPrintsAll = false,
     this.supportsIsBar = false,
     this.isBranchDefault = false,
-    this.isCreating = false,
     this.canManage = true,
     this.canManageStations = true,
     this.canManageReceipt = true,
     this.receiptExists = false,
     required this.onSaveKitchen,
     required this.onSaveReceipt,
-    this.onCancel,
     this.onDelete,
+    this.last = false,
   });
 
-  /// The role of an existing row, or the starting role of a new one.
   final PrinterRole role;
 
   /// Set for a kitchen station row.
@@ -483,18 +570,10 @@ class _PrinterRow extends StatefulWidget {
   /// для чего касса свой не выбрала.
   final bool isBranchDefault;
 
-  final bool isCreating;
-
   /// Whether this row's own role can be edited or deleted by this user.
   final bool canManage;
-
-  /// Which roles a new row may be saved as — a station is menu.manage, the
-  /// receipt printer is settings.manage, and a user may hold either.
   final bool canManageStations;
   final bool canManageReceipt;
-
-  /// Whether a receipt printer is already configured — a new row warns that
-  /// choosing "receipt" replaces it, since a branch has only one.
   final bool receiptExists;
 
   final Future<void> Function(Printer) onSaveKitchen;
@@ -506,16 +585,14 @@ class _PrinterRow extends StatefulWidget {
     String? printerModel,
   )
   onSaveReceipt;
-  final VoidCallback? onCancel;
   final VoidCallback? onDelete;
+  final bool last;
 
   @override
   State<_PrinterRow> createState() => _PrinterRowState();
 }
 
 class _PrinterRowState extends State<_PrinterRow> {
-  bool _isEditing = false;
-  bool _isSaving = false;
   bool _isTesting = false;
 
   /// The last answer the printer gave, or null before anyone asked. The row
@@ -523,37 +600,6 @@ class _PrinterRowState extends State<_PrinterRow> {
   /// that works, and only asking tells them apart.
   PrinterStatus? _status;
   String? _testError;
-  String? _nameError;
-  String? _ipError;
-  String? _portError;
-  late PrinterRole _role;
-  late TextEditingController _nameController;
-  late TextEditingController _ipController;
-  late TextEditingController _portController;
-  late bool _isActive;
-
-  /// What this printer prints in. A station's crew and the counter's need not
-  /// read the same language, so each printer carries its own.
-  late String _language;
-
-  /// Where this station's tickets go. Only a kitchen station has the choice —
-  /// a receipt printer is a printer.
-  late TicketMode _ticketMode;
-
-  /// The paper this printer takes, in mm: 80 or 58. Every printer set up
-  /// before the choice existed is 80.
-  late int _paperWidth;
-
-  /// 'xprinter' (and most others) or 'zywell': they number code pages
-  /// differently, and the box encodes the ticket for the one chosen here.
-  late String _printerModel;
-
-  /// «Стол раздачи»: сюда печатаются все блюда заказа, в дополнение к
-  /// станции, которая их готовит.
-  late bool _printsAll;
-
-  /// «Бар — не на раздачу».
-  late bool _isBar;
 
   String get _storedPrinterModel =>
       (widget.role == PrinterRole.receipt
@@ -568,123 +614,6 @@ class _PrinterRowState extends State<_PrinterRow> {
           ? widget.receiptPaperWidth
           : widget.printer?.paperWidth) ??
       80;
-
-  @override
-  void initState() {
-    super.initState();
-    _isEditing = widget.isCreating;
-    _role = widget.role;
-    _nameController = TextEditingController(text: widget.printer?.name ?? '');
-    _ipController = TextEditingController(
-      text: widget.printer?.printerIp ?? widget.receiptIp ?? '',
-    );
-    _portController = TextEditingController(
-      text:
-          '${widget.printer?.printerPort ?? (widget.role == PrinterRole.receipt ? widget.receiptPort : Printer.defaultPort)}',
-    );
-    _isActive = widget.printer?.isActive ?? true;
-    _language = widget.printer?.language ?? widget.receiptLanguage;
-    _ticketMode = widget.printer?.ticketMode ?? TicketMode.printer;
-    _paperWidth = _storedPaperWidth;
-    _printerModel = _storedPrinterModel;
-    _printsAll = widget.printer?.printsAll ?? false;
-    _isBar = widget.printer?.isBar ?? false;
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _ipController.dispose();
-    _portController.dispose();
-    super.dispose();
-  }
-
-  /// Checks the form and paints the messages under the offending fields.
-  /// The server enforces the same rules, so this only decides whether the
-  /// request is worth making.
-  bool _validate() {
-    final l10n = l10nOfRead(context);
-    final receipt = _role == PrinterRole.receipt;
-    final ip = _ipController.text.trim();
-    final port = _portController.text.trim();
-
-    String? nameError;
-    if (!receipt && _nameController.text.trim().isEmpty) {
-      nameError = l10n.pleaseEnterPrinterName;
-    }
-
-    String? ipError;
-    if (ip.isEmpty) {
-      // The receipt printer has to reach something; a station may legitimately
-      // have no printer wired up yet, and one worked off a tablet never will.
-      if (receipt) ipError = l10n.pleaseEnterPrinterIp;
-    } else if (!PrinterAddress.isValidIp(ip)) {
-      ipError = l10n.invalidIpAddress;
-    }
-
-    final portError = PrinterAddress.isValidPort(port)
-        ? null
-        : l10n.invalidPort;
-
-    setState(() {
-      _nameError = nameError;
-      _ipError = ipError;
-      _portError = portError;
-    });
-    return nameError == null && ipError == null && portError == null;
-  }
-
-  Future<void> _handleSave() async {
-    if (_isSaving || !_validate()) return;
-
-    final ip = _ipController.text.trim();
-    final port = int.parse(_portController.text.trim());
-
-    setState(() => _isSaving = true);
-    try {
-      if (_role == PrinterRole.receipt) {
-        await widget.onSaveReceipt(
-          ip,
-          port,
-          _language,
-          widget.supportsPaperWidth ? _paperWidth : null,
-          widget.supportsPrinterModel ? _printerModel : null,
-        );
-      } else {
-        // A station with no printer is allowed — it just has nowhere to send
-        // tickets yet, and the row says so.
-        await widget.onSaveKitchen(
-          Printer(
-            id: widget.printer?.id,
-            name: _nameController.text.trim(),
-            printerIp: ip,
-            printerPort: port,
-            isActive: _isActive,
-            language: _language,
-            ticketMode: _ticketMode,
-            paperWidth: widget.supportsPaperWidth ? _paperWidth : null,
-            printerModel: widget.supportsPrinterModel ? _printerModel : null,
-            printsAll: widget.supportsPrintsAll ? _printsAll : null,
-            isBar: widget.supportsIsBar ? _isBar : null,
-          ),
-        );
-      }
-      // Only a save that landed closes the form. On a create the row is torn
-      // down by the parent, so there is nothing left to close.
-      if (mounted && !widget.isCreating) {
-        setState(() {
-          _isEditing = false;
-          // The address may have changed; the old answer is about the old one.
-          _status = null;
-          _testError = null;
-        });
-      }
-    } catch (_) {
-      // The parent has already shown the reason; keep the typed values.
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
-  }
 
   Future<void> _handleTest() async {
     if (_isTesting) return;
@@ -745,57 +674,41 @@ class _PrinterRowState extends State<_PrinterRow> {
   static String _languageLabel(String code) =>
       code == 'tm' ? 'TK' : code.toUpperCase();
 
-  /// Whether this user may save the role currently chosen. Hiding a role they
-  /// cannot save left no way to tell a missing feature from a missing right —
-  /// which is exactly how "there is no receipt option" was read.
-  bool get _canSaveRole => _role == PrinterRole.receipt
-      ? widget.canManageReceipt
-      : widget.canManageStations;
-
-  void _handleCancel() {
-    if (_isSaving) return;
-    if (widget.isCreating) {
-      widget.onCancel?.call();
-      return;
+  Future<void> _edit() async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => _PrinterForm(
+        role: widget.role,
+        printer: widget.printer,
+        receiptIp: widget.receiptIp,
+        receiptPort: widget.receiptPort,
+        receiptLanguage: widget.receiptLanguage,
+        receiptPaperWidth: widget.receiptPaperWidth,
+        receiptPrinterModel: widget.receiptPrinterModel,
+        isBranchDefault: widget.isBranchDefault,
+        canManageStations: widget.canManageStations,
+        canManageReceipt: widget.canManageReceipt,
+        receiptExists: widget.receiptExists,
+        supportsPaperWidth: widget.supportsPaperWidth,
+        supportsPrinterModel: widget.supportsPrinterModel,
+        supportsPrintsAll: widget.supportsPrintsAll,
+        supportsIsBar: widget.supportsIsBar,
+        onSaveKitchen: widget.onSaveKitchen,
+        onSaveReceipt: widget.onSaveReceipt,
+        onDelete: widget.onDelete,
+      ),
+    );
+    // The address may have changed; the old answer is about the old one.
+    if (saved == true && mounted) {
+      setState(() {
+        _status = null;
+        _testError = null;
+      });
     }
-    setState(() {
-      _isEditing = false;
-      _nameError = null;
-      _ipError = null;
-      _portError = null;
-      _role = widget.role;
-      _nameController.text = widget.printer?.name ?? '';
-      _ipController.text = widget.printer?.printerIp ?? widget.receiptIp ?? '';
-      _portController.text =
-          '${widget.printer?.printerPort ?? (widget.role == PrinterRole.receipt ? widget.receiptPort : Printer.defaultPort)}';
-      _isActive = widget.printer?.isActive ?? true;
-      _language = widget.printer?.language ?? widget.receiptLanguage;
-      _ticketMode = widget.printer?.ticketMode ?? TicketMode.printer;
-      _paperWidth = _storedPaperWidth;
-      _printerModel = _storedPrinterModel;
-      _printsAll = widget.printer?.printsAll ?? false;
-      _isBar = widget.printer?.isBar ?? false;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 64),
-      padding: EdgeInsets.symmetric(
-        horizontal: 4,
-        vertical: _isEditing ? AppSpace.s4 : 8,
-      ),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.hair)),
-      ),
-      child: _isEditing
-          ? _buildExpandedForm(context)
-          : _buildCollapsedRow(context),
-    );
-  }
-
-  Widget _buildCollapsedRow(BuildContext context) {
     final l10n = l10nOf(context);
     final receipt = widget.role == PrinterRole.receipt;
 
@@ -806,7 +719,7 @@ class _PrinterRowState extends State<_PrinterRow> {
         : widget.printer!.name;
     final address = receipt
         ? '${widget.receiptIp}:${widget.receiptPort}'
-        : (widget.printer!.address.isEmpty ? '—' : widget.printer!.address);
+        : widget.printer!.address;
     final active = receipt ? true : widget.printer!.isActive;
     final hasIp = receipt
         ? (widget.receiptIp?.trim().isNotEmpty ?? false)
@@ -829,208 +742,347 @@ class _PrinterRowState extends State<_PrinterRow> {
             : hasIp
             ? (l10n.printerOnline, DsTone.success)
             : (l10n.printerNoIp, DsTone.warning));
-    final stateKind = switch (tone) {
-      DsTone.success => GlassChipKind.ok,
-      DsTone.warning => GlassChipKind.wait,
-      DsTone.error => GlassChipKind.tint,
-      _ => GlassChipKind.soft,
-    };
 
-    // В узкой карточке (раздел настроек на экране 1024) отдельной колонке
-    // адреса места нет: бейджи и кнопки выталкивали её за край. Тогда адрес
-    // встаёт в строку под названием — те же сведения, на строку ниже.
-    return LayoutBuilder(
-      builder: (context, box) {
-        final compact = box.maxWidth < 700;
-        // Пометки строки: предупреждение, «раздача», «бар» и состояние.
-        final marks = <Widget>[
-          // A station with dishes but no address is the one state that is
-          // actively losing tickets during service — the runtime treats it
-          // as "nothing to print" and moves on, so this screen is where it
-          // has to be caught.
-          if (!receipt &&
-              !hasIp &&
-              !onScreenOnly &&
-              active &&
-              widget.printer!.dishCount > 0)
-            Text(
-              l10n.stationDishesNotPrinting(widget.printer!.dishCount),
-              style: AppStyle.caption.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.waitInk,
-              ),
-              textAlign: compact ? TextAlign.left : TextAlign.right,
+    // A station with dishes but no address is the one state that is
+    // actively losing tickets during service — the runtime treats it as
+    // "nothing to print" and moves on, so this screen is where it has to be
+    // caught. Тогда вторая строка — само предупреждение.
+    final losing =
+        !receipt &&
+        !hasIp &&
+        !onScreenOnly &&
+        active &&
+        widget.printer!.dishCount > 0;
+
+    final sub = losing
+        ? l10n.stationDishesNotPrinting(widget.printer!.dishCount)
+        : [
+            if (!receipt) l10n.dishesCount(widget.printer!.dishCount),
+            if (address.isNotEmpty) address,
+            _languageLabel(
+              receipt ? widget.receiptLanguage : widget.printer!.language,
             ),
-          // Стол раздачи получает все блюда заказа — это видно в списке
-          // сразу, не открывая станцию.
-          if (!receipt && widget.printer!.printsAll == true)
-            GlassChip(label: l10n.passStationBadge),
-          if (!receipt && widget.printer!.isBar == true)
-            GlassChip(label: l10n.barStationBadge),
-          GlassChip(label: label, kind: stateKind),
-        ];
-        return Row(
-          children: [
-            Container(
-              width: AppLayout.touchMin,
-              height: AppLayout.touchMin,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.soft2,
-                borderRadius: BorderRadius.circular(AppRadius.inner),
-              ),
-              child: GlassGlyph(
-                receipt ? GlassIcons.receipt : GlassIcons.print,
-                size: 20,
-                color: active ? AppColors.ink : AppColors.ink3,
-              ),
-            ),
-            const SizedBox(width: AppSpace.s3),
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    name,
-                    style: AppStyle.body.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: active ? AppColors.ink : AppColors.ink2,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    [
-                      receipt
-                          ? l10n.printerRoleReceipt
-                          : '${l10n.printerRoleKitchen} · ${l10n.dishesCount(widget.printer!.dishCount)}',
-                      _languageLabel(
-                        receipt
-                            ? widget.receiptLanguage
-                            : widget.printer!.language,
-                      ),
-                      if (widget.supportsPaperWidth)
-                        l10n.paperWidthMm(_storedPaperWidth),
-                      if (widget.supportsPrinterModel &&
-                          _storedPrinterModel == 'zywell')
-                        'Zywell',
-                      if (!receipt)
-                        switch (widget.printer!.ticketMode) {
-                          TicketMode.printer => l10n.ticketModePrinter,
-                          TicketMode.screen => l10n.ticketModeScreen,
-                          TicketMode.both => l10n.ticketModeBoth,
-                        },
-                      if (compact) address,
-                    ].join(' · '),
-                    maxLines: compact ? 1 : null,
-                    overflow: compact ? TextOverflow.ellipsis : null,
-                    style: AppStyle.caption.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.ink2,
-                    ),
-                  ),
-                  if (compact)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Wrap(
-                        spacing: AppSpace.s2,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: marks,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (!compact)
-              Expanded(
-                flex: 3,
-                child: Text(
-                  address,
-                  style: AppStyle.label.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.ink2,
-                  ),
-                ),
-              ),
-            // В широкой строке пометки стоят перед кнопками; в узкой они
-            // ушли под название (см. `marks` выше).
-            if (!compact) ...[
-              for (final (i, mark) in marks.indexed) ...[
-                if (i > 0) const SizedBox(width: AppSpace.s2),
-                mark,
-              ],
-            ],
-            if (hasIp) ...[
-              const SizedBox(width: AppSpace.s3),
-              if (compact)
-                GlassIconButton(
-                  icon: Icons.print_outlined,
-                  tooltip: l10n.testPrinter,
-                  size: AppLayout.touchMin,
-                  level: GlassLevel.strong,
-                  blur: false,
-                  onPressed: _isTesting ? null : _handleTest,
-                )
-              else
-                GlassRowEditPill(
-                  label: l10n.testPrinter,
-                  icon: Icons.print_outlined,
-                  onPressed: _isTesting ? null : _handleTest,
-                ),
-            ],
-            // Shown even to someone who may not use them, disabled and with the
-            // reason beside them. Hiding the pair outright left no way to tell a
-            // missing feature from a missing right — the receipt printer looked
-            // like it simply could not be deleted.
-            const SizedBox(width: AppSpace.s2),
-            GlassIconButton(
-              icon: Icons.edit_outlined,
-              tooltip: widget.canManage ? l10n.edit : l10n.needsSettingsRight,
-              size: AppLayout.touchMin,
-              level: GlassLevel.strong,
-              blur: false,
-              onPressed: widget.canManage
-                  ? () => setState(() => _isEditing = true)
-                  : null,
-            ),
-            const SizedBox(width: AppSpace.s2),
-            GlassIconButton(
-              icon: Icons.delete_outline,
-              tooltip: widget.canManage ? l10n.delete : l10n.needsSettingsRight,
-              size: AppLayout.touchMin,
-              level: GlassLevel.strong,
-              color: widget.canManage ? AppColors.tintInk : AppColors.ink3,
-              blur: false,
-              onPressed: widget.canManage ? widget.onDelete : null,
-            ),
-          ],
-        );
-      },
+            if (widget.supportsPrinterModel && _storedPrinterModel == 'zywell')
+              'Zywell',
+            if (!receipt)
+              switch (widget.printer!.ticketMode) {
+                TicketMode.printer => l10n.ticketModePrinter,
+                TicketMode.screen => l10n.ticketModeScreen,
+                TicketMode.both => l10n.ticketModeBoth,
+              },
+          ].join(' · ');
+
+    return SettingsPrinterRow(
+      icon: receipt ? GlassIcons.receipt : GlassIcons.print,
+      name: name,
+      badges: [
+        // Стол раздачи получает все блюда заказа — это видно в списке
+        // сразу, не открывая станцию.
+        if (!receipt && widget.printer!.printsAll == true)
+          l10n.passStationBadge,
+        if (!receipt && widget.printer!.isBar == true) l10n.barStationBadge,
+      ],
+      sub: sub,
+      subWarns: losing,
+      paper: widget.supportsPaperWidth
+          ? l10n.paperWidthMm(_storedPaperWidth)
+          : '',
+      stateLabel: label,
+      stateKind: settingsChipKind(tone),
+      off: !active,
+      showTest: hasIp,
+      testLabel: l10n.testPrinter,
+      onTest: _isTesting ? null : _handleTest,
+      // Shown even to someone who may not use it, disabled and with the
+      // reason beside it. Hiding it outright left no way to tell a missing
+      // feature from a missing right.
+      editTooltip: widget.canManage ? l10n.edit : l10n.needsSettingsRight,
+      onEdit: widget.canManage ? _edit : null,
+      last: widget.last,
     );
   }
+}
 
-  Widget _buildExpandedForm(BuildContext context) {
+/// Окно принтера: новый (с выбором роли) или правка. Закрывается только
+/// после сохранения, которое дошло до бокса; удаление — кнопкой слева внизу,
+/// подтверждение спрашивает экран.
+class _PrinterForm extends StatefulWidget {
+  const _PrinterForm({
+    this.role = PrinterRole.kitchen,
+    this.printer,
+    this.receiptIp,
+    this.receiptPort = 9100,
+    this.receiptLanguage = 'en',
+    this.receiptPaperWidth,
+    this.supportsPaperWidth = false,
+    this.receiptPrinterModel,
+    this.supportsPrinterModel = false,
+    this.supportsPrintsAll = false,
+    this.supportsIsBar = false,
+    this.isBranchDefault = false,
+    this.isCreating = false,
+    this.canManageStations = true,
+    this.canManageReceipt = true,
+    this.receiptExists = false,
+    required this.onSaveKitchen,
+    required this.onSaveReceipt,
+    this.onDelete,
+  });
+
+  /// The role of an existing printer, or the starting role of a new one.
+  final PrinterRole role;
+  final Printer? printer;
+  final String? receiptIp;
+  final int receiptPort;
+  final String receiptLanguage;
+  final int? receiptPaperWidth;
+  final bool supportsPaperWidth;
+  final String? receiptPrinterModel;
+  final bool supportsPrinterModel;
+  final bool supportsPrintsAll;
+  final bool supportsIsBar;
+  final bool isBranchDefault;
+  final bool isCreating;
+
+  /// Which roles a new printer may be saved as — a station is menu.manage,
+  /// the receipt printer is settings.manage, and a user may hold either.
+  final bool canManageStations;
+  final bool canManageReceipt;
+
+  /// Whether a receipt printer is already configured — a new one warns that
+  /// choosing "receipt" replaces it, since a branch has only one.
+  final bool receiptExists;
+
+  final Future<void> Function(Printer) onSaveKitchen;
+  final Future<void> Function(
+    String ip,
+    int port,
+    String language,
+    int? paperWidth,
+    String? printerModel,
+  )
+  onSaveReceipt;
+  final VoidCallback? onDelete;
+
+  @override
+  State<_PrinterForm> createState() => _PrinterFormState();
+}
+
+class _PrinterFormState extends State<_PrinterForm> {
+  bool _isSaving = false;
+  String? _nameError;
+  String? _ipError;
+  String? _portError;
+  String? _saveError;
+  late PrinterRole _role;
+  late TextEditingController _nameController;
+  late TextEditingController _ipController;
+  late TextEditingController _portController;
+  late bool _isActive;
+
+  /// What this printer prints in. A station's crew and the counter's need not
+  /// read the same language, so each printer carries its own.
+  late String _language;
+
+  /// Where this station's tickets go. Only a kitchen station has the choice —
+  /// a receipt printer is a printer.
+  late TicketMode _ticketMode;
+
+  /// The paper this printer takes, in mm: 80 or 58. Every printer set up
+  /// before the choice existed is 80.
+  late int _paperWidth;
+
+  /// 'xprinter' (and most others) or 'zywell': they number code pages
+  /// differently, and the box encodes the ticket for the one chosen here.
+  late String _printerModel;
+
+  /// «Стол раздачи»: сюда печатаются все блюда заказа, в дополнение к
+  /// станции, которая их готовит.
+  late bool _printsAll;
+
+  /// «Бар — не на раздачу».
+  late bool _isBar;
+
+  @override
+  void initState() {
+    super.initState();
+    _role = widget.role;
+    _nameController = TextEditingController(text: widget.printer?.name ?? '');
+    _ipController = TextEditingController(
+      text: widget.printer?.printerIp ?? widget.receiptIp ?? '',
+    );
+    _portController = TextEditingController(
+      text:
+          '${widget.printer?.printerPort ?? (widget.role == PrinterRole.receipt ? widget.receiptPort : Printer.defaultPort)}',
+    );
+    _isActive = widget.printer?.isActive ?? true;
+    _language = widget.printer?.language ?? widget.receiptLanguage;
+    _ticketMode = widget.printer?.ticketMode ?? TicketMode.printer;
+    _paperWidth =
+        (widget.role == PrinterRole.receipt
+            ? widget.receiptPaperWidth
+            : widget.printer?.paperWidth) ??
+        80;
+    _printerModel =
+        (widget.role == PrinterRole.receipt
+                ? widget.receiptPrinterModel
+                : widget.printer?.printerModel) ==
+            'zywell'
+        ? 'zywell'
+        : 'xprinter';
+    _printsAll = widget.printer?.printsAll ?? false;
+    _isBar = widget.printer?.isBar ?? false;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _ipController.dispose();
+    _portController.dispose();
+    super.dispose();
+  }
+
+  /// Checks the form and paints the messages under the offending fields.
+  /// The server enforces the same rules, so this only decides whether the
+  /// request is worth making.
+  bool _validate() {
+    final l10n = l10nOfRead(context);
+    final receipt = _role == PrinterRole.receipt;
+    final ip = _ipController.text.trim();
+    final port = _portController.text.trim();
+
+    String? nameError;
+    if (!receipt && _nameController.text.trim().isEmpty) {
+      nameError = l10n.pleaseEnterPrinterName;
+    }
+
+    String? ipError;
+    if (ip.isEmpty) {
+      // The receipt printer has to reach something; a station may legitimately
+      // have no printer wired up yet, and one worked off a tablet never will.
+      if (receipt) ipError = l10n.pleaseEnterPrinterIp;
+    } else if (!PrinterAddress.isValidIp(ip)) {
+      ipError = l10n.invalidIpAddress;
+    }
+
+    final portError = PrinterAddress.isValidPort(port)
+        ? null
+        : l10n.invalidPort;
+
+    setState(() {
+      _nameError = nameError;
+      _ipError = ipError;
+      _portError = portError;
+    });
+    return nameError == null && ipError == null && portError == null;
+  }
+
+  Future<void> _handleSave() async {
+    if (_isSaving || !_validate()) return;
+
+    final ip = _ipController.text.trim();
+    final port = int.parse(_portController.text.trim());
+
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
+    try {
+      if (_role == PrinterRole.receipt) {
+        await widget.onSaveReceipt(
+          ip,
+          port,
+          _language,
+          widget.supportsPaperWidth ? _paperWidth : null,
+          widget.supportsPrinterModel ? _printerModel : null,
+        );
+      } else {
+        // A station with no printer is allowed — it just has nowhere to send
+        // tickets yet, and the row says so.
+        await widget.onSaveKitchen(
+          Printer(
+            id: widget.printer?.id,
+            name: _nameController.text.trim(),
+            printerIp: ip,
+            printerPort: port,
+            isActive: _isActive,
+            language: _language,
+            ticketMode: _ticketMode,
+            paperWidth: widget.supportsPaperWidth ? _paperWidth : null,
+            printerModel: widget.supportsPrinterModel ? _printerModel : null,
+            printsAll: widget.supportsPrintsAll ? _printsAll : null,
+            isBar: widget.supportsIsBar ? _isBar : null,
+          ),
+        );
+      }
+      // Only a save that landed closes the window.
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      // The parent has already shown the reason; here it is repeated above
+      // the buttons, where the window does not hide it. The typed values
+      // stay.
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+          _saveError = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+        });
+      }
+    }
+  }
+
+  /// Whether this user may save the role currently chosen. Hiding a role they
+  /// cannot save left no way to tell a missing feature from a missing right —
+  /// which is exactly how "there is no receipt option" was read.
+  bool get _canSaveRole => _role == PrinterRole.receipt
+      ? widget.canManageReceipt
+      : widget.canManageStations;
+
+  void _handleDelete() {
+    Navigator.of(context).pop(false);
+    widget.onDelete?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final receipt = _role == PrinterRole.receipt;
+    const gap = SizedBox(height: AppSpace.g6);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
+    final title = widget.isCreating
+        ? l10n.addPrinter
+        : widget.role == PrinterRole.receipt
+        ? (widget.isBranchDefault
+              ? '${l10n.receiptPrinter} · ${l10n.receiptPrinterDefaultTag}'
+              : l10n.receiptPrinter)
+        : widget.printer!.name;
+
+    return SettingsFormWindow(
+      title: title,
+      leadingButton: widget.isCreating || widget.onDelete == null
+          ? null
+          : SettingsButton(
+              label: l10n.delete,
+              icon: Icons.delete_outline,
+              danger: true,
+              onPressed: _isSaving ? null : _handleDelete,
+            ),
+      buttons: [
+        SettingsButton(
+          label: l10n.cancel,
+          onPressed: _isSaving ? null : () => Navigator.of(context).pop(false),
+        ),
+        SettingsButton(
+          label: widget.isCreating ? l10n.addPrinter : l10n.save,
+          primary: true,
+          onPressed: _isSaving || !_canSaveRole ? null : _handleSave,
+        ),
+      ],
       children: [
         // The role is chosen only while adding — an existing printer cannot
-        // move between the two, they are stored in different places. And it
-        // is only a choice when this user holds both permissions; with one,
-        // the role is settled and the segment would just be a dead control.
+        // move between the two, they are stored in different places.
         if (widget.isCreating) ...[
-          Text(
-            l10n.printerRoleLabel,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 6),
-          DsSegment<PrinterRole>(
+          SettingsChoice<PrinterRole>(
+            label: l10n.printerRoleLabel,
             value: _role,
             onChanged: (r) => setState(() {
               _role = r;
@@ -1039,60 +1091,54 @@ class _PrinterRowState extends State<_PrinterRow> {
               _portError = null;
             }),
             items: [
-              DsSegmentItem(
-                value: PrinterRole.kitchen,
-                label: l10n.printerRoleKitchen,
-              ),
-              DsSegmentItem(
-                value: PrinterRole.receipt,
-                label: l10n.printerRoleReceipt,
-              ),
+              (PrinterRole.kitchen, l10n.printerRoleKitchen),
+              (PrinterRole.receipt, l10n.printerRoleReceipt),
             ],
           ),
-          if (!_canSaveRole) ...[
-            const SizedBox(height: AppSpace.s2),
-            Text(
-              l10n.needsSettingsRight,
-              style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+          if (!_canSaveRole)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: SettingsNote(
+                l10n.needsSettingsRight,
+                color: AppColors.tintInk,
+              ),
+            )
+          else if (receipt && widget.receiptExists)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: SettingsNote(
+                l10n.oneReceiptPerBranch,
+                color: AppColors.waitInk,
+              ),
             ),
-          ] else if (receipt && widget.receiptExists) ...[
-            const SizedBox(height: AppSpace.s2),
-            Text(
-              l10n.oneReceiptPerBranch,
-              style: AppStyle.paraXs.copyWith(color: AppColors.textWarning),
-            ),
-          ],
-          const SizedBox(height: AppSpace.s4),
+          gap,
+        ],
+        // A kitchen station is named; the receipt printer is the branch's
+        // one and needs no name.
+        if (!receipt) ...[
+          SettingsTextField(
+            label: l10n.stationName,
+            controller: _nameController,
+            hintText: l10n.name,
+            maxLength: 50,
+            enabled: !_isSaving,
+            errorText: _nameError,
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
+          ),
+          gap,
         ],
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // A kitchen station is named; the receipt printer is the branch's
-            // one and needs no name.
-            if (!receipt) ...[
-              Expanded(
-                flex: 4,
-                child: DsField(
-                  label: l10n.stationName,
-                  controller: _nameController,
-                  hintText: l10n.name,
-                  maxLength: 50,
-                  enabled: !_isSaving,
-                  errorText: _nameError,
-                  onChanged: (_) {
-                    if (_nameError != null) setState(() => _nameError = null);
-                  },
-                ),
-              ),
-              const SizedBox(width: AppSpace.s3),
-            ],
             Expanded(
-              flex: 4,
-              child: DsField(
+              flex: 2,
+              child: SettingsTextField(
                 label: l10n.ipAddress,
                 controller: _ipController,
                 hintText: '192.168.0.100',
-                keyboardType: TextInputType.number,
+                numeric: true,
                 enabled: !_isSaving,
                 errorText: _ipError,
                 onChanged: (_) {
@@ -1100,14 +1146,13 @@ class _PrinterRowState extends State<_PrinterRow> {
                 },
               ),
             ),
-            const SizedBox(width: AppSpace.s3),
+            const SizedBox(width: AppSpace.g5),
             Expanded(
-              flex: 2,
-              child: DsField(
+              child: SettingsTextField(
                 label: l10n.printerPort,
                 controller: _portController,
                 hintText: '${Printer.defaultPort}',
-                keyboardType: TextInputType.number,
+                numeric: true,
                 enabled: !_isSaving,
                 errorText: _portError,
                 onChanged: (_) {
@@ -1115,215 +1160,104 @@ class _PrinterRowState extends State<_PrinterRow> {
                 },
               ),
             ),
-            if (!receipt) ...[
-              const SizedBox(width: AppSpace.s4),
-              Padding(
-                padding: const EdgeInsets.only(top: 22),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DsSwitch(
-                      value: _isActive,
-                      semanticLabel: l10n.stationActive,
-                      onChanged: _isSaving
-                          ? null
-                          : (v) => setState(() => _isActive = v),
-                    ),
-                    const SizedBox(width: AppSpace.s2),
-                    Text(
-                      l10n.stationActive,
-                      style: AppStyle.labelSm.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-        if (widget.role == PrinterRole.kitchen) ...[
-          const SizedBox(height: AppSpace.s4),
-          Text(
-            l10n.ticketDestination,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 6),
-          DsSegment<TicketMode>(
-            value: _ticketMode,
-            onChanged: (v) {
-              if (_isSaving) return;
-              setState(() => _ticketMode = v);
-            },
-            items: [
-              DsSegmentItem(
-                value: TicketMode.printer,
-                label: l10n.ticketModePrinter,
-              ),
-              DsSegmentItem(
-                value: TicketMode.screen,
-                label: l10n.ticketModeScreen,
-              ),
-              DsSegmentItem(value: TicketMode.both, label: l10n.ticketModeBoth),
-            ],
-          ),
-        ],
-        // Стол раздачи: на него печатается каждое блюдо заказа, на какой бы
-        // станции его ни готовили. Только у станции кухни и только если бокс
-        // знает этот флаг.
-        if (!receipt && widget.supportsPrintsAll) ...[
-          const SizedBox(height: AppSpace.s4),
-          Row(
-            children: [
-              DsSwitch(
-                value: _printsAll,
-                semanticLabel: l10n.passStationLabel,
-                onChanged: _isSaving
-                    ? null
-                    : (v) => setState(() {
-                        _printsAll = v;
-                        // Раздача и бар — противоположности: станция,
-                        // получающая всё, не может быть «не на раздачу».
-                        if (v) _isBar = false;
-                      }),
-              ),
-              const SizedBox(width: AppSpace.s2),
-              Flexible(
-                child: Text(
-                  l10n.passStationLabel,
-                  style: AppStyle.labelSm.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.passStationHint,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-          ),
-        ],
-        // Бар: блюда, которые готовит только он, не идут на стол раздачи.
-        // Только у станции кухни и только если бокс знает этот флаг.
-        if (!receipt && widget.supportsIsBar) ...[
-          const SizedBox(height: AppSpace.s4),
-          Row(
-            children: [
-              DsSwitch(
-                value: _isBar,
-                semanticLabel: l10n.barStationLabel,
-                onChanged: _isSaving
-                    ? null
-                    : (v) => setState(() {
-                        _isBar = v;
-                        if (v) _printsAll = false;
-                      }),
-              ),
-              const SizedBox(width: AppSpace.s2),
-              Flexible(
-                child: Text(
-                  l10n.barStationLabel,
-                  style: AppStyle.labelSm.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.barStationHint,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-          ),
-        ],
-        const SizedBox(height: AppSpace.s4),
-        Text(
-          l10n.printerLanguage,
-          style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 6),
-        DsSegment<String>(
-          value: _language,
-          onChanged: (v) {
-            if (_isSaving) return;
-            setState(() => _language = v);
-          },
-          items: const [
-            DsSegmentItem(value: 'tm', label: 'TK'),
-            DsSegmentItem(value: 'ru', label: 'RU'),
-            DsSegmentItem(value: 'en', label: 'EN'),
           ],
         ),
         // A 50 or 58 mm roll takes 32 characters a line, an 80 mm one 48. The
         // box lays every ticket out for the paper chosen here.
         if (widget.supportsPaperWidth &&
             (receipt || _ticketMode != TicketMode.screen)) ...[
-          const SizedBox(height: AppSpace.s4),
-          Text(
-            l10n.paperWidth,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 6),
-          DsSegment<int>(
+          gap,
+          SettingsChoice<int>(
+            label: l10n.paperWidth,
+            hint: l10n.paperWidthHint,
             value: _paperWidth,
-            onChanged: (v) {
-              if (_isSaving) return;
-              setState(() => _paperWidth = v);
-            },
-            items: [
-              DsSegmentItem(value: 80, label: l10n.paperWidthMm(80)),
-              DsSegmentItem(value: 58, label: l10n.paperWidthMm(58)),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.paperWidthHint,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+            onChanged: _isSaving
+                ? null
+                : (v) => setState(() => _paperWidth = v),
+            items: [(80, l10n.paperWidthMm(80)), (58, l10n.paperWidthMm(58))],
           ),
         ],
+        if (widget.role == PrinterRole.kitchen) ...[
+          gap,
+          SettingsChoice<TicketMode>(
+            label: l10n.ticketDestination,
+            value: _ticketMode,
+            onChanged: _isSaving
+                ? null
+                : (v) => setState(() => _ticketMode = v),
+            items: [
+              (TicketMode.printer, l10n.ticketModePrinter),
+              (TicketMode.screen, l10n.ticketModeScreen),
+              (TicketMode.both, l10n.ticketModeBoth),
+            ],
+          ),
+        ],
+        gap,
+        SettingsChoice<String>(
+          label: l10n.printerLanguage,
+          value: _language,
+          onChanged: _isSaving ? null : (v) => setState(() => _language = v),
+          items: const [('tm', 'TK'), ('ru', 'RU'), ('en', 'EN')],
+        ),
         // Xprinter and Zywell number their code pages differently; on the
         // wrong one a Zywell prints neither Russian nor the table's lines.
         if (widget.supportsPrinterModel &&
             (receipt || _ticketMode != TicketMode.screen)) ...[
-          const SizedBox(height: AppSpace.s4),
-          Text(
-            l10n.printerModel,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 6),
-          DsSegment<String>(
+          gap,
+          SettingsChoice<String>(
+            label: l10n.printerModel,
+            hint: l10n.printerModelHint,
             value: _printerModel,
-            onChanged: (v) {
-              if (_isSaving) return;
-              setState(() => _printerModel = v);
-            },
-            items: const [
-              DsSegmentItem(value: 'xprinter', label: 'Xprinter'),
-              DsSegmentItem(value: 'zywell', label: 'Zywell'),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.printerModelHint,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+            onChanged: _isSaving
+                ? null
+                : (v) => setState(() => _printerModel = v),
+            items: const [('xprinter', 'Xprinter'), ('zywell', 'Zywell')],
           ),
         ],
-        const SizedBox(height: AppSpace.s4),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            DsButton(
-              label: l10n.cancel,
-              onPressed: _isSaving ? null : _handleCancel,
-            ),
-            const SizedBox(width: AppSpace.s2),
-            DsButton.primary(
-              label: widget.isCreating ? l10n.addPrinter : l10n.save,
-              onPressed: _isSaving || !_canSaveRole ? null : _handleSave,
-            ),
-          ],
-        ),
+        if (!receipt) ...[
+          gap,
+          SettingsSwitch(
+            label: l10n.stationActive,
+            value: _isActive,
+            onChanged: _isSaving ? null : (v) => setState(() => _isActive = v),
+          ),
+        ],
+        // Стол раздачи: на него печатается каждое блюдо заказа, на какой бы
+        // станции его ни готовили. Только у станции кухни и только если бокс
+        // знает этот флаг.
+        if (!receipt && widget.supportsPrintsAll)
+          SettingsSwitch(
+            label: l10n.passStationLabel,
+            hint: l10n.passStationHint,
+            value: _printsAll,
+            onChanged: _isSaving
+                ? null
+                : (v) => setState(() {
+                    _printsAll = v;
+                    // Раздача и бар — противоположности: станция,
+                    // получающая всё, не может быть «не на раздачу».
+                    if (v) _isBar = false;
+                  }),
+          ),
+        // Бар: блюда, которые готовит только он, не идут на стол раздачи.
+        // Только у станции кухни и только если бокс знает этот флаг.
+        if (!receipt && widget.supportsIsBar)
+          SettingsSwitch(
+            label: l10n.barStationLabel,
+            hint: l10n.barStationHint,
+            value: _isBar,
+            onChanged: _isSaving
+                ? null
+                : (v) => setState(() {
+                    _isBar = v;
+                    if (v) _printsAll = false;
+                  }),
+          ),
+        if (_saveError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.g5),
+            child: SettingsNote(_saveError!, color: AppColors.tintInk),
+          ),
       ],
     );
   }

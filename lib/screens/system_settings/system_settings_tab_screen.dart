@@ -27,7 +27,20 @@ import 'shared/system_settings_section_switcher.dart';
 /// printers do: somebody setting a till up works through this tab once and
 /// does not come back.
 class SystemSettingsTabScreen extends StatefulWidget {
-  const SystemSettingsTabScreen({super.key, this.sellsTableTime = false});
+  const SystemSettingsTabScreen({
+    super.key,
+    this.sellsTableTime = false,
+    this.tabBuilder,
+  });
+
+  /// Для тестов раскладки: вкладка с подставными сервисами вместо
+  /// настоящей. Null (так везде в кассе) — вкладки как были.
+  final Widget? Function(
+    SystemSettingsSection section,
+    ValueChanged<SystemSettingsSection> onSectionSelected,
+    List<SystemSettingsSection> visibleSections,
+  )?
+  tabBuilder;
 
   /// Продаёт ли филиал время столов — решение платформы. Выключено значит,
   /// что цены часа в этом кафе не существует: вкладку не показываем, а бокс
@@ -60,7 +73,8 @@ class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {
   }
 
   /// Ширина списка разделов слева: 252 px по макету `GlassSettings`, на
-  /// экране уже 1200 — 196, чтобы карточке раздела осталось 708 px.
+  /// экране уже 1200 — 196, чтобы карточке раздела осталось 600 px (справа
+  /// от неё — колонка плиток 96 px).
   ///
   /// Считается от [GlassLayout.narrow] здесь, в одном месте: своего поля под
   /// неё в `GlassLayout` нет (это файл основы, его группа разделов не
@@ -79,7 +93,7 @@ class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {
         ? _section!
         : visible.first;
 
-    final Widget tab;
+    Widget tab;
     switch (selected) {
       case SystemSettingsSection.printers:
         tab = PrintersControlTabScreen(
@@ -126,9 +140,12 @@ class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {
         );
     }
 
+    tab = widget.tabBuilder?.call(selected, _onSectionSelected, visible) ?? tab;
+
     // Раскладка макета GlassSettings: разделы — списком слева, выбранный —
-    // чёрный; содержимое раздела — в карточке справа. Свой переключатель
-    // вкладка внутри не рисует (`SystemSettingsMasterScope`).
+    // чёрный; содержимое раздела — в карточке справа, за ней — колонка
+    // плиток. Свой переключатель вкладка внутри не рисует
+    // (`SystemSettingsMasterScope`).
     final g = GlassLayout.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(g.screenPad, 0, g.screenPad, g.screenPad),
@@ -152,13 +169,9 @@ class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {
             ),
           ),
           SizedBox(width: g.screenPad),
-          Expanded(
-            child: GlassCard(
-              padding: EdgeInsets.zero,
-              clip: true,
-              child: SystemSettingsMasterScope(child: tab),
-            ),
-          ),
+          // Карточку раздела и плитки справа рисует сама вкладка
+          // (`SettingsTabFrame`): плитки у каждого раздела свои.
+          Expanded(child: SystemSettingsMasterScope(child: tab)),
         ],
       ),
     );

@@ -2727,5 +2727,7 @@
   "secGlassHallNoWaiter": "Ofisiant bellenmedik",
   "secGlassHallTables": "{count} stol",
   "secGlassDishMain": "Esasy",
-  "secGlassDishPrice": "Baha we porsiýalar"
+  "secGlassDishPrice": "Baha we porsiýalar",
+  "secGlassTillPrinterTile": "Kassa printeri",
+  "secGlassHandOverTile": "Kassany geçirmek"
 }

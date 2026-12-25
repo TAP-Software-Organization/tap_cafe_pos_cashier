@@ -4009,5 +4009,7 @@
   "secGlassHallTables": "{count, plural, one{{count} table} other{{count} tables}}",
   "@secGlassHallTables": {"placeholders": {"count": {"type": "int"}}},
   "secGlassDishMain": "Main",
-  "secGlassDishPrice": "Price and portions"
+  "secGlassDishPrice": "Price and portions",
+  "secGlassTillPrinterTile": "Till printer",
+  "secGlassHandOverTile": "Hand over till"
 }

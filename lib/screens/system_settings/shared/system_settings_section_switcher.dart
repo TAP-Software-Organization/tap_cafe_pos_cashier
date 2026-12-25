@@ -79,33 +79,26 @@ class SystemSettingsMasterScope extends InheritedWidget {
 ///
 /// Сама по себе вкладка несёт переключатель разделов — так она выглядела
 /// всегда, и так её собирают тесты. Внутри раздела «Настройки системы»
-/// разделы выбирают в списке слева, и на месте переключателя остаётся
-/// только воздух над содержимым.
+/// разделы выбирают в списке слева, и переключателя нет.
 class SystemSettingsTabHead extends StatelessWidget {
   const SystemSettingsTabHead({
     super.key,
     required this.selected,
     required this.onSelected,
     required this.visibleSections,
-    this.bottom = 20,
   });
 
   final SystemSettingsSection selected;
   final ValueChanged<SystemSettingsSection> onSelected;
   final List<SystemSettingsSection> visibleSections;
 
-  /// Поле под переключателем, когда он есть.
-  final double bottom;
-
   @override
   Widget build(BuildContext context) {
-    if (SystemSettingsMasterScope.of(context)) {
-      // Вкладка, у которой под переключателем было поле, держит воздух
-      // над содержимым; у остальных его даёт само содержимое.
-      return SizedBox(height: bottom == 0 ? 0 : AppSpace.g6);
-    }
+    // Карточку раздела рисует сама вкладка (`SettingsTabFrame`), воздух
+    // над содержимым — её поля.
+    if (SystemSettingsMasterScope.of(context)) return const SizedBox.shrink();
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, bottom),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, AppSpace.g5),
       // In a Row like every other tab: on its own the switcher stretched
       // to the full width and the chips drifted to the middle.
       child: Row(

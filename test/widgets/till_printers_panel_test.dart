@@ -78,14 +78,24 @@ void main() {
     expect(known, isTrue);
     expect(find.text('Принтеры касс'), findsOneWidget);
     expect(find.text('Принтер этой кассы'), findsWidgets);
-    expect(find.text('Касса 2'), findsOneWidget);
+    // Название стоит дважды: таблеткой выбора «принтер этой кассы» и
+    // строкой списка.
+    expect(find.text('Касса 2'), findsNWidgets(2));
     expect(find.text('Курьер'), findsOneWidget);
     // Без права на настройки править нельзя, но выбрать — можно.
     expect(find.text('Добавить принтер кассы'), findsNothing);
   });
 
+  // Своей кнопки у панели больше нет: добавляет плитка «Принтер кассы» в
+  // правой колонке раздела (есть только с правом на настройки — это держит
+  // system_settings_glass_test). Она зовёт `startCreating`.
   testWidgets('с правом на настройки можно добавить', (tester) async {
     await _pump(tester, const [], canManage: true);
+    tester
+        .state<TillPrintersPanelState>(find.byType(TillPrintersPanel))
+        .startCreating();
+    await tester.pumpAndSettle();
     expect(find.text('Добавить принтер кассы'), findsOneWidget);
+    expect(find.text('Чек для курьеров'), findsOneWidget);
   });
 }

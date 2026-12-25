@@ -12617,6 +12617,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Price and portions'**
   String get secGlassDishPrice;
+
+  /// No description provided for @secGlassTillPrinterTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Till printer'**
+  String get secGlassTillPrinterTile;
+
+  /// No description provided for @secGlassHandOverTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over till'**
+  String get secGlassHandOverTile;
 }
 
 class _AppLocalizationsDelegate

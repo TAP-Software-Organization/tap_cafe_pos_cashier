@@ -7260,4 +7260,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get secGlassDishPrice => 'Цена и порции';
+
+  @override
+  String get secGlassTillPrinterTile => 'Принтер кассы';
+
+  @override
+  String get secGlassHandOverTile => 'Передать кассу';
 }
