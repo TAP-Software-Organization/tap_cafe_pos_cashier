@@ -22,6 +22,7 @@ import 'staff_edit_drawer.dart';
 import 'staff_row.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_section_scaffold.dart';
 
 class StaffControlTabScreen extends StatefulWidget {
   const StaffControlTabScreen({super.key});
@@ -119,31 +120,14 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
       },
       builder: (context, state) {
         if (_section == _StaffSection.floor) {
-          return Column(
-            children: [
-              // Same padded, left-pinned Row the people list uses — on its own
-              // the switcher stretches and the chips drift to the middle.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpace.s6,
-                  AppSpace.s4,
-                  AppSpace.s6,
-                  AppSpace.s4,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [_sectionSwitcher(context)],
-                ),
-              ),
-              const Expanded(
-                child: HallsTab(
-                  // Its own section bar belongs to Settings, where this used
-                  // to live; here the switcher above does that job.
-                  onSectionSelected: _ignoreSection,
-                  visibleSections: [],
-                ),
-              ),
-            ],
+          // Залы рисуют свой каркас сами: у них своя плитка «Добавить зал».
+          // Переключатель вкладок они получают отсюда.
+          return HallsTab(
+            // Its own section bar belongs to Settings, where this used
+            // to live; here the switcher above does that job.
+            onSectionSelected: _ignoreSection,
+            visibleSections: const [],
+            tabs: _sectionSwitcher(context),
           );
         }
 
@@ -161,76 +145,65 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
                 );
                 final filterRoles = staffFilterRoles(state.roles, state.staff);
                 final courierChip = _showCourierChip(couriers, canKeepRoster);
+                final showFilter = shouldShowStaffFilter(
+                  roles: filterRoles,
+                  showCouriers: courierChip,
+                );
 
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpace.s6,
-                        AppSpace.s4,
-                        AppSpace.s6,
-                        AppSpace.s4,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _sectionSwitcher(context),
-                          // Couriers and staff are taken on by different
-                          // rules — a password against the cloud, a PIN at the
-                          // till — so the button follows whichever list is on
-                          // screen.
-                          if (selectedRoleId == kCourierFilterId)
-                            DsButton.primary(
-                              label: l10nOf(context).addCourier,
-                              icon: Icons.person_add_alt,
-                              onPressed: () => context.read<CouriersBloc>().add(
-                                const CouriersShowAddForm(),
-                              ),
-                            )
-                          else
-                            DsButton.primary(
-                              label: l10nOf(context).addStaff,
-                              icon: Icons.person_add_alt,
-                              onPressed: () => context
-                                  .read<StaffControlBloc>()
-                                  .add(const StaffControlShowInviteForm()),
-                            ),
-                        ],
-                      ),
-                    ),
-                    // Who the box sees at work right now (card #171).
-                    const OnShiftStrip(),
-                    if (shouldShowStaffFilter(
-                      roles: filterRoles,
-                      showCouriers: courierChip,
-                    ))
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpace.s6,
-                          0,
-                          AppSpace.s6,
-                          AppSpace.s4,
+                // Раскладка макета GlassStaff: вкладки и фильтр ролей —
+                // строкой над карточкой, «кто на смене» — под ней, список —
+                // в карточке, «Добавить» — плиткой в правой колонке.
+                return GlassSectionScaffold(
+                  tabs: _sectionSwitcher(context),
+                  toolbar: showFilter
+                      ? Align(
+                          alignment: Alignment.centerRight,
+                          child: StaffRoleFilter(
+                            roles: filterRoles,
+                            showCouriers: courierChip,
+                            selectedRoleId: selectedRoleId,
+                            onSelected: (roleId) =>
+                                setState(() => _selectedRoleId = roleId),
+                          ),
+                        )
+                      : null,
+                  // Who the box sees at work right now (card #171).
+                  banner: const OnShiftStrip(),
+                  actions: [
+                    // Couriers and staff are taken on by different rules — a
+                    // password against the cloud, a PIN at the till — so the
+                    // tile follows whichever list is on screen.
+                    if (selectedRoleId == kCourierFilterId)
+                      GlassSectionAction(
+                        label: l10nOf(context).addCourier,
+                        icon: Icons.person_add_alt,
+                        tone: GlassTileTone.primary,
+                        onPressed: () => context.read<CouriersBloc>().add(
+                          const CouriersShowAddForm(),
                         ),
-                        child: StaffRoleFilter(
-                          roles: filterRoles,
-                          showCouriers: courierChip,
-                          selectedRoleId: selectedRoleId,
-                          onSelected: (roleId) =>
-                              setState(() => _selectedRoleId = roleId),
+                      )
+                    else
+                      GlassSectionAction(
+                        label: l10nOf(context).addStaff,
+                        icon: Icons.person_add_alt,
+                        tone: GlassTileTone.primary,
+                        onPressed: () => context.read<StaffControlBloc>().add(
+                          const StaffControlShowInviteForm(),
                         ),
                       ),
-                    Expanded(
-                      child: _buildBody(
-                        context,
-                        state: state,
-                        couriers: couriers,
-                        selectedRoleId: selectedRoleId,
-                        canKeepRoster: canKeepRoster,
-                        currentUserId: currentUserId,
-                      ),
-                    ),
                   ],
+                  child: GlassCard(
+                    padding: EdgeInsets.zero,
+                    clip: true,
+                    child: _buildBody(
+                      context,
+                      state: state,
+                      couriers: couriers,
+                      selectedRoleId: selectedRoleId,
+                      canKeepRoster: canKeepRoster,
+                      currentUserId: currentUserId,
+                    ),
+                  ),
                 );
               },
             ),
@@ -329,7 +302,7 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
         !couriers.isShowingAddForm;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      padding: const EdgeInsets.all(AppSpace.g5),
       children: [
         if (state.isShowingInviteForm) InviteStaffCard(roles: state.roles),
         if (couriers.isShowingAddForm) const AddCourierCard(),

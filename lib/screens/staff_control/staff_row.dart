@@ -6,6 +6,7 @@ import '../../l10n/app_l10n.dart';
 import '../../models/staff_member.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/style.dart';
 import '../../widgets/confirm_dialog.dart';
 import 'invite_staff_card.dart';
@@ -45,6 +46,10 @@ class StaffRowCard extends StatelessWidget {
     // несколько назначений, и столы нужны ему, если официант — хоть одно из
     // них.
     final isWaiter = member.hasRoleNamed('WAITER');
+    // На экране уже 1200 справа стоит колонка действий, и строке не хватает
+    // ширины на все столбцы: имя сжималось до трёх букв. Столбец «нужна
+    // смена PIN» там убирается, а сама пометка встаёт под ролью.
+    final narrow = GlassLayout.of(context).narrow;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.s2),
@@ -74,6 +79,8 @@ class StaffRowCard extends StatelessWidget {
                 ),
                 Text(
                   member.phone,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppStyle.paraXs.copyWith(
                     color: AppColors.textTertiary,
                   ),
@@ -109,22 +116,25 @@ class StaffRowCard extends StatelessWidget {
                           : DsTone.neutral,
                       maxWidth: _roleColumn,
                     ),
+                  if (narrow && member.mustChangePin)
+                    DsPill(label: l10n.mustChangePin, tone: DsTone.warning),
                 ],
               ),
             ),
           ),
-          SizedBox(
-            width: _pinColumn,
-            child: member.mustChangePin
-                ? Align(
-                    alignment: Alignment.centerRight,
-                    child: DsPill(
-                      label: l10n.mustChangePin,
-                      tone: DsTone.warning,
-                    ),
-                  )
-                : null,
-          ),
+          if (!narrow)
+            SizedBox(
+              width: _pinColumn,
+              child: member.mustChangePin
+                  ? Align(
+                      alignment: Alignment.centerRight,
+                      child: DsPill(
+                        label: l10n.mustChangePin,
+                        tone: DsTone.warning,
+                      ),
+                    )
+                  : null,
+            ),
           const SizedBox(width: AppSpace.s2),
           SizedBox(
             width: _tablesColumn,

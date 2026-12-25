@@ -198,24 +198,51 @@ class _HallSectionState extends State<HallSection> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            Text(widget.hall.name, style: AppStyle.b1Semibold),
-            const SizedBox(width: 12),
-            Container(height: 18, width: 1, color: AppColors.borderDefault),
-            const SizedBox(width: 12),
-            Text(
-              l10nOf(context).items(widget.tables.length),
-              style: AppStyle.b2Medium,
+            // Название и число столов занимают то, что осталось от кнопок,
+            // и длинное название сокращается: в «Управлении» справа стоит
+            // колонка действий, и шапке зала досталось меньше ширины.
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      widget.hall.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.b1Semibold,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    height: 18,
+                    width: 1,
+                    color: AppColors.borderDefault,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    l10nOf(context).items(widget.tables.length),
+                    maxLines: 1,
+                    style: AppStyle.b2Medium,
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    _isExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    color: AppColors.textSecondary,
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(width: 4),
-            Icon(
-              _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-              color: AppColors.textSecondary,
-            ),
-            const Spacer(),
+            const SizedBox(width: 8),
+            // Не красная: такая кнопка стоит в шапке каждого зала, а красное
+            // на экране одно — «Добавить зал» справа.
             AppButton.primary(
               onPressed: () => setState(() => _isAddingTable = true),
               text: l10nOf(context).addTable,
-              style: AppStyle.b3Semibold,
+              color: AppColors.solid,
+              textColor: AppColors.ink,
+              style: AppStyle.b3Semibold.copyWith(color: AppColors.ink),
               boxShadow: [],
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             ),

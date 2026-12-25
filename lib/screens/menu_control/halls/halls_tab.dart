@@ -7,7 +7,8 @@ import '../../../models/restaurant_hall.dart';
 import '../../../models/restaurant_table.dart';
 import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
-import '../../../widgets/buttons.dart';
+import '../../../widgets/ds/ds.dart';
+import '../../../widgets/glass_section_scaffold.dart';
 import '../shared/menu_control_section.dart';
 import '../shared/menu_control_section_switcher.dart';
 import 'assign_waiters_drawer.dart';
@@ -18,10 +19,16 @@ class HallsTab extends StatefulWidget {
     super.key,
     required this.onSectionSelected,
     required this.visibleSections,
+    this.tabs,
   });
 
   final ValueChanged<MenuControlSection> onSectionSelected;
   final List<MenuControlSection> visibleSections;
+
+  /// Переключатель вкладок раздела, в котором залы стоят сейчас
+  /// («Сотрудники» / «Залы и столы» в «Управлении»). Null — свой прежний
+  /// переключатель по [visibleSections].
+  final Widget? tabs;
 
   @override
   State<HallsTab> createState() => _HallsTabState();
@@ -60,70 +67,66 @@ class _HallsTabState extends State<HallsTab> {
 
         return Stack(
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      MenuControlSectionSwitcher(
-                        selected: MenuControlSection.halls,
-                        onSelected: widget.onSectionSelected,
-                        visibleSections: widget.visibleSections,
-                      ),
-                      AppButton.primary(
-                        onPressed: () {
-                          context.read<TablesControlBloc>().add(
-                            const TablesControlAddHall(),
-                          );
-                        },
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        boxShadow: [],
-                        text: l10nOf(context).addHall,
-                        style: AppStyle.b1Semibold,
-                      ),
-                    ],
+            // Раскладка макета GlassHalls: вкладки раздела над списком залов,
+            // «Добавить зал» — плиткой в правой колонке.
+            GlassSectionScaffold(
+              tabs:
+                  widget.tabs ??
+                  MenuControlSectionSwitcher(
+                    selected: MenuControlSection.halls,
+                    onSelected: widget.onSectionSelected,
+                    visibleSections: widget.visibleSections,
                   ),
-                ),
-                Expanded(
-                  child: state.isLoading && halls.isEmpty
-                      ? const Center(child: CircularProgressIndicator())
-                      : halls.isEmpty
-                      ? Center(
-                          child: Text(
-                            l10nOf(context).noHallsYet,
-                            style: AppStyle.h3Regular.copyWith(
-                              color: AppColors.textTertiary,
-                            ),
-                          ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          itemCount: halls.length,
-                          itemBuilder: (context, index) {
-                            final hall = halls[index];
-                            return HallSection(
-                              key: ValueKey(hall.id),
-                              hall: hall,
-                              tables: state.tablesForHall(hall.id),
-                              isEditing:
-                                  state.editingHallId == hall.id ||
-                                  (hall.id == kNewHallId &&
-                                      state.editingHallId == kNewHallId),
-                              isDraft: hall.id == kNewHallId,
-                              onAssignWaiters: (table) {
-                                setState(() => _assignWaitersTable = table);
-                              },
-                            );
-                          },
-                        ),
+              actions: [
+                GlassSectionAction(
+                  label: l10nOf(context).addHall,
+                  icon: Icons.add,
+                  tone: GlassTileTone.primary,
+                  onPressed: () {
+                    context.read<TablesControlBloc>().add(
+                      const TablesControlAddHall(),
+                    );
+                  },
                 ),
               ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: state.isLoading && halls.isEmpty
+                        ? const Center(child: CircularProgressIndicator())
+                        : halls.isEmpty
+                        ? Center(
+                            child: Text(
+                              l10nOf(context).noHallsYet,
+                              style: AppStyle.h3Regular.copyWith(
+                                color: AppColors.textTertiary,
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: EdgeInsets.zero,
+                            itemCount: halls.length,
+                            itemBuilder: (context, index) {
+                              final hall = halls[index];
+                              return HallSection(
+                                key: ValueKey(hall.id),
+                                hall: hall,
+                                tables: state.tablesForHall(hall.id),
+                                isEditing:
+                                    state.editingHallId == hall.id ||
+                                    (hall.id == kNewHallId &&
+                                        state.editingHallId == kNewHallId),
+                                isDraft: hall.id == kNewHallId,
+                                onAssignWaiters: (table) {
+                                  setState(() => _assignWaitersTable = table);
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
             ),
             if (assignTable != null)
               Positioned.fill(

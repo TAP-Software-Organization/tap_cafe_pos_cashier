@@ -98,11 +98,13 @@ class _OnShiftStripState extends State<OnShiftStrip> {
         '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
     return Padding(
+      // Стоит между строкой вкладок и карточкой списка; поля экрана уже
+      // дал каркас раздела.
       padding: const EdgeInsets.fromLTRB(
-        AppSpace.s6,
+        AppSpace.g2,
         0,
-        AppSpace.s6,
-        AppSpace.s4,
+        AppSpace.g2,
+        AppSpace.g5,
       ),
       child: Wrap(
         spacing: AppSpace.s2,
