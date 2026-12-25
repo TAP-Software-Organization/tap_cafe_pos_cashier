@@ -7145,9 +7145,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get repGlassShiftCurrent => 'Current shift';
 
   @override
-  String get repGlassShiftsOfDay => 'Shifts of the day';
-
-  @override
   String get repGlassPickShifts => 'Pick shifts';
 
   @override

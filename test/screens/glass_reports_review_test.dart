@@ -151,6 +151,65 @@ void main() {
     });
   });
 
+  group('«Касса и смены», по дням: пометка дня', () {
+    Finder inDay(String day, String text) => find.descendant(
+      of: find.byKey(ValueKey('cash-day-$day')),
+      matching: find.text(text),
+    );
+
+    Future<void> openDays(WidgetTester tester, Map<String, Object> a) async {
+      await pumpGlassReports(tester, size: const Size(1366, 768), answers: a);
+      await openGlassReport(tester, ReportSection.cash);
+      await tester.tap(find.byKey(const ValueKey('cash-by-days')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('день без пересчёта помечен «не вводили», а не «сошлось»', (
+      tester,
+    ) async {
+      // 25.12 — смена ещё идёт, наличные не пересчитывали; 24.12 пересчитан
+      // с необъяснённой разницей −20.
+      await openDays(tester, glassReportAnswers());
+      expect(inDay('2026-12-25', 'не вводили'), findsOneWidget);
+      expect(inDay('2026-12-25', 'сошлось'), findsNothing);
+      // Ноль разницы у непересчитанного дня числом не стоит.
+      expect(inDay('2026-12-25', '0.00 m'), findsNothing);
+      expect(inDay('2026-12-24', '−20.00 m'), findsOneWidget);
+      expect(inDay('2026-12-24', 'не вводили'), findsNothing);
+    });
+
+    testWidgets('пересчитанный день без разницы — «сошлось»', (tester) async {
+      final a = glassReportAnswers();
+      final cash = a['shift-cash']! as Map<String, dynamic>;
+      final days = cash['days'] as List;
+      days[1] = {
+        ...days[1] as Map<String, dynamic>,
+        'unexplained': {'cash': '0.00', 'card': '0.00', 'total': '0.00'},
+      };
+      await openDays(tester, a);
+      expect(inDay('2026-12-24', 'сошлось'), findsOneWidget);
+      expect(inDay('2026-12-24', 'не вводили'), findsNothing);
+      // Соседний день по-прежнему не пересчитан.
+      expect(inDay('2026-12-25', 'не вводили'), findsOneWidget);
+    });
+
+    testWidgets('пересчитана только карта — день уже не «не вводили»', (
+      tester,
+    ) async {
+      final a = glassReportAnswers();
+      final cash = a['shift-cash']! as Map<String, dynamic>;
+      final days = cash['days'] as List;
+      days[0] = {
+        ...days[0] as Map<String, dynamic>,
+        'counted': {'cash': null, 'card': '4730.00'},
+        'unexplained': {'cash': '0.00', 'card': '0.00', 'total': '0.00'},
+      };
+      await openDays(tester, a);
+      expect(inDay('2026-12-25', 'не вводили'), findsNothing);
+      expect(inDay('2026-12-25', 'сошлось'), findsOneWidget);
+    });
+  });
+
   group('«Сегодня» и «Вчера» в кафе со сменами', () {
     Map<String, Object> night() {
       final a = glassReportAnswers();
@@ -212,6 +271,56 @@ void main() {
         'shiftIds': 's-23',
       });
       expect(find.textContaining('смены за 23.12'), findsOneWidget);
+    });
+
+    testWidgets('«Вчера»: подпись говорит, что это смены и за какой день', (
+      tester,
+    ) async {
+      final box = GlassReportsBox(answers: night());
+      await _pump(tester, box);
+      await _period(tester, 'Вчера');
+      // Самая новая смена открыта 24.12 — «вчера» кафе это 23.12, хотя на
+      // часах 25.12. Подпись называет день и то, что выбраны смены.
+      final note = find.byKey(const ValueKey('report-period-note'));
+      final text = tester.widget<Text>(note).data!;
+      expect(text, startsWith('смены за 23.12'));
+      expect(text, isNot(contains('календарный день')));
+      // В ряду выбрана сама «Вчера», а не календарный день из списка.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('report-period-more')),
+          matching: find.text('Вчера, календарный день'),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('«Вчера», а смен в тот день не было — календарное вчера, '
+        'и подпись говорит об этом', (tester) async {
+      final a = night();
+      final list = (a['shifts']! as Map<String, dynamic>)['shifts'] as List;
+      // Смена 23.12 убрана: перед днём самой новой смены (24.12) пусто.
+      list.removeWhere((s) => (s as Map)['id'] == 's-23');
+      final box = GlassReportsBox(answers: a);
+      await _pump(tester, box);
+      box.asked.clear();
+      await _period(tester, 'Вчера');
+      // Календарный день перед сегодняшним (на часах 25.12), по датам.
+      expect(box.asked.lastWhere((x) => x.$1 == 'sales').$2, {
+        'from': '2026-12-24',
+        'to': '2026-12-24',
+      });
+      final note = find.byKey(const ValueKey('report-period-note'));
+      expect(tester.widget<Text>(note).data, '24.12, календарный день');
+      expect(find.textContaining('смены за'), findsNothing);
+      // И в ряду выбрано то, что есть: календарное вчера под «Выбрать…».
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('report-period-more')),
+          matching: find.text('Вчера, календарный день'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('календарный день остался под «Выбрать…» и подписан', (

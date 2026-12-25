@@ -505,11 +505,16 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
       return '${l10n.repGlassShiftsOfDate(rpDayMonth(shifts.first.openedAt))}'
           ' · $base';
     }
-    return switch (_period.preset) {
-      ReportPreset.today ||
-      ReportPreset.yesterday => l10n.repGlassCalendarDay(base),
-      _ => base,
-    };
+    switch (_period.preset) {
+      case ReportPreset.today || ReportPreset.yesterday:
+        // «24.12, календарный день»: день коротко, как в «смены за 24.12»;
+        // часы, если заданы, — следом, как в обычной подписи.
+        final full = _period.label;
+        final rest = base.startsWith(full) ? base.substring(full.length) : '';
+        return '${l10n.repGlassCalendarDay(rpDayMonth(_period.from))}$rest';
+      default:
+        return base;
+    }
   }
 
   /// Раздел, на котором вкладка открывается. «Общий отчёт» стоит в списке
@@ -766,6 +771,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                             // На экране тире вместо «→»: стрелки в шрифте
                             // кассы нет. На лист идёт подпись как была.
                             rpScreenText(_screenPeriodLabel(l10n, usesShifts)),
+                            key: const ValueKey('report-period-note'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: rgStyle(

@@ -12546,12 +12546,6 @@ abstract class AppLocalizations {
   /// **'Current shift'**
   String get repGlassShiftCurrent;
 
-  /// No description provided for @repGlassShiftsOfDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Shifts of the day'**
-  String get repGlassShiftsOfDay;
-
   /// No description provided for @repGlassPickShifts.
   ///
   /// In en, this message translates to:

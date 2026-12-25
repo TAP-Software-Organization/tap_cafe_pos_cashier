@@ -7210,9 +7210,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get repGlassShiftCurrent => 'Текущая смена';
 
   @override
-  String get repGlassShiftsOfDay => 'Смены за день';
-
-  @override
   String get repGlassPickShifts => 'Выбрать смены';
 
   @override

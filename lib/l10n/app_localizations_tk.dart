@@ -7072,9 +7072,6 @@ class AppLocalizationsTk extends AppLocalizations {
   String get repGlassShiftCurrent => 'Häzirki smena';
 
   @override
-  String get repGlassShiftsOfDay => 'Günüň smenalary';
-
-  @override
   String get repGlassPickShifts => 'Smenalary saýla';
 
   @override
