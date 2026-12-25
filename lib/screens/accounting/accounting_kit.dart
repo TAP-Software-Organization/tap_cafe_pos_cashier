@@ -162,36 +162,35 @@ class AccProblem extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
-          child: DsPanel(
+          child: GlassSurface(
+            blur: false,
+            padding: const EdgeInsets.all(AppSpace.g8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
                   tooOld ? Icons.system_update_alt : Icons.error_outline,
                   size: 36,
-                  color: tooOld ? AppColors.textWarning : AppColors.textError,
+                  color: tooOld ? AppColors.waitInk : AppColors.tintInk,
                 ),
-                const SizedBox(height: AppSpace.s3),
+                const SizedBox(height: AppSpace.g5),
                 Text(
                   tooOld ? l10n.accBoxTooOldTitle : l10n.rpLoadFailed,
                   textAlign: TextAlign.center,
-                  style: AppStyle.labelMd.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppStyle.sum.copyWith(color: AppColors.ink),
                 ),
-                const SizedBox(height: AppSpace.s2),
+                const SizedBox(height: AppSpace.g3),
                 Text(
                   tooOld ? l10n.accBoxTooOldBody : apiErrorMessage(error),
                   textAlign: TextAlign.center,
-                  style: AppStyle.paraSm.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppStyle.label.copyWith(color: AppColors.ink2),
                 ),
                 if (!tooOld && onRetry != null) ...[
-                  const SizedBox(height: AppSpace.s4),
-                  DsButton(
+                  const SizedBox(height: AppSpace.g6),
+                  GlassPill(
                     label: l10n.reportRefresh,
                     icon: Icons.refresh,
+                    tone: GlassPillTone.strong,
                     onPressed: onRetry,
                   ),
                 ],
@@ -211,10 +210,61 @@ class AccNote extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.g5),
+    child: Text(text, style: AppStyle.caption.copyWith(color: AppColors.ink2)),
   );
+}
+
+/// «Добавить» в правой колонке вкладки: кнопка стоит в оболочке, а форму
+/// открывает раздел — он знает, что добавляют.
+class AccAddSignal extends ChangeNotifier {
+  void fire() => notifyListeners();
+}
+
+/// Слушает [AccAddSignal] для раздела и зовёт [onAdd].
+class AccAddListener extends StatefulWidget {
+  const AccAddListener({
+    super.key,
+    required this.signal,
+    required this.onAdd,
+    required this.child,
+  });
+
+  final Listenable? signal;
+  final VoidCallback onAdd;
+  final Widget child;
+
+  @override
+  State<AccAddListener> createState() => _AccAddListenerState();
+}
+
+class _AccAddListenerState extends State<AccAddListener> {
+  void _fired() => widget.onAdd();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.signal?.addListener(_fired);
+  }
+
+  @override
+  void didUpdateWidget(AccAddListener old) {
+    super.didUpdateWidget(old);
+    if (old.signal != widget.signal) {
+      old.signal?.removeListener(_fired);
+      widget.signal?.addListener(_fired);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.signal?.removeListener(_fired);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Asks yes/no before something that changes the books.

@@ -7053,4 +7053,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get repGlassBack => 'Yza';
+
+  @override
+  String get repGlassAdd => 'Goş';
 }

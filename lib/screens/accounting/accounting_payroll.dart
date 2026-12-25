@@ -189,8 +189,11 @@ class PayrollSection extends StatelessWidget {
                                 onPressed: () => _advance(context, p),
                               ),
                             if (canManage) ...[
-                              DsButton.primary(
+                              // Не красная: таких кнопок по одной на
+                              // сотрудника, а красный на экране один.
+                              DsButton(
                                 size: DsButtonSize.sm,
+                                variant: DsButtonVariant.stroke,
                                 label: l10n.accPayout,
                                 onPressed: () => _entry(context, p, 'PAYOUT'),
                               ),

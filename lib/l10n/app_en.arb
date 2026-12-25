@@ -3987,5 +3987,6 @@
   "repGlassExpectedCash": "Should be in the drawer",
   "repGlassAllDishes": "All dishes",
   "repGlassAllSections": "All",
-  "repGlassBack": "Back"
+  "repGlassBack": "Back",
+  "repGlassAdd": "Add"
 }

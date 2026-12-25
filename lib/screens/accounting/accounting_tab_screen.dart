@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/report_json.dart';
 import '../../services/accounting_api_service.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
@@ -51,6 +52,15 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
   late DateTime _month = _firstOf(widget.now ?? DateTime.now());
   int _refresh = 0;
 
+  /// Красная «Добавить» правой колонки: раздел слушает и открывает форму.
+  final _add = AccAddSignal();
+
+  @override
+  void dispose() {
+    _add.dispose();
+    super.dispose();
+  }
+
   static DateTime _firstOf(DateTime d) => DateTime(d.year, d.month);
 
   String _label(AppLocalizations l10n, AccSection s) => switch (s) {
@@ -84,6 +94,7 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
         canManage: widget.canManage,
         now: now,
         onChanged: changed,
+        addSignal: _add,
       ),
       AccSection.categories => CategoriesSection(api: _api, reloadKey: key),
       AccSection.recurring => RecurringSection(
@@ -92,6 +103,7 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
         canManage: widget.canManage,
         now: now,
         onChanged: changed,
+        addSignal: _add,
       ),
       AccSection.profit => ProfitSection(
         api: _api,
@@ -110,69 +122,101 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
       ),
     };
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.s4,
-            vertical: AppSpace.s3,
-          ),
-          decoration: const BoxDecoration(
-            color: AppColors.backgroundTertiary,
-            border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
-          ),
-          child: Row(
-            children: [
-              Flexible(
-                child: DsSegment<AccSection>(
-                  value: _section,
-                  onChanged: (s) => setState(() => _section = s),
-                  items: [
-                    for (final s in AccSection.values)
-                      DsSegmentItem(value: s, label: _label(l10n, s)),
+    final g = GlassLayout.of(context);
+    // «Добавить» есть у расходов и у регулярных, и только с правом вести
+    // бухгалтерию — как и раньше, когда кнопка стояла внутри раздела.
+    final addKey = switch (_section) {
+      AccSection.expenses => 'acc-add-expense',
+      AccSection.recurring => 'acc-add-recurring',
+      _ => null,
+    };
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(g.screenPad, 0, g.screenPad, g.screenPad),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: GlassTabs<AccSection>(
+                        value: _section,
+                        onChanged: (s) => setState(() => _section = s),
+                        moreLabel: l10n.glassMore,
+                        tabs: [
+                          for (final s in AccSection.values)
+                            GlassTab(value: s, label: _label(l10n, s)),
+                        ],
+                      ),
+                    ),
+                    if (_usesMonth) ...[
+                      const SizedBox(width: AppSpace.g3),
+                      GlassIconButton(
+                        key: const ValueKey('acc-month-prev'),
+                        icon: Icons.chevron_left,
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).previousMonthTooltip,
+                        onPressed: () => _shift(-1),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.g5,
+                        ),
+                        child: Text(
+                          accMonthLabel(month),
+                          key: const ValueKey('acc-month'),
+                          style: AppStyle.sum.copyWith(color: AppColors.ink),
+                        ),
+                      ),
+                      GlassIconButton(
+                        key: const ValueKey('acc-month-next'),
+                        icon: Icons.chevron_right,
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).nextMonthTooltip,
+                        onPressed: () => _shift(1),
+                      ),
+                    ],
                   ],
                 ),
-              ),
-              const SizedBox(width: AppSpace.s3),
-              if (_usesMonth) ...[
-                DsIconButton(
-                  key: const ValueKey('acc-month-prev'),
-                  icon: Icons.chevron_left,
-                  onPressed: () => _shift(-1),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
-                  child: Text(
-                    accMonthLabel(month),
-                    key: const ValueKey('acc-month'),
-                    style: AppStyle.labelMd.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
+                const SizedBox(height: AppSpace.g4),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(bottom: AppSpace.g3),
+                    child: KeyedSubtree(key: ValueKey(_section), child: body),
                   ),
                 ),
-                DsIconButton(
-                  key: const ValueKey('acc-month-next'),
-                  icon: Icons.chevron_right,
-                  onPressed: () => _shift(1),
-                ),
-                const SizedBox(width: AppSpace.s3),
               ],
-              DsButton(
-                label: l10n.reportRefresh,
-                icon: Icons.refresh,
-                onPressed: changed,
-              ),
-            ],
+            ),
           ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpace.s5),
-            child: KeyedSubtree(key: ValueKey(_section), child: body),
+          const SizedBox(width: AppSpace.g4),
+          SizedBox(
+            width: g.actionTileWideWidth,
+            child: GlassActionColumn(
+              children: [
+                if (widget.canManage && addKey != null)
+                  GlassActionTile.wide(
+                    key: ValueKey(addKey),
+                    label: l10n.repGlassAdd,
+                    icon: Icons.add,
+                    tone: GlassTileTone.primary,
+                    onPressed: _add.fire,
+                  ),
+                GlassActionTile.wide(
+                  label: l10n.reportRefresh,
+                  icon: Icons.swap_vert,
+                  onPressed: changed,
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

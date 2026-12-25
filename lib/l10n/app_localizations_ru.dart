@@ -7191,4 +7191,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get repGlassBack => 'Назад';
+
+  @override
+  String get repGlassAdd => 'Добавить';
 }

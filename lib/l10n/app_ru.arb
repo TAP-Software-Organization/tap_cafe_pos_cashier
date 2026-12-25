@@ -2699,5 +2699,6 @@
   "repGlassExpectedCash": "Должно быть в кассе",
   "repGlassAllDishes": "Все блюда",
   "repGlassAllSections": "Всего",
-  "repGlassBack": "Назад"
+  "repGlassBack": "Назад",
+  "repGlassAdd": "Добавить"
 }

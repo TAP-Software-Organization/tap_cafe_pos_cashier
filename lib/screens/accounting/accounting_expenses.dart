@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_l10n.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/report_json.dart';
 import '../../services/accounting_api_service.dart';
 import '../../services/cash_movements_api_service.dart' show newMovementId;
@@ -24,9 +25,14 @@ class ExpensesSection extends StatefulWidget {
     required this.canManage,
     required this.now,
     required this.onChanged,
+    this.addSignal,
   });
 
   final AccountingApiService api;
+
+  /// «Добавить» из правой колонки вкладки. Без него (раздел стоит сам по
+  /// себе) кнопка остаётся в разделе.
+  final Listenable? addSignal;
 
   /// YYYY-MM.
   final String month;
@@ -83,6 +89,14 @@ class _ExpensesSectionState extends State<ExpensesSection> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    return AccAddListener(
+      signal: widget.canManage ? widget.addSignal : null,
+      onAdd: () => _edit(null),
+      child: _list(l10n),
+    );
+  }
+
+  Widget _list(AppLocalizations l10n) {
     return AccLoader(
       load: () => widget.api.expenses(widget.month, deleted: _deleted),
       reloadKey: Object.hash(widget.reloadKey, _deleted),
@@ -90,33 +104,43 @@ class _ExpensesSectionState extends State<ExpensesSection> {
         final rows = data.l('expenses');
         return RpBody(
           children: [
-            Row(
-              children: [
-                RpKpi(
-                  label: l10n.accTotal,
-                  value: rpMoney(data.n('total')),
-                  hint: '× ${data.i('count')}',
-                ),
-                const Spacer(),
-                DsSegment<bool>(
-                  compact: true,
-                  value: _deleted,
-                  onChanged: (v) => setState(() => _deleted = v),
-                  items: [
-                    DsSegmentItem(value: false, label: l10n.accExpenses),
-                    DsSegmentItem(value: true, label: l10n.accShowDeleted),
-                  ],
-                ),
-                if (widget.canManage) ...[
-                  const SizedBox(width: AppSpace.s3),
-                  DsButton.primary(
-                    key: const ValueKey('acc-add-expense'),
-                    label: l10n.accAddExpense,
-                    icon: Icons.add,
-                    onPressed: () => _edit(null),
+            GlassSurface(
+              blur: false,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.g3,
+                vertical: AppSpace.g2,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: RpKpi(
+                      label: l10n.accTotal,
+                      value: rpMoney(data.n('total')),
+                      hint: '× ${data.i('count')}',
+                    ),
                   ),
+                  GlassTabs<bool>(
+                    height: AppLayout.touchMin,
+                    blur: false,
+                    value: _deleted,
+                    onChanged: (v) => setState(() => _deleted = v),
+                    tabs: [
+                      GlassTab(value: false, label: l10n.accExpenses),
+                      GlassTab(value: true, label: l10n.accShowDeleted),
+                    ],
+                  ),
+                  const SizedBox(width: AppSpace.g3),
+                  if (widget.canManage && widget.addSignal == null) ...[
+                    const SizedBox(width: AppSpace.s3),
+                    DsButton.primary(
+                      key: const ValueKey('acc-add-expense'),
+                      label: l10n.accAddExpense,
+                      icon: Icons.add,
+                      onPressed: () => _edit(null),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
             RpPanel(
               title: l10n.accExpenses,
@@ -150,8 +174,8 @@ class _ExpensesSectionState extends State<ExpensesSection> {
                           if (e.s('comment') != null)
                             Text(
                               e.s('comment')!,
-                              style: AppStyle.paraSm.copyWith(
-                                color: AppColors.textPrimary,
+                              style: AppStyle.caption.copyWith(
+                                color: AppColors.ink,
                               ),
                             ),
                           accBadges(l10n, e),
@@ -393,6 +417,7 @@ class RecurringSection extends StatelessWidget {
     required this.canManage,
     required this.now,
     required this.onChanged,
+    this.addSignal,
   });
 
   final AccountingApiService api;
@@ -400,6 +425,9 @@ class RecurringSection extends StatelessWidget {
   final bool canManage;
   final DateTime now;
   final VoidCallback onChanged;
+
+  /// «Добавить» из правой колонки вкладки; без него кнопка стоит в разделе.
+  final Listenable? addSignal;
 
   Future<void> _add(BuildContext context) async {
     final cats = await api.categories();
@@ -426,6 +454,14 @@ class RecurringSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    return AccAddListener(
+      signal: canManage ? addSignal : null,
+      onAdd: () => _add(context),
+      child: _list(context, l10n),
+    );
+  }
+
+  Widget _list(BuildContext context, AppLocalizations l10n) {
     return AccLoader(
       load: () => api.templates(),
       reloadKey: reloadKey,
@@ -436,7 +472,7 @@ class RecurringSection extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: AccNote(l10n.accRecurringNote)),
-                if (canManage)
+                if (canManage && addSignal == null)
                   DsButton.primary(
                     key: const ValueKey('acc-add-recurring'),
                     label: l10n.accAddRecurring,

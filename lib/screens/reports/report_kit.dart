@@ -267,12 +267,12 @@ class RpTwo extends StatelessWidget {
 
 /// Ячейки в ряд, а что не вошло — следующим рядом той же сетки.
 class _RpCellRows extends StatelessWidget {
-  const _RpCellRows({required this.children});
+  const _RpCellRows({required this.children, this.minCell = 168});
 
   final List<Widget> children;
 
-  /// Уже этого ячейка с суммой не читается.
-  static const double minCell = 168;
+  /// Уже этого ячейка в ряд не ставится — уходит в следующий.
+  final double minCell;
 
   @override
   Widget build(BuildContext context) {
@@ -564,9 +564,17 @@ class RpStripCell {
 /// Полоса цифр, которая на бумагу не идёт (см. [RpHero]). Со знаками между
 /// ячейками читается как равенство: «оплачено + долги − возвраты = получено».
 class RpStrip extends StatelessWidget {
-  const RpStrip({super.key, required this.cells, this.title});
+  const RpStrip({
+    super.key,
+    required this.cells,
+    this.title,
+    this.minCell = 168,
+  });
 
   final List<RpStripCell> cells;
+
+  /// Наименьшая ширина ячейки: сколько их встаёт в ряд.
+  final double minCell;
 
   /// Слово перед ячейками: «Касса».
   final String? title;
@@ -589,7 +597,10 @@ class RpStrip extends StatelessWidget {
         vertical: AppSpace.g2,
       ),
       child: !formula
-          ? _RpCellRows(children: [for (final c in cells) cell(c)])
+          ? _RpCellRows(
+              minCell: minCell,
+              children: [for (final c in cells) cell(c)],
+            )
           : Row(
               children: [
                 if (title != null)
@@ -1288,6 +1299,7 @@ class _RpTableState extends State<RpTable> {
           [for (final c in widget.columns) c.label],
           AppStyle.caption.copyWith(color: AppColors.ink2),
           last: false,
+          header: true,
         ),
         for (var i = 0; i < rows.length; i++)
           _line(
@@ -1335,7 +1347,12 @@ class _RpTableState extends State<RpTable> {
     );
   }
 
-  Widget _line(List<Object?> cells, TextStyle style, {required bool last}) {
+  Widget _line(
+    List<Object?> cells,
+    TextStyle style, {
+    required bool last,
+    bool header = false,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
@@ -1354,6 +1371,7 @@ class _RpTableState extends State<RpTable> {
                   i < cells.length ? cells[i] : null,
                   style,
                   widget.columns[i].numeric,
+                  header: header,
                 ),
               );
               final width = widget.columns[i].width;
@@ -1366,7 +1384,21 @@ class _RpTableState extends State<RpTable> {
     );
   }
 
-  Widget _cell(Object? v, TextStyle style, bool numeric) {
+  Widget _cell(
+    Object? v,
+    TextStyle style,
+    bool numeric, {
+    bool header = false,
+  }) {
+    // Заголовок из одного слова в узкой колонке не рвём по буквам
+    // («Удержани-я»): слово чуть ужимается и остаётся целым.
+    if (header && v is String && v.isNotEmpty && !v.contains(' ')) {
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: numeric ? Alignment.centerRight : Alignment.centerLeft,
+        child: Text(v, maxLines: 1, style: style),
+      );
+    }
     if (v is Widget) {
       return Align(
         alignment: numeric ? Alignment.centerRight : Alignment.centerLeft,

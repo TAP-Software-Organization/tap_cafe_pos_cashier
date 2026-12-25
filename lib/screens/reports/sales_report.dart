@@ -250,6 +250,8 @@ class _SalesBody extends StatelessWidget {
           ],
         ),
         RpStrip(
+          // Семь цифр в один ряд на широком экране, 5 + 2 на узком.
+          minCell: 120,
           cells: [
             RpStripCell(
               label: l10n.rpOrders,
@@ -395,6 +397,7 @@ class _SalesBody extends StatelessWidget {
                 bare: true,
                 title: l10n.reportGroupHours,
                 child: RpColumns(
+                  height: 110,
                   data: [
                     for (var h = 0; h < 24; h++)
                       RpColumn(
@@ -411,6 +414,7 @@ class _SalesBody extends StatelessWidget {
                 bare: true,
                 title: l10n.reportGroupWeekdays,
                 child: RpColumns(
+                  height: 110,
                   data: [
                     for (var w = 1; w <= 7; w++)
                       RpColumn(

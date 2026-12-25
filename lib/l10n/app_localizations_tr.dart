@@ -7126,4 +7126,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get repGlassBack => 'Back';
+
+  @override
+  String get repGlassAdd => 'Add';
 }

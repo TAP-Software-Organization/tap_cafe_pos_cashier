@@ -7,10 +7,12 @@ import '../models/summary_report.dart';
 import '../providers/language_provider.dart';
 import '../providers/report_provider.dart';
 import '../utils/colors.dart';
+import '../utils/glass_layout.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
+import 'reports/report_kit.dart';
 
 /// What an owner opens the console for: what came in, when the room filled up,
 /// what sold, and how long the kitchen took.
@@ -43,86 +45,99 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
     final provider = context.watch<ReportProvider>();
     final report = provider.report;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.s4,
-            vertical: AppSpace.s3,
-          ),
-          decoration: const BoxDecoration(
-            color: AppColors.backgroundTertiary,
-            border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
-          ),
-          child: Row(
-            children: [
-              DsSegment<String>(
-                value: provider.period,
-                onChanged: (period) => provider.load(period: period),
-                items: [
-                  DsSegmentItem(value: 'today', label: l10n.periodToday),
-                  DsSegmentItem(value: 'week', label: l10n.periodWeek),
-                  DsSegmentItem(value: 'month', label: l10n.periodMonth),
-                  // Everything there has ever been — the window starts at the
-                  // first bill the branch ever closed, not at a round number
-                  // of days back, so the dates beside it say how far that is.
-                  DsSegmentItem(value: 'all', label: l10n.periodAll),
-                ],
-              ),
-              // One flexible child, so the leftover width lands inside it and
-              // the refresh button stays pinned to the right edge. With a
-              // loose Flexible beside a Spacer the row split the free space
-              // between them and left the unused half sitting after the
-              // button, which is why it hung short of the edge.
-              Expanded(
-                child: report == null
-                    ? const SizedBox.shrink()
-                    : Padding(
-                        padding: const EdgeInsets.only(left: AppSpace.s3),
-                        child: Text(
-                          _windowLabel(report),
-                          style: AppStyle.paraSm.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-              ),
-              DsButton(
-                label: l10n.reportRefresh,
-                icon: Icons.refresh,
-                onPressed: () => provider.load(),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: provider.isLoading && report == null
-              ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
-                  onRefresh: () => provider.load(),
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(AppSpace.s5),
-                    children: [
-                      if (provider.error != null)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpace.s4),
-                          child: Text(
-                            provider.error!,
-                            style: AppStyle.paraSm.copyWith(
-                              color: AppColors.textError,
+    final g = GlassLayout.of(context);
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(g.screenPad, 0, g.screenPad, g.screenPad),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    GlassTabs<String>(
+                      value: provider.period,
+                      onChanged: (period) => provider.load(period: period),
+                      moreLabel: l10n.glassMore,
+                      tabs: [
+                        GlassTab(value: 'today', label: l10n.periodToday),
+                        GlassTab(value: 'week', label: l10n.periodWeek),
+                        GlassTab(value: 'month', label: l10n.periodMonth),
+                        // Everything there has ever been — the window starts
+                        // at the first bill the branch ever closed, not at a
+                        // round number of days back, so the dates beside it
+                        // say how far that is.
+                        GlassTab(value: 'all', label: l10n.periodAll),
+                      ],
+                    ),
+                    Expanded(
+                      child: report == null
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.only(left: AppSpace.g6),
+                              child: Text(
+                                _windowLabel(report),
+                                style: AppStyle.label.copyWith(
+                                  color: AppColors.ink2,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.g4),
+                Expanded(
+                  child: provider.isLoading && report == null
+                      ? const Center(child: CircularProgressIndicator())
+                      : RefreshIndicator(
+                          onRefresh: () => provider.load(),
+                          child: ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.only(bottom: AppSpace.g3),
+                            children: [
+                              if (provider.error != null)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    AppSpace.g5,
+                                    0,
+                                    AppSpace.g5,
+                                    AppSpace.g5,
+                                  ),
+                                  child: Text(
+                                    provider.error!,
+                                    style: AppStyle.label.copyWith(
+                                      color: AppColors.tintInk,
+                                    ),
+                                  ),
+                                ),
+                              if (report != null)
+                                ..._body(context, report, provider.dashboard),
+                            ],
                           ),
                         ),
-                      if (report != null)
-                        ..._body(context, report, provider.dashboard),
-                    ],
-                  ),
                 ),
-        ),
-      ],
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpace.g4),
+          SizedBox(
+            width: g.actionTileWideWidth,
+            child: GlassActionColumn(
+              children: [
+                GlassActionTile.wide(
+                  label: l10n.reportRefresh,
+                  icon: Icons.swap_vert,
+                  onPressed: () => provider.load(),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -192,91 +207,130 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
     // an older one leaves the figure out rather than showing a nought.
     final received = dashboard?.o('kpis').o('revenue');
 
+    final chart = _Section(
+      title: l10n.reportByHour,
+      trailing: GlassTabs<bool>(
+        height: AppLayout.touchMin,
+        blur: false,
+        value: _byWeekday,
+        onChanged: (value) => setState(() => _byWeekday = value),
+        tabs: [
+          GlassTab(value: false, label: l10n.reportGroupHours),
+          GlassTab(value: true, label: l10n.reportGroupWeekdays),
+        ],
+      ),
+      child: _LoadChart(
+        slots: _byWeekday
+            ? _weekdaySlots(context, report.byWeekday)
+            : _hourSlots(report.byHour),
+      ),
+    );
+    final top = _Section(
+      title: l10n.reportTopDishes,
+      child: _TopDishes(dishes: report.topDishes),
+    );
+
     return [
-      Wrap(
-        spacing: AppSpace.s3,
-        runSpacing: AppSpace.s3,
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Figure(
-            label: l10n.reportTurnover,
-            value: Money.format(money.turnover),
-            // Что начислено по счетам, а не что пришло деньгами: рядом стоит
-            // «Получено денег», и без подписи две цифры читаются как одна
-            // ошибка. На Сводке в выручку входит и поездка — владельцу тут
-            // нужен весь оборот, в отчёте «Продажи» она вычтена.
-            hint: l10n.summaryTurnoverHint,
-            tone: DsTone.brand,
-          ),
-          if (received != null && received.has('value'))
-            _Figure(
-              label: l10n.rpMoneyReceived,
-              value: Money.format(received.n('value')),
-              hint: received.n('debts') > 0
-                  ? '${l10n.rpInclDebtsRepaid}: ${Money.format(received.n('debts'))}'
-                  : null,
+          Expanded(
+            child: RpHero(
+              label: l10n.reportTurnover,
+              value: Money.format(money.turnover),
+              // Что начислено по счетам, а не что пришло деньгами: рядом
+              // стоит «Получено денег», и без подписи две цифры читаются как
+              // одна ошибка. На Сводке в выручку входит и поездка —
+              // владельцу тут нужен весь оборот, в отчёте «Продажи» она
+              // вычтена.
+              hint: l10n.summaryTurnoverHint,
             ),
-          _Figure(label: l10n.reportOrders, value: '${money.orders}'),
-          _Figure(
+          ),
+          if (received != null && received.has('value')) ...[
+            const SizedBox(width: AppSpace.g4),
+            Expanded(
+              child: RpHero(
+                label: l10n.rpMoneyReceived,
+                value: Money.format(received.n('value')),
+                color: AppColors.ok,
+                hint: received.n('debts') > 0
+                    ? '${l10n.rpInclDebtsRepaid}: ${Money.format(received.n('debts'))}'
+                    : null,
+              ),
+            ),
+          ],
+        ],
+      ),
+      const SizedBox(height: AppSpace.g4),
+      RpStrip(
+        cells: [
+          RpStripCell(label: l10n.reportOrders, value: '${money.orders}'),
+          RpStripCell(
             label: l10n.reportAverageCheck,
             // Nothing sold is no average, not an average of nothing.
             value: money.averageCheck == null
                 ? '—'
                 : Money.format(money.averageCheck!),
           ),
-          _Figure(
+          RpStripCell(
             label: l10n.reportServiceCharge,
             value: Money.format(money.serviceCharge),
           ),
           if (money.discounts > 0)
-            _Figure(
+            RpStripCell(
               label: l10n.reportDiscounts,
               value: Money.format(money.discounts),
             ),
           if (money.writeOff > 0)
-            _Figure(
+            RpStripCell(
               label: l10n.reportWriteOff,
               value: Money.format(money.writeOff),
-              tone: DsTone.error,
+              color: AppColors.tintInk,
             ),
           if (money.cancelledOrders > 0)
-            _Figure(
+            RpStripCell(
               label: l10n.reportCancelled,
               value: '${money.cancelledOrders}',
-              tone: DsTone.error,
+              color: AppColors.tintInk,
             ),
         ],
       ),
       if (money.orders == 0)
         Padding(
-          padding: const EdgeInsets.only(top: AppSpace.s5),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.g5,
+            AppSpace.g5,
+            AppSpace.g5,
+            0,
+          ),
           child: Text(
             l10n.reportNothingYet,
-            style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+            style: AppStyle.label.copyWith(color: AppColors.ink2),
           ),
         ),
-      const SizedBox(height: AppSpace.s6),
-      _Section(
-        title: l10n.reportByHour,
-        trailing: DsSegment<bool>(
-          value: _byWeekday,
-          onChanged: (value) => setState(() => _byWeekday = value),
-          items: [
-            DsSegmentItem(value: false, label: l10n.reportGroupHours),
-            DsSegmentItem(value: true, label: l10n.reportGroupWeekdays),
-          ],
-        ),
-        child: _LoadChart(
-          slots: _byWeekday
-              ? _weekdaySlots(context, report.byWeekday)
-              : _hourSlots(report.byHour),
-        ),
+      const SizedBox(height: AppSpace.g4),
+      // Широкий экран: загрузка зала слева, блюда справа, как на макете.
+      // В узком окне блюда уходят под график.
+      LayoutBuilder(
+        builder: (context, c) => c.maxWidth < 700
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  chart,
+                  const SizedBox(height: AppSpace.g4),
+                  top,
+                ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 16, child: chart),
+                  const SizedBox(width: AppSpace.g4),
+                  Expanded(flex: 9, child: top),
+                ],
+              ),
       ),
-      const SizedBox(height: AppSpace.s6),
-      _Section(
-        title: l10n.reportTopDishes,
-        child: _TopDishes(dishes: report.topDishes),
-      ),
-      const SizedBox(height: AppSpace.s6),
+      const SizedBox(height: AppSpace.g4),
       _Section(
         title: l10n.reportKitchen,
         child: _Kitchen(kitchen: report.kitchen),
@@ -290,55 +344,27 @@ class _Figure extends StatelessWidget {
     required this.label,
     required this.value,
     this.tone = DsTone.neutral,
-    this.hint,
   });
 
   final String label;
   final String value;
   final DsTone tone;
 
-  /// A small line under the figure: what it includes.
-  final String? hint;
-
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 220,
-      padding: const EdgeInsets.all(AppSpace.s4),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundTertiary,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        border: Border.all(color: AppColors.borderDefault),
-        boxShadow: AppShadow.xs,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: AppStyle.caption.copyWith(color: AppColors.ink2)),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: AppStyle.sum.copyWith(
+            color: tone == DsTone.error ? AppColors.tintInk : AppColors.ink,
           ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: AppStyle.h4Semibold.copyWith(
-              color: tone == DsTone.brand
-                  ? AppColors.textBrand
-                  : tone == DsTone.error
-                  ? AppColors.textError
-                  : AppColors.textPrimary,
-            ),
-          ),
-          if (hint != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              hint!,
-              style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-            ),
-          ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -355,30 +381,40 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              title,
-              style: AppStyle.labelMd.copyWith(color: AppColors.textPrimary),
+    return GlassSurface(
+      blur: false,
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppLayout.touchMin),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.body.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+                if (trailing != null) ...[
+                  const SizedBox(width: AppSpace.g3),
+                  trailing!,
+                ],
+              ],
             ),
-            if (trailing != null) ...[const Spacer(), trailing!],
-          ],
-        ),
-        const SizedBox(height: AppSpace.s3),
-        Container(
-          padding: const EdgeInsets.all(AppSpace.s4),
-          decoration: BoxDecoration(
-            color: AppColors.backgroundTertiary,
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            border: Border.all(color: AppColors.borderDefault),
-            boxShadow: AppShadow.xs,
           ),
-          child: child,
-        ),
-      ],
+          const SizedBox(height: AppSpace.g2),
+          child,
+        ],
+      ),
     );
   }
 }
@@ -419,8 +455,8 @@ class _LoadChart extends StatelessWidget {
 
   /// Orders get the taller band: it is the one read first, and it carries the
   /// shape of the day. Money only has to be comparable with itself.
-  static const double _ordersBar = 110;
-  static const double _moneyBar = 70;
+  static const double _ordersBar = 96;
+  static const double _moneyBar = 52;
 
   /// Room for the figure over a bar. Fixed, so the bars of both bands start
   /// from the axis at the same place in every column.
@@ -432,7 +468,7 @@ class _LoadChart extends StatelessWidget {
     if (slots.every((s) => s.orders == null)) {
       return Text(
         l10n.reportNothingYet,
-        style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+        style: AppStyle.label.copyWith(color: AppColors.ink3),
       );
     }
 
@@ -460,7 +496,10 @@ class _LoadChart extends StatelessWidget {
                       maxOrders,
                       _ordersBar,
                     ),
-                    color: AppColors.accentBrand,
+                    // Самый занятый час — чёрным, остальные бирюзовые.
+                    color: s.orders != null && s.orders == maxOrders
+                        ? AppColors.ink
+                        : AppColors.time,
                     figureBand: _figureBand,
                     downwards: false,
                   ),
@@ -469,7 +508,7 @@ class _LoadChart extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Container(height: 1, color: AppColors.borderDefault),
+        Container(height: 1, color: AppColors.hair),
         const SizedBox(height: 6),
         Row(
           children: [
@@ -478,14 +517,15 @@ class _LoadChart extends StatelessWidget {
                 child: Text(
                   s.label,
                   textAlign: TextAlign.center,
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.clip,
+                  style: AppStyle.caption.copyWith(color: AppColors.ink2),
                 ),
               ),
           ],
         ),
-        const SizedBox(height: AppSpace.s4),
+        const SizedBox(height: AppSpace.g4),
         // The currency goes in the title, not over every bar: at twenty-four
         // hours a column is about fifty pixels wide and the figure has to fit.
         _BandTitle('${l10n.reportTurnover}, ${Money.currency}'),
@@ -504,7 +544,7 @@ class _LoadChart extends StatelessWidget {
                       maxMoney,
                       _moneyBar,
                     ),
-                    color: AppColors.textSecondary,
+                    color: AppColors.grayscale400,
                     figureBand: _figureBand,
                     downwards: true,
                   ),
@@ -537,10 +577,10 @@ class _BandTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s2),
+      padding: const EdgeInsets.only(bottom: AppSpace.g1),
       child: Text(
         label,
-        style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+        style: AppStyle.caption.copyWith(color: AppColors.ink2),
       ),
     );
   }
@@ -571,8 +611,8 @@ class _Bar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.vertical(
-      top: Radius.circular(downwards ? 0 : AppRadius.r4),
-      bottom: Radius.circular(downwards ? AppRadius.r4 : 0),
+      top: Radius.circular(downwards ? 0 : 8),
+      bottom: Radius.circular(downwards ? 8 : 0),
     );
 
     final bar = Padding(
@@ -580,7 +620,7 @@ class _Bar extends StatelessWidget {
       child: Container(
         height: figure == null ? 2 : height,
         decoration: BoxDecoration(
-          color: figure == null ? AppColors.borderDefault : color,
+          color: figure == null ? AppColors.soft2 : color,
           borderRadius: radius,
         ),
       ),
@@ -598,8 +638,9 @@ class _Bar extends StatelessWidget {
                 child: Text(
                   figure!,
                   maxLines: 1,
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
+                  style: AppStyle.caption.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -627,7 +668,7 @@ class _TopDishes extends StatelessWidget {
     if (dishes.isEmpty) {
       return Text(
         l10n.reportNothingYet,
-        style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+        style: AppStyle.label.copyWith(color: AppColors.ink3),
       );
     }
 
@@ -638,53 +679,45 @@ class _TopDishes extends StatelessWidget {
       children: [
         for (final dish in dishes)
           Padding(
-            padding: const EdgeInsets.only(bottom: AppSpace.s3),
-            child: Row(
+            padding: const EdgeInsets.only(bottom: AppSpace.g5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  flex: 4,
-                  child: Text(
-                    dish.nameForLang(lang),
-                    style: AppStyle.labelSm.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Expanded(
-                  flex: 5,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.r4),
-                    child: LinearProgressIndicator(
-                      value: best == 0 ? 0 : dish.quantity / best,
-                      minHeight: 8,
-                      backgroundColor: AppColors.backgroundSecondary,
-                      valueColor: const AlwaysStoppedAnimation(
-                        AppColors.accentBrand,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        dish.nameForLang(lang),
+                        style: AppStyle.body.copyWith(color: AppColors.ink),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: AppSpace.s3),
-                SizedBox(
-                  width: 70,
-                  child: Text(
-                    l10n.reportPieces(dish.quantity),
-                    textAlign: TextAlign.right,
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textSecondary,
+                    const SizedBox(width: AppSpace.g3),
+                    Text(
+                      l10n.reportPieces(dish.quantity),
+                      maxLines: 1,
+                      style: AppStyle.caption.copyWith(color: AppColors.ink3),
                     ),
-                  ),
-                ),
-                SizedBox(
-                  width: 110,
-                  child: Text(
-                    Money.format(dish.turnover),
-                    textAlign: TextAlign.right,
-                    style: AppStyle.labelSm.copyWith(
-                      color: AppColors.textPrimary,
+                    const SizedBox(width: AppSpace.g5),
+                    Text(
+                      Money.format(dish.turnover),
+                      maxLines: 1,
+                      style: AppStyle.body.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  child: LinearProgressIndicator(
+                    value: best == 0 ? 0 : dish.quantity / best,
+                    minHeight: 6,
+                    backgroundColor: AppColors.soft2,
+                    valueColor: const AlwaysStoppedAnimation(AppColors.time),
                   ),
                 ),
               ],
@@ -708,8 +741,8 @@ class _Kitchen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
-          spacing: AppSpace.s3,
-          runSpacing: AppSpace.s3,
+          spacing: AppSpace.g8 + AppSpace.g5,
+          runSpacing: AppSpace.g4,
           children: [
             _Figure(
               label: l10n.reportCookTime,
@@ -739,13 +772,13 @@ class _Kitchen extends StatelessWidget {
           const SizedBox(height: AppSpace.s3),
           Text(
             l10n.reportNoScreenKitchen,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+            style: AppStyle.caption.copyWith(color: AppColors.ink3),
           ),
         ] else if (kitchen.forgotten > 0) ...[
           const SizedBox(height: AppSpace.s3),
           Text(
             l10n.reportForgottenHint,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+            style: AppStyle.caption.copyWith(color: AppColors.ink3),
           ),
         ],
         if (kitchen.refusalsByReason.isNotEmpty) ...[

@@ -12515,6 +12515,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back'**
   String get repGlassBack;
+
+  /// No description provided for @repGlassAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get repGlassAdd;
 }
 
 class _AppLocalizationsDelegate
