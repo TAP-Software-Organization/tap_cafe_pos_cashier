@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +41,14 @@ class FixedShiftApi extends ShiftsApiService {
   Future<Shift?> fetchCurrentShift() async => shift;
 }
 
+/// Бокс, который отвечает не сразу: сверка приходит, когда уже набирают.
+class SlowShiftApi extends ShiftsApiService {
+  final Completer<Shift?> answer = Completer<Shift?>();
+
+  @override
+  Future<Shift?> fetchCurrentShift() => answer.future;
+}
+
 Shift shiftWithDrawer({bool card = true}) => Shift.fromJson({
   'id': 's1',
   'branchId': 'b1',
@@ -77,6 +87,7 @@ Future<RecordingShiftBloc> pumpShiftDialogs(
   WidgetTester tester,
   Size size, {
   Shift? shift,
+  ShiftsApiService? api,
   bool saving = false,
   bool softShadows = false,
 }) async {
@@ -105,7 +116,7 @@ Future<RecordingShiftBloc> pumpShiftDialogs(
                   TextButton(
                     onPressed: () => showCloseShiftDialog(
                       context,
-                      api: FixedShiftApi(shift),
+                      api: api ?? FixedShiftApi(shift),
                     ),
                     child: const Text('close'),
                   ),

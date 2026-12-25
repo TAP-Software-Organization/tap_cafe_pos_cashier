@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/blocs/shift/shift_event.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
@@ -201,5 +202,101 @@ void main() {
       await tester.pumpAndSettle();
       expect((bloc.events.single as ShiftClose).notes, 'ф');
     });
+  });
+
+  testWidgets('закрыть смену: сверка пришла во время набора — поле наличных '
+      'то же, фокус и набранное на месте', (tester) async {
+    final api = SlowShiftApi();
+    await pumpShiftDialogs(tester, glassWide, api: api);
+    await tester.tap(find.text('close'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    // Сверки ещё нет: одно поле наличных. Кассир уже печатает в нём.
+    expect(find.byKey(const ValueKey('cash-difference')), findsNothing);
+    final cash = find.byType(TextField).first;
+    await tester.enterText(cash, '53');
+    await tester.pump();
+    final stateBefore = tester.state(find.byType(GlassTextField).first);
+    final focusBefore = FocusManager.instance.primaryFocus;
+    expect(
+      focusBefore?.context?.findAncestorWidgetOfExactType<EditableText>(),
+      isNotNull,
+    );
+
+    api.answer.complete(shiftWithDrawer());
+    await tester.pumpAndSettle();
+    // Сверка встала вокруг поля, а поле не пересоздано.
+    expect(find.byKey(const ValueKey('cash-difference')), findsOneWidget);
+    expect(
+      identical(tester.state(find.byType(GlassTextField).first), stateBefore),
+      isTrue,
+    );
+    expect(identical(FocusManager.instance.primaryFocus, focusBefore), isTrue);
+    expect(focusBefore!.hasFocus, isTrue);
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+      '53',
+    );
+    // И набор продолжается с того же места.
+    tester.testTextInput.enterText('536');
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+      '536',
+    );
+  });
+
+  testWidgets('настоящая клавиатура после касания поля пишет как панель: '
+      'открытие и закрытие смены', (tester) async {
+    addTearDown(GlassKeyboardController.instance.hide);
+    final bloc = await pumpShiftDialogs(
+      tester,
+      glassWide,
+      shift: shiftWithDrawer(),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(GlassTextField).first);
+    await tester.pumpAndSettle();
+    expect(GlassKeyboardController.instance.isShown, isFalse);
+    // Подставленный ноль первая цифра заменяет — как на панели.
+    for (final d in ['2', '5', '0']) {
+      await tester.sendKeyEvent(
+        LogicalKeyboardKey(0x30 + int.parse(d)),
+        character: d,
+      );
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Открыть смену').last);
+    await tester.pumpAndSettle();
+    expect((bloc.events.single as ShiftOpen).openingCash, 250);
+    bloc.events.clear();
+
+    await tester.tap(find.text('close'));
+    await tester.pumpAndSettle();
+    // Итог терминала: коснулись его поля — клавиатура пишет туда.
+    await tester.tap(find.byKey(const ValueKey('counted-card')));
+    await tester.pumpAndSettle();
+    for (final d in ['4', '7', '3', '0']) {
+      await tester.sendKeyEvent(
+        LogicalKeyboardKey(0x30 + int.parse(d)),
+        character: d,
+      );
+    }
+    await tester.tap(find.byType(GlassTextField).first);
+    await tester.pumpAndSettle();
+    for (final d in ['5', '3', '6', '0']) {
+      await tester.sendKeyEvent(
+        LogicalKeyboardKey(0x30 + int.parse(d)),
+        character: d,
+      );
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Закрыть смену').last);
+    await tester.pumpAndSettle();
+    final close = bloc.events.single as ShiftClose;
+    expect(close.closingCash, 536);
+    expect(close.countedCard, 4730);
   });
 }

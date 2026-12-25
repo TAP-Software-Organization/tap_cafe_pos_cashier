@@ -150,6 +150,11 @@ class _OpenShiftCardState extends State<_OpenShiftCard> {
             fontSize: 40,
             height: 84,
             onChanged: (_) => setState(() => _fresh = false),
+            onInlineKey: (ch) {
+              final key = amountKeyOf(ch);
+              if (key != null) _key(key);
+            },
+            onInlineBackspace: _backspace,
           ),
         ],
       ),
@@ -242,6 +247,12 @@ class _CloseShiftCardState extends State<_CloseShiftCard> {
     setState(_touched);
   }
 
+  /// Клавиша настоящей клавиатуры — та же клавиша панели.
+  void _hardwareKey(String ch) {
+    final key = amountKeyOf(ch);
+    if (key != null) _key(key);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -268,6 +279,8 @@ class _CloseShiftCardState extends State<_CloseShiftCard> {
             cardActive: _target == _CloseTarget.card,
             onCardTouch: () => setState(() => _target = _CloseTarget.card),
             onCardChanged: (_) => setState(() {}),
+            onCardKey: _hardwareKey,
+            onCardBackspace: _backspace,
             cashField: PayGlassAmountField(
               controller: widget.cashController,
               label: l10n.closingCash,
@@ -277,6 +290,8 @@ class _CloseShiftCardState extends State<_CloseShiftCard> {
               active: _target == _CloseTarget.cash,
               onTouch: () => setState(() => _target = _CloseTarget.cash),
               onChanged: (_) => setState(() => _cashFresh = false),
+              onInlineKey: _hardwareKey,
+              onInlineBackspace: _backspace,
             ),
           ),
           const SizedBox(height: AppSpace.g5),
@@ -332,6 +347,8 @@ class ExpectedCashPanel extends StatefulWidget {
     this.cardActive = false,
     this.onCardTouch,
     this.onCardChanged,
+    this.onCardKey,
+    this.onCardBackspace,
   });
 
   final TextEditingController cashController;
@@ -358,6 +375,11 @@ class ExpectedCashPanel extends StatefulWidget {
   /// В поле терминала набрали с настоящей клавиатуры.
   final ValueChanged<String>? onCardChanged;
 
+  /// Клавиша и Backspace настоящей клавиатуры, когда поля терминала
+  /// коснулись пальцем: диалог обрабатывает их как клавиши своей панели.
+  final ValueChanged<String>? onCardKey;
+  final VoidCallback? onCardBackspace;
+
   @override
   State<ExpectedCashPanel> createState() => _ExpectedCashPanelState();
 }
@@ -365,6 +387,14 @@ class ExpectedCashPanel extends StatefulWidget {
 class _ExpectedCashPanelState extends State<ExpectedCashPanel> {
   Shift? _shift;
   bool _expanded = false;
+
+  /// Поле наличных стоит в дереве в разных местах до и после прихода
+  /// сверки. Общий ключ переносит его целиком: фокус и набранное остаются.
+  final GlobalKey _cashFieldKey = GlobalKey();
+
+  Widget? get _cashField => widget.cashField == null
+      ? null
+      : KeyedSubtree(key: _cashFieldKey, child: widget.cashField!);
 
   @override
   void initState() {
@@ -401,7 +431,7 @@ class _ExpectedCashPanelState extends State<ExpectedCashPanel> {
     final expected = _shift?.expectedCash;
     // Бокс сверку не считает (или недоступен): остаётся одно поле, если оно
     // здесь, — закрытие смены от сверки не зависит.
-    if (expected == null) return widget.cashField ?? const SizedBox.shrink();
+    if (expected == null) return _cashField ?? const SizedBox.shrink();
     final l10n = l10nOf(context);
     final counted = double.tryParse(widget.cashController.text.trim()) ?? 0;
     final diff = double.parse((counted - expected).toStringAsFixed(2));
@@ -422,7 +452,7 @@ class _ExpectedCashPanelState extends State<ExpectedCashPanel> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (widget.cashField != null) ...[
-          widget.cashField!,
+          _cashField!,
           const SizedBox(height: AppSpace.g3),
         ],
         // «Из чего сумма»: касание раскрывает, из чего сложилось ожидаемое.
@@ -469,6 +499,8 @@ class _ExpectedCashPanelState extends State<ExpectedCashPanel> {
                 active: widget.cardActive,
                 onTouch: widget.onCardTouch,
                 onChanged: widget.onCardChanged,
+                onInlineKey: widget.onCardKey,
+                onInlineBackspace: widget.onCardBackspace,
               ),
               const SizedBox(height: AppSpace.g3),
               _line(l10n.expectedCard, Money.format(expectedCard)),
