@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass_icons.dart';
 
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
@@ -100,7 +101,7 @@ class DsBadge extends StatelessWidget {
             ),
             const SizedBox(width: 6),
           ] else if (icon != null) ...[
-            Icon(icon, size: 12, color: fg),
+            GlassGlyph.of(icon, size: 12, color: fg),
             const SizedBox(width: 4),
           ],
           if (maxWidth == null) text else Flexible(child: text),
@@ -143,7 +144,7 @@ class DsPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12, color: fg),
+            GlassGlyph.of(icon, size: 12, color: fg),
             const SizedBox(width: 4),
           ],
           // Shrinks instead of widening its row: a pill in a narrow column
@@ -188,7 +189,7 @@ class DsIconTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         border: tone.border == null ? null : Border.all(color: tone.border!),
       ),
-      child: Icon(icon, size: size * 0.5, color: tone.foreground),
+      child: GlassGlyph.of(icon, size: size * 0.5, color: tone.foreground),
     );
   }
 }
