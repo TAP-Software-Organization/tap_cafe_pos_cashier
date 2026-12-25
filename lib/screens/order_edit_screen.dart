@@ -515,7 +515,13 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _detailsOpen) setState(() => _detailsOpen = false);
       },
-      child: _screen(context, l10n, order, canCreate, g),
+      // Своя клавиатура кассы: панель «Детали» уступает ей место так же,
+      // как уступала системной.
+      child: GlassKeyboardAvoider(
+        child: Builder(
+          builder: (context) => _screen(context, l10n, order, canCreate, g),
+        ),
+      ),
     );
   }
 
@@ -613,7 +619,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                             ),
                             if (_detailsOpen)
                               Padding(
-                                // Панель поднимается над системной клавиатурой.
+                                // Панель поднимается над клавиатурой — своей
+                                // или системной.
                                 padding: EdgeInsets.only(
                                   bottom: MediaQuery.viewInsetsOf(
                                     context,
@@ -756,6 +763,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         height: 60,
         big: true,
         active: true,
+        // Цифры — на панели под полем: свою клавиатуру не выдвигаем.
+        inline: true,
         keyboardType: TextInputType.phone,
         inputFormatters: [
           FilteringTextInputFormatter.digitsOnly,

@@ -1003,8 +1003,9 @@ class _CheckLine extends StatelessWidget {
 
 /// Поле ввода в виде макета (`fld`): подпись 14/700 над серым полем 56 px.
 ///
-/// Обычный `TextField` в облике макета. Свою клавиатуру (`GlassTextField`
-/// из ветки `c/glass-pay`) сюда подключают заменой этого виджета.
+/// Внутри — [GlassTextField]: по касанию пальцем выезжает своя клавиатура
+/// кассы (число — цифровая панель), системная не появляется; мышь и
+/// настоящая клавиатура работают как в обычном поле.
 class GlassWindowField extends StatelessWidget {
   const GlassWindowField({
     super.key,
@@ -1017,7 +1018,15 @@ class GlassWindowField extends StatelessWidget {
     this.onChanged,
     this.keyboardType,
     this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
     this.autofocus = false,
+    this.textInputAction,
+    this.keyboardLabel,
+    this.contentPadding = const EdgeInsets.symmetric(
+      horizontal: 20,
+      vertical: 18,
+    ),
   });
 
   final TextEditingController controller;
@@ -1029,14 +1038,27 @@ class GlassWindowField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final TextInputType? keyboardType;
   final int maxLines;
+  final int? minLines;
+  final int? maxLength;
   final bool autofocus;
+  final TextInputAction? textInputAction;
+
+  /// Что написать в строке клавиатуры; по умолчанию — [label], потом
+  /// [hintText].
+  final String? keyboardLabel;
+
+  /// Поля вокруг набора; ими же задаётся высота плашки.
+  final EdgeInsetsGeometry contentPadding;
 
   @override
   Widget build(BuildContext context) {
-    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.r14),
-      borderSide: BorderSide(color: color, width: width),
+    const text = TextStyle(
+      fontFamily: AppStyle.fontFamily,
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+      color: AppColors.ink,
     );
+    final helper = helperText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -1045,49 +1067,59 @@ class GlassWindowField extends StatelessWidget {
           GlassWindowLabel(label, color: AppColors.ink2),
           const SizedBox(height: 6),
         ],
-        TextField(
+        GlassTextField(
           controller: controller,
           enabled: enabled,
           autofocus: autofocus,
           onChanged: onChanged,
           keyboardType: keyboardType,
+          keyboardLabel: keyboardLabel ?? (label.isNotEmpty ? label : hintText),
           maxLines: maxLines,
-          style: const TextStyle(
-            fontFamily: AppStyle.fontFamily,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppColors.ink,
+          minLines: minLines,
+          maxLength: maxLength,
+          textInputAction: textInputAction,
+          style: text,
+          hintText: hintText,
+          hintStyle: text.copyWith(
+            fontWeight: FontWeight.w600,
+            color: AppColors.ink3,
           ),
-          decoration: InputDecoration(
-            hintText: hintText,
-            hintStyle: const TextStyle(
-              fontFamily: AppStyle.fontFamily,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: AppColors.ink3,
+          prefixIcon: icon == null
+              ? null
+              : Padding(
+                  // Ещё 4 px между значком и набором добавляет само поле.
+                  padding: const EdgeInsets.only(left: 16, right: 6),
+                  child: GlassGlyph.of(icon, size: 20, color: AppColors.ink3),
+                ),
+          prefixIconConstraints: const BoxConstraints(minHeight: 20),
+          // Набор занимает плашку целиком: касание в любом её месте —
+          // касание по полю.
+          contentPadding: contentPadding,
+          frame: (context, on, field) => DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.r14),
+              border: on ? Border.all(color: AppColors.ink, width: 2) : null,
             ),
-            helperText: helperText,
-            helperStyle: AppStyle.caption.copyWith(color: AppColors.tintInk),
-            prefixIcon: icon == null
-                ? null
-                : Padding(
-                    padding: const EdgeInsets.only(left: 16, right: 10),
-                    child: GlassGlyph.of(icon, size: 20, color: AppColors.ink3),
-                  ),
-            prefixIconConstraints: const BoxConstraints(minHeight: 20),
-            filled: true,
-            fillColor: AppColors.soft,
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 18,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.soft,
+                borderRadius: BorderRadius.circular(AppRadius.r14),
+              ),
+              child: field,
             ),
-            border: border(Colors.transparent, 0),
-            enabledBorder: border(Colors.transparent, 0),
-            disabledBorder: border(Colors.transparent, 0),
-            focusedBorder: border(AppColors.ink, 2),
           ),
         ),
+        if (helper != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            child: Text(
+              helper,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppStyle.caption.copyWith(color: AppColors.tintInk),
+            ),
+          ),
       ],
     );
   }

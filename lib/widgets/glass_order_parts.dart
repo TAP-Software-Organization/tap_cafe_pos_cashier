@@ -710,8 +710,16 @@ class GlassFieldLabel extends StatelessWidget {
 /// 56 px со значком и местом для набора. Поле, в которое пишут, обведено
 /// чёрным. Как `fld` макета `GlassNewDelivery`.
 ///
-/// Внутри обычный `TextField`; своей клавиатуры здесь нет.
-class GlassField extends StatefulWidget {
+/// Внутри — [GlassTextField]: по касанию пальцем выезжает своя клавиатура
+/// кассы (буквы или цифровая панель — по [keyboardType]), системная не
+/// появляется. Мышь и настоящая клавиатура работают как в обычном поле.
+/// Полю, у которого цифровая панель стоит на самом экране (телефон в
+/// «Деталях»), ставят [inline]: оно ничего не выдвигает.
+///
+/// Своя клавиатура фокуса не даёт: «поле сейчас правят» спрашивайте у
+/// `GlassKeyboardController.instance.isEditing(controller)`, а не у
+/// [focusNode].
+class GlassField extends StatelessWidget {
   const GlassField({
     super.key,
     required this.controller,
@@ -729,6 +737,8 @@ class GlassField extends StatefulWidget {
     this.active,
     this.enabled = true,
     this.textCapitalization = TextCapitalization.none,
+    this.inline = false,
+    this.keyboardLabel,
   });
 
   final TextCapitalization textCapitalization;
@@ -754,122 +764,102 @@ class GlassField extends StatefulWidget {
   final bool? active;
   final bool enabled;
 
-  @override
-  State<GlassField> createState() => _GlassFieldState();
-}
+  /// Цифровая панель этого поля стоит на самом экране: своя клавиатура не
+  /// выдвигается, а подключённая настоящая после касания пишет сюда.
+  final bool inline;
 
-class _GlassFieldState extends State<GlassField> {
-  FocusNode? _own;
-
-  FocusNode get _focus => widget.focusNode ?? (_own ??= FocusNode());
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(_changed);
-  }
-
-  @override
-  void didUpdateWidget(GlassField old) {
-    super.didUpdateWidget(old);
-    if (old.focusNode != widget.focusNode) {
-      (old.focusNode ?? _own)?.removeListener(_changed);
-      _focus.addListener(_changed);
-    }
-  }
-
-  @override
-  void dispose() {
-    _focus.removeListener(_changed);
-    _own?.dispose();
-    super.dispose();
-  }
-
-  void _changed() {
-    if (mounted) setState(() {});
-  }
+  /// Что написать в строке клавиатуры; по умолчанию — [label], потом [hint].
+  final String? keyboardLabel;
 
   @override
   Widget build(BuildContext context) {
-    final on = widget.active ?? _focus.hasFocus;
+    final size = big ? 19.0 : 16.0;
     final text = AppStyle.body.copyWith(
-      fontSize: widget.big ? 19 : 16,
-      fontWeight: widget.big ? FontWeight.w800 : FontWeight.w700,
+      fontSize: size,
+      fontWeight: big ? FontWeight.w800 : FontWeight.w700,
       color: AppColors.ink,
     );
-    final hint = AppStyle.body.copyWith(
+    final hintStyle = AppStyle.body.copyWith(
       fontSize: 16,
       fontWeight: FontWeight.w600,
       color: AppColors.ink3,
     );
-    final box = GlassSurface(
-      level: GlassLevel.strong,
-      radius: AppRadius.tile,
-      height: widget.height,
-      blur: false,
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.tile),
-          border: on ? Border.all(color: AppColors.ink, width: 2) : null,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
+    // Набор занимает плашку целиком: касание в любом её месте — касание по
+    // полю. Строка текста встаёт по середине высоты.
+    final line = size * (text.height ?? 1.2);
+    final vertical = ((height - line) / 2).clamp(0.0, height).toDouble();
+
+    final box = GlassTextField(
+      controller: controller,
+      focusNode: focusNode,
+      enabled: enabled,
+      onChanged: onChanged,
+      keyboardType: keyboardType,
+      keyboard: inline ? GlassFieldKeyboard.inline : GlassFieldKeyboard.auto,
+      keyboardLabel: keyboardLabel ?? label ?? hint,
+      inputFormatters: inputFormatters,
+      textCapitalization: textCapitalization,
+      capitalizeFirst: textCapitalization != TextCapitalization.none,
+      highlighted: active,
+      style: text,
+      hintText: hint,
+      hintStyle: hintStyle,
+      prefixText: prefixText,
+      prefixStyle: text,
+      prefixIcon: icon == null
+          ? null
+          : Padding(
+              // Ещё 4 px между значком и набором добавляет само поле.
+              padding: const EdgeInsets.only(left: 16, right: 6),
+              child: GlassGlyph.of(icon, size: 20, color: AppColors.ink3),
+            ),
+      prefixIconConstraints: const BoxConstraints(),
+      contentPadding: EdgeInsets.fromLTRB(
+        16,
+        vertical,
+        keyboardMark ? 46 : 16,
+        vertical,
+      ),
+      frame: (context, on, field) => GlassSurface(
+        level: GlassLevel.strong,
+        radius: AppRadius.tile,
+        height: height,
+        blur: false,
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: on ? Border.all(color: AppColors.ink, width: 2) : null,
+          ),
+          child: Stack(
+            alignment: Alignment.centerLeft,
             children: [
-              if (widget.icon != null) ...[
-                GlassGlyph.of(widget.icon, size: 20, color: AppColors.ink3),
-                const SizedBox(width: 10),
-              ],
-              Expanded(
-                child: TextField(
-                  controller: widget.controller,
-                  focusNode: _focus,
-                  enabled: widget.enabled,
-                  onChanged: widget.onChanged,
-                  keyboardType: widget.keyboardType,
-                  inputFormatters: widget.inputFormatters,
-                  textCapitalization: widget.textCapitalization,
-                  cursorColor: AppColors.brand,
-                  style: text,
-                  decoration: InputDecoration(
-                    isCollapsed: true,
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    disabledBorder: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                    hintText: widget.hint,
-                    hintStyle: hint,
-                    hintMaxLines: 1,
-                    prefixText: widget.prefixText,
-                    prefixStyle: text,
+              field,
+              if (keyboardMark)
+                const Positioned(
+                  right: 16,
+                  top: 0,
+                  bottom: 0,
+                  child: IgnorePointer(
+                    child: Center(
+                      child: GlassGlyph(
+                        GlassIcons.kbd,
+                        size: 20,
+                        color: AppColors.ink3,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              if (widget.keyboardMark) ...[
-                const SizedBox(width: 10),
-                const GlassGlyph(
-                  GlassIcons.kbd,
-                  size: 20,
-                  color: AppColors.ink3,
-                ),
-              ],
             ],
           ),
         ),
       ),
     );
-    if (widget.label == null) return box;
+    if (label == null) return box;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        GlassFieldLabel(widget.label!),
-        const SizedBox(height: 6),
-        box,
-      ],
+      children: [GlassFieldLabel(label!), const SizedBox(height: 6), box],
     );
   }
 }

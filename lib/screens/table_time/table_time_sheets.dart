@@ -607,7 +607,10 @@ class _TariffSheetState extends State<TableTariffEditor> {
               label: l10n.ttPrice,
               controller: _price,
               enabled: !_busy,
-              keyboardType: TextInputType.number,
+              // Цена — с копейками: на цифровой панели нужна точка.
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               hintText: '60',
             ),
           ),
@@ -618,6 +621,8 @@ class _TariffSheetState extends State<TableTariffEditor> {
               label: l10n.ttFrom,
               controller: _from,
               enabled: !_busy,
+              // «1800» разбирается так же, как «18:00»: хватает цифр.
+              keyboardType: TextInputType.number,
               hintText: '18:00',
             ),
             GlassWindowField(
@@ -625,6 +630,8 @@ class _TariffSheetState extends State<TableTariffEditor> {
               label: l10n.ttTo,
               controller: _to,
               enabled: !_busy,
+              // «1800» разбирается так же, как «18:00»: хватает цифр.
+              keyboardType: TextInputType.number,
               hintText: '24:00',
             ),
           ),

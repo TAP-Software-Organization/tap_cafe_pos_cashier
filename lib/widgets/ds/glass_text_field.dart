@@ -76,6 +76,28 @@ class GlassKeyboardController extends ChangeNotifier {
   /// скрыта.
   double get height => _height;
 
+  /// Набирают ли сейчас в поле с этим [controller] своей клавиатурой.
+  ///
+  /// Своя клавиатура фокуса полю не даёт, поэтому `focusNode.hasFocus` на
+  /// вопрос «поле сейчас правят?» отвечает «нет». Экран, который подставляет
+  /// в поле значение извне (корзина, чужая правка), спрашивает здесь — иначе
+  /// он переписал бы текст посреди набора:
+  ///
+  /// ```dart
+  /// if (!focus.hasFocus && !GlassKeyboardController.instance.isEditing(c)) …
+  /// ```
+  ///
+  /// Поле со своей панелью на экране ([GlassFieldKeyboard.inline]) сюда не
+  /// входит: оно остаётся «владельцем» настоящей клавиатуры и после набора,
+  /// а панель экрана правит контроллер сама.
+  bool isEditing(TextEditingController controller) {
+    final owner = _owner;
+    return owner != null &&
+        owner.mounted &&
+        _entry != null &&
+        identical(owner.widget.controller, controller);
+  }
+
   void _changed() => notifyListeners();
 
   /// Убирает клавиатуру. Ничего не делает, если её нет.
@@ -205,26 +227,44 @@ class GlassKeyboardAvoider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: GlassKeyboardController.instance,
-      child: child,
-      builder: (context, child) {
-        final media = MediaQuery.of(context);
-        final own = GlassKeyboardController.instance.height;
-        final inset = own > media.viewInsets.bottom
-            ? own
-            : media.viewInsets.bottom;
-        // MediaQuery стоит всегда, а не только при клавиатуре: иначе дерево
-        // под ним пересоздавалось бы при каждом её появлении.
-        return MediaQuery(
-          data: media.copyWith(
-            viewInsets: media.viewInsets.copyWith(bottom: inset),
-          ),
-          child: child!,
-        );
-      },
+    // Выше уже стоит такая же (одна на всю кассу — в `MaterialApp.builder`):
+    // место под клавиатуру отдано. Вторая сдвинула бы содержимое ещё раз —
+    // `Scaffold` между ними высоту клавиатуры уже «съел», и здесь её снова
+    // не видно.
+    if (context.dependOnInheritedWidgetOfExactType<_GlassKeyboardAvoided>() !=
+        null) {
+      return child;
+    }
+    return _GlassKeyboardAvoided(
+      child: ListenableBuilder(
+        listenable: GlassKeyboardController.instance,
+        child: child,
+        builder: (context, child) {
+          final media = MediaQuery.of(context);
+          final own = GlassKeyboardController.instance.height;
+          final inset = own > media.viewInsets.bottom
+              ? own
+              : media.viewInsets.bottom;
+          // MediaQuery стоит всегда, а не только при клавиатуре: иначе дерево
+          // под ним пересоздавалось бы при каждом её появлении.
+          return MediaQuery(
+            data: media.copyWith(
+              viewInsets: media.viewInsets.copyWith(bottom: inset),
+            ),
+            child: child!,
+          );
+        },
+      ),
     );
   }
+}
+
+/// Отметка «место под свою клавиатуру уже отдано выше по дереву».
+class _GlassKeyboardAvoided extends InheritedWidget {
+  const _GlassKeyboardAvoided({required super.child});
+
+  @override
+  bool updateShouldNotify(_GlassKeyboardAvoided oldWidget) => false;
 }
 
 /// Поднимает содержимое ровно настолько, чтобы поле, в которое пишут, не
@@ -375,6 +415,11 @@ class GlassTextField extends StatefulWidget {
     this.suffixText,
     this.onInlineKey,
     this.onInlineBackspace,
+    this.frame,
+    this.hintStyle,
+    this.prefixStyle,
+    this.prefixIconConstraints,
+    this.textCapitalization = TextCapitalization.none,
   }) : _search = false;
 
   /// Поле поиска: лупа слева, крестик «стереть» справа, высота 48.
@@ -418,7 +463,12 @@ class GlassTextField extends StatefulWidget {
        helperText = null,
        suffixText = null,
        onInlineKey = null,
-       onInlineBackspace = null;
+       onInlineBackspace = null,
+       frame = null,
+       hintStyle = null,
+       prefixStyle = null,
+       prefixIconConstraints = null,
+       textCapitalization = TextCapitalization.none;
 
   final TextEditingController controller;
 
@@ -505,6 +555,27 @@ class GlassTextField extends StatefulWidget {
   /// То же для Backspace. Null — стирается последний знак.
   final VoidCallback? onInlineBackspace;
 
+  /// Своя рамка поля. С ней поле рисует только набор — без заливки и без
+  /// обводки, — а плашку вокруг строит экран: `frame(context, active, field)`,
+  /// где `active` — «в это поле сейчас пишут» (своя клавиатура, фокус или
+  /// [highlighted]). Так экраны со своим обликом поля (экран заказа, окна
+  /// заказа) получают клавиатуру, не теряя вида из макета. Касание ловится
+  /// по всей площади `field`, поэтому высоту ему задают через
+  /// [contentPadding]. Подпись, ошибка и пояснение в этом режиме — дело
+  /// экрана.
+  final Widget Function(BuildContext context, bool active, Widget field)? frame;
+
+  /// Стиль подсказки; по умолчанию — стиль текста, бледнее.
+  final TextStyle? hintStyle;
+
+  /// Стиль [prefixText]; по умолчанию — стиль текста, серый.
+  final TextStyle? prefixStyle;
+  final BoxConstraints? prefixIconConstraints;
+
+  /// Для системной клавиатуры; своей заглавную первую букву задаёт
+  /// [capitalizeFirst].
+  final TextCapitalization textCapitalization;
+
   final bool _search;
 
   @override
@@ -551,6 +622,12 @@ class _GlassTextFieldState extends State<GlassTextField> {
   void initState() {
     super.initState();
     widget.controller.addListener(_onText);
+    _focus.addListener(_onFocus);
+  }
+
+  /// Своей рамке ([GlassTextField.frame]) надо знать и про настоящий фокус.
+  void _onFocus() {
+    if (mounted && widget.frame != null) setState(() {});
   }
 
   @override
@@ -560,6 +637,14 @@ class _GlassTextFieldState extends State<GlassTextField> {
       oldWidget.controller.removeListener(_onText);
       widget.controller.addListener(_onText);
       if (_active) _keyboard._changed();
+    }
+    if (oldWidget.focusNode != widget.focusNode) {
+      (oldWidget.focusNode ?? _ownFocus)?.removeListener(_onFocus);
+      if (widget.focusNode != null) {
+        _ownFocus?.dispose();
+        _ownFocus = null;
+      }
+      _focus.addListener(_onFocus);
     }
     if (_active && !_usesKeyboard) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -580,6 +665,7 @@ class _GlassTextFieldState extends State<GlassTextField> {
         if (keyboard._owner == self) keyboard.hide();
       });
     }
+    _focus.removeListener(_onFocus);
     _ownFocus?.dispose();
     super.dispose();
   }
@@ -831,6 +917,8 @@ class _GlassTextFieldState extends State<GlassTextField> {
       );
     }
     final hasSuffix = suffix != null;
+    final frame = widget.frame;
+    final bare = frame != null;
 
     final field = TextField(
       controller: widget.controller,
@@ -847,48 +935,92 @@ class _GlassTextFieldState extends State<GlassTextField> {
       maxLines: widget.obscureText ? 1 : widget.maxLines,
       obscureText: widget.obscureText,
       textAlign: widget.textAlign,
+      textCapitalization: widget.textCapitalization,
       style: textStyle,
       cursorColor: AppColors.brand,
-      decoration: InputDecoration(
-        isDense: true,
-        counterText: '',
-        filled: true,
-        fillColor:
-            widget.fillColor ?? (enabled ? AppColors.solid : AppColors.soft),
-        hintText: widget.hintText,
-        hintStyle: textStyle.copyWith(color: AppColors.textFaint),
-        helperText: widget.helperText,
-        helperMaxLines: 2,
-        helperStyle: AppStyle.caption.copyWith(color: AppColors.ink3),
-        suffixText: widget.suffixText,
-        suffixStyle: textStyle.copyWith(color: AppColors.ink3),
-        prefixText: widget.prefixText,
-        prefixStyle: textStyle.copyWith(color: AppColors.ink3),
-        errorText: errorText,
-        errorStyle: AppStyle.caption.copyWith(color: AppColors.textError),
-        errorMaxLines: 2,
-        prefixIcon: search
-            ? const GlassGlyph.of(Icons.search, size: 20, color: AppColors.ink3)
-            : widget.prefixIcon,
-        prefixIconConstraints: search
-            ? const BoxConstraints(minWidth: 42)
-            : null,
-        suffixIcon: hasSuffix ? const SizedBox(width: 48, height: 48) : null,
-        contentPadding:
-            widget.contentPadding ??
-            EdgeInsets.symmetric(
-              horizontal: search ? 0 : AppSpace.g6,
-              vertical: 14,
+      decoration: bare
+          ? InputDecoration(
+              // Только набор: плашку, обводку и подпись рисует `frame`.
+              isCollapsed: true,
+              counterText: '',
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+              errorBorder: InputBorder.none,
+              focusedErrorBorder: InputBorder.none,
+              contentPadding:
+                  widget.contentPadding ??
+                  const EdgeInsets.symmetric(vertical: 8),
+              hintText: widget.hintText,
+              hintStyle:
+                  widget.hintStyle ??
+                  textStyle.copyWith(color: AppColors.textFaint),
+              hintMaxLines: widget.maxLines == 1 ? 1 : null,
+              prefixText: widget.prefixText,
+              prefixStyle:
+                  widget.prefixStyle ??
+                  textStyle.copyWith(color: AppColors.ink3),
+              suffixText: widget.suffixText,
+              suffixStyle: textStyle.copyWith(color: AppColors.ink3),
+              prefixIcon: widget.prefixIcon,
+              prefixIconConstraints: widget.prefixIconConstraints,
+              suffixIcon: hasSuffix
+                  ? const SizedBox(width: 48, height: 48)
+                  : null,
+            )
+          : InputDecoration(
+              isDense: true,
+              counterText: '',
+              filled: true,
+              fillColor:
+                  widget.fillColor ??
+                  (enabled ? AppColors.solid : AppColors.soft),
+              hintText: widget.hintText,
+              hintStyle:
+                  widget.hintStyle ??
+                  textStyle.copyWith(color: AppColors.textFaint),
+              helperText: widget.helperText,
+              helperMaxLines: 2,
+              helperStyle: AppStyle.caption.copyWith(color: AppColors.ink3),
+              suffixText: widget.suffixText,
+              suffixStyle: textStyle.copyWith(color: AppColors.ink3),
+              prefixText: widget.prefixText,
+              prefixStyle:
+                  widget.prefixStyle ??
+                  textStyle.copyWith(color: AppColors.ink3),
+              errorText: errorText,
+              errorStyle: AppStyle.caption.copyWith(color: AppColors.textError),
+              errorMaxLines: 2,
+              prefixIcon: search
+                  ? const GlassGlyph.of(
+                      Icons.search,
+                      size: 20,
+                      color: AppColors.ink3,
+                    )
+                  : widget.prefixIcon,
+              prefixIconConstraints: search
+                  ? const BoxConstraints(minWidth: 42)
+                  : widget.prefixIconConstraints,
+              suffixIcon: hasSuffix
+                  ? const SizedBox(width: 48, height: 48)
+                  : null,
+              contentPadding:
+                  widget.contentPadding ??
+                  EdgeInsets.symmetric(
+                    horizontal: search ? 0 : AppSpace.g6,
+                    vertical: 14,
+                  ),
+              border: resting,
+              enabledBorder: resting,
+              disabledBorder: _border(AppColors.borderDefault),
+              focusedBorder: widget.highlighted == false
+                  ? resting
+                  : _border(AppColors.borderFocus, 2),
+              errorBorder: _border(AppColors.textError, active ? 2 : 1),
+              focusedErrorBorder: _border(AppColors.textError, 2),
             ),
-        border: resting,
-        enabledBorder: resting,
-        disabledBorder: _border(AppColors.borderDefault),
-        focusedBorder: widget.highlighted == false
-            ? resting
-            : _border(AppColors.borderFocus, 2),
-        errorBorder: _border(AppColors.textError, active ? 2 : 1),
-        focusedErrorBorder: _border(AppColors.textError, 2),
-      ),
     );
 
     // Палец до самого поля не доходит: касание ловит слой над ним. Мышь,
@@ -934,6 +1066,14 @@ class _GlassTextFieldState extends State<GlassTextField> {
           },
           child: input,
         ),
+      );
+    }
+
+    if (bare) {
+      input = frame(
+        context,
+        widget.highlighted ?? (_active || _focus.hasFocus),
+        input,
       );
     }
 
