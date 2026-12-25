@@ -120,7 +120,7 @@ class GlassReportsTableTime extends TableTimeApiService {
               'timeRevenue': '$t.00',
               'foodRevenue': '$f.00',
               'revenue': '${t + f}.00',
-              'perHour': '${((t + f) * 60 / m).toStringAsFixed(2)}',
+              'perHour': ((t + f) * 60 / m).toStringAsFixed(2),
             },
         ],
       });

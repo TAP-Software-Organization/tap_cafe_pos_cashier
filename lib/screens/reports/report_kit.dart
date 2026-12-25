@@ -1055,22 +1055,18 @@ class _RpBarListState extends State<RpBarList> {
               Row(
                 children: [
                   ?lead,
-                  Expanded(flex: 6, child: label),
+                  // Штуки и сумма — своей шириной, без уменьшения: мельче
+                  // 13 px текста на кассе нет. Сжимается название.
+                  Expanded(child: label),
                   if (sub != null)
-                    Expanded(
-                      flex: 2,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: FittedBox(fit: BoxFit.scaleDown, child: sub),
-                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: AppSpace.s2),
+                      child: sub,
                     ),
                   const SizedBox(width: AppSpace.s2),
-                  Expanded(
-                    flex: 4,
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: FittedBox(fit: BoxFit.scaleDown, child: value),
-                    ),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 110),
+                    child: FittedBox(fit: BoxFit.scaleDown, child: value),
                   ),
                   SizedBox(
                     width: 40,
@@ -1134,6 +1130,27 @@ class RpColumns extends StatelessWidget {
     if (data.isEmpty || data.every((d) => d.value == 0)) {
       return RpEmpty(l10nOf(context).rpNoData);
     }
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Столбик уже 34 px не делаем — число над ним перестаёт читаться и
+        // наезжает на соседнее. Двадцать четыре часа на экране 1024 поэтому
+        // листаются вбок.
+        const narrowest = 34.0;
+        if (box.maxWidth.isFinite && box.maxWidth / data.length < narrowest) {
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: data.length * narrowest,
+              child: _chart(BoxConstraints(maxWidth: data.length * narrowest)),
+            ),
+          );
+        }
+        return _chart(box);
+      },
+    );
+  }
+
+  Widget _chart(BoxConstraints c) {
     final max = data.fold<double>(0, (m, d) => d.value > m ? d.value : m);
     final style = AppStyle.caption.copyWith(color: AppColors.ink2);
     // Подпись оси — в две строки у смен («08.12» и час под ним).
@@ -1144,8 +1161,8 @@ class RpColumns extends StatelessWidget {
           .fold<int>(0, (a, l) => l.length > a ? l.length : a);
       return n > m ? n : m;
     });
-    return LayoutBuilder(
-      builder: (context, c) {
+    return Builder(
+      builder: (context) {
         // Подписи не мельчим: на столбик уже подписи ставим её через один,
         // через два — сколько нужно, чтобы соседние не слиплись.
         final column = c.maxWidth.isFinite ? c.maxWidth / data.length : 40.0;
@@ -1187,18 +1204,24 @@ class RpColumns extends StatelessWidget {
                           ),
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: gap),
-                            child: Container(
-                              height: d.value <= 0 || max <= 0
-                                  ? 2
-                                  : (d.value / max * height).clamp(4, height),
-                              decoration: BoxDecoration(
-                                color: d.value <= 0
-                                    ? AppColors.soft2
-                                    : d.value == max
-                                    ? AppColors.ink
-                                    : AppColors.time,
-                                borderRadius: BorderRadius.vertical(
-                                  top: Radius.circular(column > 28 ? 8 : 4),
+                            // Один день в периоде — столбик, а не плита во
+                            // всю карточку.
+                            child: Center(
+                              heightFactor: 1,
+                              child: Container(
+                                constraints: const BoxConstraints(maxWidth: 72),
+                                height: d.value <= 0 || max <= 0
+                                    ? 2
+                                    : (d.value / max * height).clamp(4, height),
+                                decoration: BoxDecoration(
+                                  color: d.value <= 0
+                                      ? AppColors.soft2
+                                      : d.value == max
+                                      ? AppColors.ink
+                                      : AppColors.time,
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(column > 28 ? 8 : 4),
+                                  ),
                                 ),
                               ),
                             ),
@@ -1344,6 +1367,9 @@ class _RpTableState extends State<RpTable> {
           if (need > min) min = need;
         }
         if (min < 44) min = 44;
+      } else if (c.label.isEmpty) {
+        // Колонка без названия — кнопки строки: «Остановить», «Выплата».
+        min = c.flex * 64;
       } else if (min < c.flex * 40) {
         min = c.flex * 40;
       }
@@ -1494,10 +1520,14 @@ class _RpTableState extends State<RpTable> {
         ),
       );
     }
-    // Первая ячейка едет вместе с прокруткой и потому стоит на месте. В
-    // ряду она последняя (ряд собран справа налево), чтобы рисоваться
-    // поверх уезжающих под неё колонок.
-    final first = AnimatedBuilder(
+    // Закреплённые ячейки едут вместе с прокруткой и потому стоят на месте.
+    // В ряду они последние (ряд собран справа налево), чтобы рисоваться
+    // поверх уезжающих под них колонок. Закреплена первая колонка; если она
+    // — значок своей ширины (класс ABC), то и следующая, с названием.
+    final keep = widget.columns.first.width != null && widths.length > 2
+        ? 2
+        : 1;
+    Widget fixed(int i) => AnimatedBuilder(
       animation: _sideways,
       builder: (context, child) {
         final at = _sideways.hasClients ? _sideways.offset : 0.0;
@@ -1507,11 +1537,13 @@ class _RpTableState extends State<RpTable> {
         );
       },
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.solid,
-          border: Border(right: BorderSide(color: AppColors.hair)),
+          border: i == keep - 1
+              ? const Border(right: BorderSide(color: AppColors.hair))
+              : null,
         ),
-        child: cell(0),
+        child: cell(i),
       ),
     );
     return DecoratedBox(
@@ -1521,9 +1553,10 @@ class _RpTableState extends State<RpTable> {
           textDirection: TextDirection.rtl,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var i = widths.length - 1; i > 0; i--)
+            for (var i = widths.length - 1; i >= keep; i--)
               Directionality(textDirection: TextDirection.ltr, child: cell(i)),
-            Directionality(textDirection: TextDirection.ltr, child: first),
+            for (var i = keep - 1; i >= 0; i--)
+              Directionality(textDirection: TextDirection.ltr, child: fixed(i)),
           ],
         ),
       ),
@@ -1547,8 +1580,10 @@ class _RpTableState extends State<RpTable> {
       );
     }
     if (v is Widget) {
+      // По верху: в строке, где соседняя ячейка в две строки, число стоит
+      // на первой, вровень с остальными.
       return Align(
-        alignment: numeric ? Alignment.centerRight : Alignment.centerLeft,
+        alignment: numeric ? Alignment.topRight : Alignment.topLeft,
         child: v,
       );
     }
