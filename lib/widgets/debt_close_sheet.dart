@@ -247,6 +247,9 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
               controller: _newPhone,
               hintText: '+993',
               keyboardType: TextInputType.phone,
+              // Номер здесь пишут как есть, с «+»: на цифровой панели плюса
+              // нет, поэтому клавиатура буквенная (цифры — её верхний ряд).
+              keyboard: GlassFieldKeyboard.text,
             ),
             const SizedBox(height: AppSpace.s2),
             Align(
