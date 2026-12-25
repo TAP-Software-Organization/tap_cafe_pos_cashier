@@ -70,9 +70,47 @@ class DemoCouriers extends CouriersBloc {
   @override
   void add(CouriersEvent event) {}
 
+  // Как на макете доставки: у готовящегося заказа курьера ещё нет, готовый
+  // ждёт Доврана, а Керим уже в пути и денег не сдал.
   @override
-  CouriersState get state => const CouriersState();
+  CouriersState get state => const CouriersState(
+    couriers: [_dovran, _kerim],
+    byOrder: {
+      'd214': CourierDelivery(orderId: 'd214'),
+      'd213': CourierDelivery(orderId: 'd213'),
+      'd211': CourierDelivery(orderId: 'd211'),
+      'd209': CourierDelivery(
+        orderId: 'd209',
+        status: DeliveryRunStatus.assigned,
+        courier: _dovran,
+      ),
+      'd208': CourierDelivery(
+        orderId: 'd208',
+        status: DeliveryRunStatus.onTheRoad,
+        courier: _kerim,
+      ),
+    },
+  );
 }
+
+const _dovran = Courier(
+  id: 'c1',
+  phone: '+99365700001',
+  name: 'Довран',
+  vehicle: CourierVehicle.car,
+  isActive: true,
+  isOnline: true,
+  isAvailable: true,
+);
+const _kerim = Courier(
+  id: 'c2',
+  phone: '+99365700002',
+  name: 'Керим',
+  vehicle: CourierVehicle.bike,
+  isActive: true,
+  isOnline: true,
+  isAvailable: false,
+);
 
 class DemoAuth extends AuthProvider {
   @override

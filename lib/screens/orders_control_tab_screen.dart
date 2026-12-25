@@ -3,9 +3,7 @@ import 'dart:async';
 import 'package:tap_console/l10n/app_l10n.dart';
 import 'package:tap_console/utils/colors.dart';
 import 'package:tap_console/utils/style.dart';
-import 'package:tap_console/widgets/buttons.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../blocs/blocs.dart';
@@ -21,6 +19,7 @@ import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 import '../utils/glass_layout.dart';
 import '../widgets/console_header.dart';
+import '../widgets/orders_glass_dialog.dart';
 import '../widgets/orders_type_column.dart';
 import '../widgets/reservations_drawer.dart';
 import 'orders_table_grid.dart';
@@ -182,6 +181,10 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   DateTime? _dateTo;
   Timer? _searchDebounce;
 
+  /// Поле поиска раскрыто из лупы (списки доставки, «с собой», персонала):
+  /// на макете там стоит значок, а поле появляется, когда им ищут.
+  bool _searchOpen = false;
+
   /// The order a banner asked to show, and the seq that asked for it. The
   /// screen opens the list that order lives in and lights its card up long
   /// enough to be found among the others.
@@ -247,6 +250,9 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   void _dropPendingSearch() {
     _searchDebounce?.cancel();
     _searchDebounce = null;
+    // Вызывается перед сменой раздела, рядом с setState: в новом разделе
+    // поиск снова свёрнут в лупу.
+    _searchOpen = false;
   }
 
   void _openTable(RestaurantTable table, RestaurantHall hall) {
@@ -611,22 +617,20 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
         children: [
           Expanded(
             child: _showingBookings
-                ? const ReservationsPanel()
+                ? ReservationsPanel(onNewBooking: () => takeNewBooking(context))
                 : _buildOrdersSection(),
           ),
           const SizedBox(width: AppSpace.g5),
-          _showingBookings
-              ? OrdersTypeColumn(
-                  selected: _section,
-                  onSelected: _go,
-                  newOrderLabel: l10n.bookingNew,
-                  onNewOrder: () => takeNewBooking(context),
-                )
-              : OrdersTypeColumn(
-                  selected: _section,
-                  onSelected: _go,
-                  onNewOrder: _newOrderAction(context),
-                ),
+          // В списках доставки, «с собой», персонала и в бронях красная
+          // кнопка стоит в верхнем ряду, как на макетах; у стола и во «Всех
+          // заказах» места в ряду под неё нет — там она плиткой внизу колонки.
+          OrdersTypeColumn(
+            selected: _section,
+            onSelected: _go,
+            onNewOrder: _showingBookings || _showingType != null
+                ? null
+                : _newOrderAction(context),
+          ),
         ],
       );
     }
@@ -1018,7 +1022,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                               AppRadius.tile + 3,
                             ),
                             border: Border.all(
-                              color: AppColors.accentBrand,
+                              color: AppColors.brand,
                               width: 3,
                             ),
                           ),
@@ -1070,24 +1074,47 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   }
 
   /// Ряд над списком: фильтры слева, поиск и то, что экран добавил, справа.
+  ///
+  /// [searchFolded] — поиск свёрнут в лупу и раскрывается по нажатию: так на
+  /// макетах доставки и «с собой», где ряд делят вкладки и «Новый заказ».
   Widget _toolbar({
     required Widget filters,
     required String searchHint,
     List<Widget> trailing = const [],
+    bool searchFolded = false,
   }) {
     final narrow = GlassLayout.of(context).narrow;
+    final folded =
+        searchFolded && !_searchOpen && _searchController.text.isEmpty;
     return SizedBox(
       height: AppLayout.control,
       child: Row(
         children: [
           Expanded(child: filters),
           const SizedBox(width: AppSpace.g3),
-          DsSearchField(
-            controller: _searchController,
-            hintText: searchHint,
-            width: narrow ? 190 : 240,
-            onChanged: _onSearchChanged,
-          ),
+          if (folded)
+            GlassIconButton(
+              key: const ValueKey('orders-search-open'),
+              icon: Icons.search,
+              tooltip: searchHint,
+              onPressed: () => setState(() => _searchOpen = true),
+            )
+          else
+            OrdersGlassSearchField(
+              controller: _searchController,
+              hintText: searchHint,
+              width: narrow ? 190 : (searchFolded ? 240 : 272),
+              autofocus: searchFolded,
+              onChanged: _onSearchChanged,
+              // Свернуть обратно в лупу — и снять то, что искали.
+              onClose: searchFolded
+                  ? () {
+                      _searchController.clear();
+                      _onSearchChanged('');
+                      setState(() => _searchOpen = false);
+                    }
+                  : null,
+            ),
           for (final item in trailing) ...[
             const SizedBox(width: AppSpace.g3),
             item,
@@ -1095,6 +1122,21 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
         ],
       ),
     );
+  }
+
+  /// Красная «Новый заказ» верхнего ряда — как на макетах списков. Null,
+  /// когда начинать нечего или не разрешено (см. [_newOrderAction]).
+  Widget? _newOrderPill() {
+    final action = _newOrderAction(context);
+    if (action == null) return null;
+    final narrow = GlassLayout.of(context).narrow;
+    return GlassPrimaryButton.compact(
+      key: const ValueKey('orders-new-order'),
+      label: l10nOf(context).newOrder,
+      icon: Icons.add,
+      radius: AppRadius.pill,
+      onPressed: action,
+    ).withMaxWidth(narrow ? 170 : 220);
   }
 
   /// «Период»: выбрать даты, а когда они выбраны — показать их и снять.
@@ -1148,8 +1190,8 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     final l10n = l10nOf(context);
     final isDelivery = _showingType == 'DELIVERY';
 
-    // Всё в одну строку: фильтры и поиск. Название раздела и счёт — в
-    // верхней полосе, «Новый заказ» — красной плиткой внизу правой колонки.
+    // Всё в одну строку, как на макете: фильтры, лупа и красная «Новый
+    // заказ». Название раздела и счёт — в верхней полосе.
     //
     // Новый заказ начинают отсюда, а не из меню: телефон звонит, когда
     // кассир смотрит на доставки.
@@ -1202,6 +1244,8 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
         // заказ можно было только глазами по списку: гость звонит и
         // называет свой номер, а не номер заказа.
         searchHint: l10n.searchPhoneOrOrder,
+        searchFolded: true,
+        trailing: [?_newOrderPill()],
       );
     }
 
@@ -1230,6 +1274,8 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
         ],
       ),
       searchHint: l10n.searchPhoneOrOrder,
+      searchFolded: true,
+      trailing: [?_newOrderPill()],
     );
   }
 
@@ -1269,7 +1315,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           GlassPill(
             key: const ValueKey('courier-paid-close-all'),
             label: l10n.closeAllOrders,
-            icon: _closingAll ? Icons.hourglass_top : Icons.done_all,
+            icon: _closingAll ? Icons.hourglass_empty : Icons.check,
             tone: GlassPillTone.selected,
             onPressed: allowed && !_closingAll
                 ? () => _closeAllCourierPaid(paid, sum)
@@ -1318,32 +1364,38 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
 
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => OrdersGlassDialog(
         key: const ValueKey('courier-paid-close-all-result'),
-        title: Text(l10n.closeAllResult(result.closed)),
-        content: result.failed.isEmpty
-            ? null
+        title: l10n.closeAllResult(result.closed),
+        actions: [
+          GlassPill(
+            label: l10n.close,
+            tone: GlassPillTone.selected,
+            expand: true,
+            blur: false,
+            onPressed: () => Navigator.of(ctx).pop(),
+          ),
+        ],
+        child: result.failed.isEmpty
+            ? const SizedBox.shrink()
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l10n.closeAllFailed(result.failed.length)),
+                  Text(
+                    l10n.closeAllFailed(result.failed.length),
+                    style: AppStyle.label.copyWith(color: AppColors.ink),
+                  ),
                   const SizedBox(height: AppSpace.s2),
                   for (final f in result.failed)
                     Text(
                       '№${f.order.orderNumber} — ${reason(f.error)}',
-                      style: AppStyle.paraXs.copyWith(
-                        color: AppColors.textError,
+                      style: AppStyle.caption.copyWith(
+                        color: AppColors.tintInk,
                       ),
                     ),
                 ],
               ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(l10n.close),
-          ),
-        ],
       ),
     );
   }
@@ -1519,157 +1571,106 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     DateTime? to = _dateTo ?? now;
 
     if (!mounted) return;
+    String day(DateTime? v) => v == null
+        ? l10nOfRead(context).select
+        : '${v.day.toString().padLeft(2, '0')}.'
+              '${v.month.toString().padLeft(2, '0')}.${v.year}';
+
     await showDialog<void>(
       context: context,
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            return AlertDialog(
-              titlePadding: EdgeInsets.only(top: 16),
-              contentPadding: EdgeInsets.all(16),
-              title: Center(child: Text(l10nOfRead(context).sortByDate)),
-              content: SizedBox(
-                width: 220,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              l10nOfRead(context).dateFrom,
-                              style: AppStyle.b2Semibold,
-                            ),
-                            SizedBox(height: 24),
-                            Text(
-                              l10nOfRead(context).dateTo,
-                              style: AppStyle.b2Semibold,
-                            ),
-                          ],
-                        ),
-                        SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              AppButton(
-                                onPressed: () async {
-                                  final picked = await showDatePicker(
-                                    context: ctx,
-                                    firstDate: DateTime(now.year - 2),
-                                    lastDate: now,
-                                    initialDate:
-                                        (from != null && from!.isAfter(now))
-                                        ? now
-                                        : (from ?? now),
-                                  );
-                                  if (picked != null) {
-                                    from = picked;
-                                    if (to != null &&
-                                        from != null &&
-                                        from!.isAfter(to!))
-                                      to = from;
-                                    setDialogState(() {});
-                                  }
-                                },
-                                color: AppColors.backgroundDefault,
-                                padding: EdgeInsets.symmetric(
-                                  vertical: 6,
-                                  horizontal: 12,
-                                ),
-                                child: Text(
-                                  from != null
-                                      ? '${from!.day}/${from!.month}/${from!.year}'
-                                      : l10nOfRead(context).select,
-                                  style: AppStyle.b1Semibold,
-                                ),
-                              ),
-                              SizedBox(height: 12),
-                              AppButton(
-                                onPressed: () async {
-                                  final picked = await showDatePicker(
-                                    context: ctx,
-                                    firstDate: from ?? DateTime(now.year - 2),
-                                    lastDate: now,
-                                    initialDate:
-                                        (to != null && !to!.isAfter(now))
-                                        ? to!
-                                        : now,
-                                  );
-                                  if (picked != null) {
-                                    to = picked;
-                                    if (from != null &&
-                                        to != null &&
-                                        to!.isBefore(from!))
-                                      from = to;
-                                    setDialogState(() {});
-                                  }
-                                },
-                                color: AppColors.backgroundDefault,
-                                padding: EdgeInsets.symmetric(
-                                  vertical: 6,
-                                  horizontal: 12,
-                                ),
-                                child: Text(
-                                  to != null
-                                      ? '${to!.day}/${to!.month}/${to!.year}'
-                                      : l10nOfRead(context).select,
-                                  style: AppStyle.b1Semibold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 20),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppButton.secondary(
-                            onPressed: () => Navigator.pop(ctx),
-                            text: l10nOfRead(context).cancel,
-                            style: AppStyle.b1Semibold,
-                            color: AppColors.backgroundDefault,
-                            boxShadow: [],
-                          ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: AppButton.primary(
-                            onPressed: () {
-                              if (from != null && to != null) {
-                                Navigator.pop(ctx);
-                                if (mounted) {
-                                  final atTable = _table != null;
-                                  setState(() {
-                                    _dateFrom = from;
-                                    _dateTo = to;
-                                    // У стола даты — вопрос про историю:
-                                    // закрытые за эти дни тоже нужны.
-                                    if (atTable) _status = null;
-                                  });
-                                  context.read<OrderProvider>().setDateRange(
-                                    from,
-                                    to,
-                                    changeStatus: atTable,
-                                  );
-                                }
-                              }
-                            },
-                            boxShadow: [],
-                            text: l10nOfRead(context).accept,
-                            style: AppStyle.b1Semibold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+            final l10n = l10nOfRead(context);
+            return OrdersGlassDialog(
+              title: l10n.sortByDate,
+              width: 400,
+              actions: [
+                GlassPill(
+                  label: l10n.cancel,
+                  expand: true,
+                  blur: false,
+                  onPressed: () => Navigator.pop(ctx),
                 ),
+                GlassPrimaryButton(
+                  key: const ValueKey('orders-date-range-apply'),
+                  label: l10n.accept,
+                  icon: Icons.check,
+                  height: AppLayout.control,
+                  onPressed: () {
+                    if (from != null && to != null) {
+                      Navigator.pop(ctx);
+                      if (mounted) {
+                        final atTable = _table != null;
+                        setState(() {
+                          _dateFrom = from;
+                          _dateTo = to;
+                          // У стола даты — вопрос про историю:
+                          // закрытые за эти дни тоже нужны.
+                          if (atTable) _status = null;
+                        });
+                        context.read<OrderProvider>().setDateRange(
+                          from,
+                          to,
+                          changeStatus: atTable,
+                        );
+                      }
+                    }
+                  },
+                ),
+              ],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GlassInfoRow(
+                    key: const ValueKey('orders-date-from'),
+                    icon: Icons.calendar_today_outlined,
+                    title: day(from),
+                    subtitle: l10n.dateFrom,
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: ctx,
+                        firstDate: DateTime(now.year - 2),
+                        lastDate: now,
+                        initialDate: (from != null && from!.isAfter(now))
+                            ? now
+                            : (from ?? now),
+                      );
+                      if (picked != null) {
+                        from = picked;
+                        if (to != null && from != null && from!.isAfter(to!)) {
+                          to = from;
+                        }
+                        setDialogState(() {});
+                      }
+                    },
+                  ),
+                  const SizedBox(height: AppSpace.g2),
+                  GlassInfoRow(
+                    key: const ValueKey('orders-date-to'),
+                    icon: Icons.calendar_today_outlined,
+                    title: day(to),
+                    subtitle: l10n.dateTo,
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: ctx,
+                        firstDate: from ?? DateTime(now.year - 2),
+                        lastDate: now,
+                        initialDate: (to != null && !to!.isAfter(now))
+                            ? to!
+                            : now,
+                      );
+                      if (picked != null) {
+                        to = picked;
+                        if (from != null && to != null && to!.isBefore(from!)) {
+                          from = to;
+                        }
+                        setDialogState(() {});
+                      }
+                    },
+                  ),
+                ],
               ),
             );
           },
@@ -1709,7 +1710,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     }
     // Otherwise one table's bills or one table-less kind.
     return DsEmptyState(
-      icon: Icons.inbox_outlined,
+      icon: Icons.receipt_long_outlined,
       title: _status == kOrdersLive ? l10n.noLiveOrders : l10n.noOrdersForTable,
     );
   }
@@ -1739,7 +1740,9 @@ class _PaginationBar extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              '$first–$last / ${provider.totalOrders}',
+              l10nOf(
+                context,
+              ).ordersGlassRange(first, last, provider.totalOrders),
               style: AppStyle.label.copyWith(
                 color: AppColors.ink2,
                 fontWeight: FontWeight.w600,
@@ -1749,7 +1752,7 @@ class _PaginationBar extends StatelessWidget {
             ),
           ),
           GlassIconButton(
-            icon: Icons.chevron_left_rounded,
+            icon: Icons.chevron_left,
             tooltip: material.previousPageTooltip,
             level: GlassLevel.solid,
             onPressed: provider.hasPreviousPage && !provider.isLoading
@@ -1767,7 +1770,7 @@ class _PaginationBar extends StatelessWidget {
             ),
           ),
           GlassIconButton(
-            icon: Icons.chevron_right_rounded,
+            icon: Icons.chevron_right,
             tooltip: material.nextPageTooltip,
             level: GlassLevel.solid,
             onPressed: provider.hasNextPage && !provider.isLoading
@@ -1801,4 +1804,13 @@ enum _DeliveryChip {
   final String status;
   final bool onlyFailed;
   final bool onlyCourierPaid;
+}
+
+extension on Widget {
+  /// Кнопка по ширине подписи, но не шире [width]: длинная подпись на
+  /// другом языке ужимается, а не выталкивает соседей из ряда.
+  Widget withMaxWidth(double width) => ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: width),
+    child: FittedBox(fit: BoxFit.scaleDown, child: this),
+  );
 }

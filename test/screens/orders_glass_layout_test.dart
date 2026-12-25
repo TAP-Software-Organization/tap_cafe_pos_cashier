@@ -364,13 +364,21 @@ void main() {
     await tester.pump();
     await openOrdersSection(tester, 'delivery');
 
+    // В списках доставки и «с собой» поиск свёрнут в лупу, как на макете.
+    final loupe = find.byKey(const ValueKey('orders-search-open'));
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(loupe);
+    await tester.pump();
     await tester.enterText(find.byType(TextField), '65 12-34-56');
     // Сразу, не дожидаясь 400 мс, — в другой список.
     await openOrdersSection(tester, 'takeaway');
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(orders.searches, isEmpty);
-    // И поле в новом списке пустое.
+    // В новом списке поиск снова свёрнут, а раскрытое поле — пустое.
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(loupe);
+    await tester.pump();
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       '',

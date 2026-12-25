@@ -5,6 +5,7 @@ import '../blocs/blocs.dart';
 import '../l10n/app_l10n.dart';
 import '../models/models.dart';
 import '../utils/colors.dart';
+import '../utils/glass_layout.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
@@ -20,7 +21,9 @@ Future<void> showJoinTablesDrawer(
   BuildContext context, {
   required RestaurantTable table,
 }) {
-  return showDsDrawer<void>(
+  // Не шторка сбоку, а карточка по центру, как окно «Пересадить» на
+  // макете: столы плитками, выбранные — чёрные, красная кнопка внизу.
+  return showDialog<void>(
     context: context,
     builder: (_) => JoinTablesDrawer(table: table),
   );
@@ -74,6 +77,7 @@ class _JoinTablesDrawerState extends State<JoinTablesDrawer> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final g = GlassLayout.of(context);
 
     return BlocBuilder<TablesControlBloc, TablesControlState>(
       builder: (context, state) {
@@ -84,105 +88,256 @@ class _JoinTablesDrawerState extends State<JoinTablesDrawer> {
           orElse: () => widget.table,
         );
         final candidates = _candidates(state);
+        final caption = AppStyle.caption.copyWith(color: AppColors.ink2);
 
-        return DsDrawerSheet(
-          title: l10n.joinTables,
-          subtitle: table.name,
-          onClose: () => Navigator.of(context).pop(),
-          footer: Row(
-            children: [
-              if (table.hasJoinedTables)
-                DsButton(
-                  label: l10n.splitTables,
-                  icon: Icons.call_split,
-                  onPressed: _split,
-                ),
-              const Spacer(),
-              DsButton(
-                label: l10n.cancel,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-              const SizedBox(width: AppSpace.s2),
-              DsButton.primary(
-                label: l10n.joinAction,
-                onPressed: _picked.isEmpty ? null : _join,
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (table.hasJoinedTables) ...[
-                Text(
-                  l10n.joinedTables,
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textSecondary,
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: const EdgeInsets.all(AppSpace.g7),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: GlassSurface(
+              level: GlassLevel.solid,
+              radius: AppRadius.card,
+              padding: const EdgeInsets.all(AppSpace.g7),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.joinTables,
+                    style: AppStyle.title.copyWith(color: AppColors.ink),
                   ),
-                ),
-                const SizedBox(height: AppSpace.s2),
-                Wrap(
-                  spacing: AppSpace.s2,
-                  runSpacing: AppSpace.s2,
-                  children: [
-                    for (final joined in table.joinedTables)
-                      DsBadge(label: joined.name, tone: DsTone.brand),
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.joinTablesHint(table.name),
+                    style: AppStyle.label.copyWith(
+                      color: AppColors.ink2,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (table.hasJoinedTables) ...[
+                    const SizedBox(height: AppSpace.g5),
+                    Wrap(
+                      spacing: AppSpace.g3,
+                      runSpacing: AppSpace.g2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(l10n.joinedTables, style: caption),
+                        for (final joined in table.joinedTables)
+                          GlassChip(
+                            label: joined.name,
+                            kind: GlassChipKind.book,
+                          ),
+                      ],
+                    ),
                   ],
-                ),
-                const SizedBox(height: AppSpace.s5),
-              ],
-              Text(
-                l10n.joinTablesHint(table.name),
-                style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+                  const SizedBox(height: AppSpace.g5),
+                  Flexible(
+                    child: candidates.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpace.g7,
+                            ),
+                            child: Text(
+                              l10n.noFreeTablesToJoin,
+                              style: AppStyle.label.copyWith(
+                                color: AppColors.ink2,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          )
+                        : SingleChildScrollView(
+                            // Тени плиток выходят за край.
+                            clipBehavior: Clip.hardEdge,
+                            padding: const EdgeInsets.all(2),
+                            child: LayoutBuilder(
+                              builder: (context, box) {
+                                final columns = g.narrow ? 2 : 3;
+                                const gap = AppSpace.g3;
+                                final width =
+                                    (box.maxWidth - gap * (columns - 1)) /
+                                    columns;
+                                return Wrap(
+                                  spacing: gap,
+                                  runSpacing: gap,
+                                  children: [
+                                    for (final candidate in candidates)
+                                      SizedBox(
+                                        width: width,
+                                        child: _JoinTile(
+                                          key: ValueKey(
+                                            'join-table-${candidate.id}',
+                                          ),
+                                          table: candidate,
+                                          picked: _picked.contains(
+                                            candidate.id,
+                                          ),
+                                          onTap: () => setState(() {
+                                            if (!_picked.remove(candidate.id)) {
+                                              _picked.add(candidate.id);
+                                            }
+                                          }),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: AppSpace.g6),
+                  Row(
+                    children: [
+                      // «Куда» с макета: к какому столу и сколько выбрано.
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              l10n.ordersGlassJoinWhich(table.name),
+                              style: caption,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              l10n.ordersGlassJoinPicked(_picked.length),
+                              style: AppStyle.body.copyWith(
+                                color: AppColors.ink,
+                                fontWeight: FontWeight.w800,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (table.hasJoinedTables) ...[
+                        const SizedBox(width: AppSpace.g3),
+                        GlassPill(
+                          key: const ValueKey('join-split'),
+                          label: g.narrow ? null : l10n.splitTables,
+                          tooltip: l10n.splitTables,
+                          icon: Icons.call_split,
+                          blur: false,
+                          onPressed: _split,
+                        ),
+                      ],
+                      const SizedBox(width: AppSpace.g3),
+                      GlassPill(
+                        label: l10n.cancel,
+                        blur: false,
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                      const SizedBox(width: AppSpace.g3),
+                      GlassPrimaryButton.compact(
+                        key: const ValueKey('join-apply'),
+                        label: l10n.joinAction,
+                        icon: Icons.swap_horiz,
+                        radius: AppRadius.pill,
+                        onPressed: _picked.isEmpty ? null : _join,
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpace.s3),
-              if (candidates.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s5),
-                  child: Text(
-                    l10n.noFreeTablesToJoin,
-                    style: AppStyle.paraSm.copyWith(
-                      color: AppColors.textTertiary,
-                    ),
-                  ),
-                )
-              else
-                for (final candidate in candidates)
-                  CheckboxListTile(
-                    value: _picked.contains(candidate.id),
-                    onChanged: (on) => setState(() {
-                      if (on == true) {
-                        _picked.add(candidate.id);
-                      } else {
-                        _picked.remove(candidate.id);
-                      }
-                    }),
-                    activeColor: AppColors.accentBrand,
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    title: Text(
-                      candidate.name,
-                      style: AppStyle.labelSm.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    subtitle: Text(
-                      [
-                        l10n.seatsCount(candidate.maxPeople),
-                        if (candidate.floorStatus == TableFloorStatus.occupied)
-                          l10n.joinBillMoves,
-                        if (candidate.floorStatus == TableFloorStatus.reserved)
-                          l10n.tableReserved,
-                      ].join(' · '),
-                      style: AppStyle.paraXs.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
-                    ),
-                  ),
-            ],
+            ),
           ),
         );
       },
+    );
+  }
+}
+
+/// Плитка стола в окне соединения — как в окне «Пересадить» на макете:
+/// цветной блок с номером слева, справа места и пометка; выбранная — чёрная.
+class _JoinTile extends StatelessWidget {
+  const _JoinTile({
+    super.key,
+    required this.table,
+    required this.picked,
+    required this.onTap,
+  });
+
+  final RestaurantTable table;
+  final bool picked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final (fill, ink) = switch (table.floorStatus) {
+      TableFloorStatus.occupied => (
+        AppColors.stateBusy,
+        AppColors.stateBusyInk,
+      ),
+      TableFloorStatus.reserved => (
+        AppColors.stateBooked,
+        AppColors.stateBookedInk,
+      ),
+      _ => (AppColors.stateFree, AppColors.stateFreeInk),
+    };
+    final note = [
+      l10n.seatsCount(table.maxPeople),
+      if (table.floorStatus == TableFloorStatus.occupied) l10n.joinBillMoves,
+      if (table.floorStatus == TableFloorStatus.reserved) l10n.tableReserved,
+    ].join(' · ');
+
+    return Semantics(
+      button: true,
+      selected: picked,
+      child: GlassSurface(
+        level: picked ? GlassLevel.selected : GlassLevel.strong,
+        radius: AppRadius.inner,
+        height: 64,
+        clip: true,
+        onTap: onTap,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 6, color: picked ? Colors.transparent : fill),
+            const SizedBox(width: AppSpace.g4),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    table.name,
+                    style: AppStyle.body.copyWith(
+                      color: picked ? AppColors.onSelected : ink,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    note,
+                    style: AppStyle.caption.copyWith(
+                      color: picked
+                          ? AppColors.onSelectedMuted
+                          : AppColors.ink2,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.g4),
+              child: picked
+                  ? const GlassGlyph(
+                      GlassIcons.check,
+                      size: 20,
+                      color: AppColors.onSelected,
+                    )
+                  : const SizedBox(width: 20),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

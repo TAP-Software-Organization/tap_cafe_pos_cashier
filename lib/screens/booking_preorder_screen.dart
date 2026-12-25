@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../providers/language_provider.dart';
 import '../providers/reservation_provider.dart';
 import '../utils/colors.dart';
+import '../utils/glass_layout.dart';
 import '../utils/money.dart';
 import '../utils/order_line_payload.dart';
 import '../utils/style.dart';
@@ -130,6 +131,7 @@ class _BookingPreorderScreenState extends State<BookingPreorderScreen> {
     final l10n = l10nOf(context);
     final lang = LanguageProvider.instance.lang;
     final booking = widget.booking;
+    final g = GlassLayout.of(context);
 
     return GlassBackground(
       child: Scaffold(
@@ -166,168 +168,166 @@ class _BookingPreorderScreenState extends State<BookingPreorderScreen> {
                     },
               ),
         body: SafeArea(
-          child: Column(
-            children: [
-              Container(
-                color: AppColors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpace.s4,
-                  vertical: AppSpace.s3,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              g.screenPad,
+              0,
+              g.screenPad,
+              g.screenPad,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Верхняя полоса экрана заказа с макета: возврат слева,
+                // чей предзаказ и что с ним будет.
+                GlassTopBar(
+                  title: l10n.bookingPreorderTitle(booking.customerName),
+                  subtitle: l10n.bookingPreorderHint,
+                  backLabel: l10n.reservations,
+                  onBack: () => Navigator.of(context).pop(),
                 ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const GlassGlyph.of(Icons.close),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    const SizedBox(width: AppSpace.s2),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            l10n.bookingPreorderTitle(booking.customerName),
-                            style: AppStyle.labelSm.copyWith(
-                              color: AppColors.textPrimary,
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: MenuPicker(
+                          compact: true,
+                          onShowProductDetails: _showProduct,
+                          quantities: _addedQuantities,
+                          onAdded: (product, [modificatorIds]) => _add(
+                            CartItem(
+                              product: product,
+                              quantity: 1,
+                              modificatorIds: modificatorIds ?? const [],
                             ),
                           ),
-                          Text(
-                            l10n.bookingPreorderHint,
-                            style: AppStyle.paraXs.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: MenuPicker(
-                        compact: true,
-                        onShowProductDetails: _showProduct,
-                        quantities: _addedQuantities,
-                        onAdded: (product, [modificatorIds]) => _add(
-                          CartItem(
-                            product: product,
-                            quantity: 1,
-                            modificatorIds: modificatorIds ?? const [],
-                          ),
-                        ),
-                        onRemoved: (product) => _changeBy(product, -1),
-                        onIncremented: (product) => _changeBy(product, 1),
-                        onDecremented: (product) => _changeBy(product, -1),
-                      ),
-                    ),
-                    Container(
-                      width: 320,
-                      decoration: const BoxDecoration(
-                        color: AppColors.white,
-                        border: Border(
-                          left: BorderSide(color: AppColors.borderDefault),
+                          onRemoved: (product) => _changeBy(product, -1),
+                          onIncremented: (product) => _changeBy(product, 1),
+                          onDecremented: (product) => _changeBy(product, -1),
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: ListView(
-                              padding: const EdgeInsets.all(AppSpace.s4),
-                              children: [
-                                if (_existing.isEmpty && _added.isEmpty)
-                                  Text(
-                                    l10n.bookingPreorderEmpty,
-                                    style: AppStyle.paraXs.copyWith(
-                                      color: AppColors.textTertiary,
-                                    ),
-                                  ),
-                                for (final line in _existing)
-                                  _Line(
-                                    name: line.nameForLang(lang),
-                                    quantity: line.quantity,
-                                    price: line.total,
-                                    struck: _removed.contains(line.id),
-                                    onRemove: _saving || line.id.isEmpty
-                                        ? null
-                                        : () => setState(() {
-                                            if (!_removed.remove(line.id)) {
-                                              _removed.add(line.id);
-                                            }
-                                          }),
-                                  ),
-                                for (var i = 0; i < _added.length; i++)
-                                  _Line(
-                                    name: _added[i].product.name,
-                                    detail: _added[i].variantNameForLang(lang),
-                                    quantity: _added[i].quantity,
-                                    price: _added[i].lineTotal,
-                                    isNew: true,
-                                    onDecrement: _saving
-                                        ? null
-                                        : () => _changeAt(i, -1),
-                                    onIncrement: _saving
-                                        ? null
-                                        : () => _changeAt(i, 1),
-                                    onRemove: _saving
-                                        ? null
-                                        : () => setState(
-                                            () => _added.removeAt(i),
-                                          ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.all(AppSpace.s4),
-                            decoration: const BoxDecoration(
-                              border: Border(
-                                top: BorderSide(color: AppColors.borderDefault),
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
+                      const SizedBox(width: AppSpace.g5),
+                      // Чек справа: уже заказанное строками «2 × …», новое —
+                      // со счётчиком, под ними сумма и красная кнопка.
+                      GlassCard(
+                        width: g.checkWidth,
+                        padding: const EdgeInsets.all(AppSpace.g6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: ListView(
+                                padding: EdgeInsets.zero,
+                                children: [
+                                  if (_existing.isEmpty && _added.isEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.all(
+                                        AppSpace.g3,
+                                      ),
                                       child: Text(
-                                        l10n.bookingPreorder,
-                                        style: AppStyle.paraXs.copyWith(
-                                          color: AppColors.textSecondary,
+                                        l10n.bookingPreorderEmpty,
+                                        style: AppStyle.label.copyWith(
+                                          color: AppColors.ink2,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ),
-                                    Text(
-                                      Money.format(_total),
-                                      style: AppStyle.labelSm.copyWith(
-                                        color: AppColors.textPrimary,
-                                      ),
+                                  for (final line in _existing)
+                                    _Line(
+                                      name: line.nameForLang(lang),
+                                      quantity: line.quantity,
+                                      price: line.total,
+                                      struck: _removed.contains(line.id),
+                                      onRemove: _saving || line.id.isEmpty
+                                          ? null
+                                          : () => setState(() {
+                                              if (!_removed.remove(line.id)) {
+                                                _removed.add(line.id);
+                                              }
+                                            }),
                                     ),
-                                  ],
+                                  for (var i = 0; i < _added.length; i++)
+                                    _Line(
+                                      name: _added[i].product.name,
+                                      detail: _added[i].variantNameForLang(
+                                        lang,
+                                      ),
+                                      quantity: _added[i].quantity,
+                                      price: _added[i].lineTotal,
+                                      isNew: true,
+                                      onDecrement: _saving
+                                          ? null
+                                          : () => _changeAt(i, -1),
+                                      onIncrement: _saving
+                                          ? null
+                                          : () => _changeAt(i, 1),
+                                      onRemove: _saving
+                                          ? null
+                                          : () => setState(
+                                              () => _added.removeAt(i),
+                                            ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const GlassHair(),
+                            const SizedBox(height: AppSpace.g4),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    l10n.bookingPreorder,
+                                    style: AppStyle.body.copyWith(
+                                      color: AppColors.ink,
+                                    ),
+                                  ),
                                 ),
-                                const SizedBox(height: AppSpace.s3),
-                                DsButton.primary(
-                                  label: l10n.save,
-                                  expand: true,
-                                  busy: _saving,
-                                  onPressed: _dirty && !_saving ? _save : null,
+                                Text(
+                                  Money.format(_total),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: AppStyle.total.copyWith(
+                                    color: AppColors.ink,
+                                  ),
                                 ),
                               ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: AppSpace.g4),
+                            GlassPrimaryButton(
+                              key: const ValueKey('preorder-save'),
+                              label: l10n.save,
+                              icon: Icons.check,
+                              busy: _saving,
+                              onPressed: _dirty && !_saving ? _save : null,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      // Колонка действий: возврат внизу справа, как на
+                      // экране заказа. На узком экране её место отдано меню —
+                      // возврат остаётся в верхней полосе.
+                      if (!g.narrow) ...[
+                        const SizedBox(width: AppSpace.g5),
+                        SizedBox(
+                          width: g.actionTileWidth,
+                          child: GlassActionColumn(
+                            bottom: GlassActionTile(
+                              key: const ValueKey('preorder-back'),
+                              label: l10n.reservations,
+                              icon: Icons.arrow_back,
+                              onPressed: () => Navigator.of(context).pop(),
+                            ),
+                            children: const [],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -335,6 +335,8 @@ class _BookingPreorderScreenState extends State<BookingPreorderScreen> {
   }
 }
 
+/// Строка чека предзаказа: уже заказанная — «2 × название … сумма» с
+/// крестиком, новая — со счётчиком, как на макете заказа.
 class _Line extends StatelessWidget {
   const _Line({
     required this.name,
@@ -358,30 +360,46 @@ class _Line extends StatelessWidget {
   final VoidCallback? onIncrement;
   final VoidCallback? onRemove;
 
+  Widget _round(IconData icon, VoidCallback? onPressed) => IconButton(
+    constraints: const BoxConstraints.tightFor(
+      width: AppLayout.touchMin,
+      height: AppLayout.touchMin,
+    ),
+    padding: EdgeInsets.zero,
+    icon: GlassGlyph.of(
+      icon,
+      size: 18,
+      color: onPressed == null ? AppColors.ink3 : AppColors.ink,
+    ),
+    onPressed: onPressed,
+  );
+
   @override
   Widget build(BuildContext context) {
-    final style = AppStyle.paraXs.copyWith(
-      color: struck ? AppColors.textTertiary : AppColors.textPrimary,
-      decoration: struck ? TextDecoration.lineThrough : null,
-    );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s2),
+    final ink = struck ? AppColors.ink3 : AppColors.ink;
+    final strike = struck ? TextDecoration.lineThrough : null;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.hair)),
+      ),
       child: Row(
         children: [
-          if (isNew) ...[
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              icon: const GlassGlyph.of(Icons.remove, size: 18),
-              onPressed: onDecrement,
+          if (!isNew)
+            SizedBox(
+              width: 38,
+              child: Text(
+                '$quantity ×',
+                maxLines: 1,
+                softWrap: false,
+                style: AppStyle.body.copyWith(
+                  color: struck ? AppColors.ink3 : AppColors.ink2,
+                  fontWeight: FontWeight.w600,
+                  decoration: strike,
+                ),
+              ),
             ),
-            Text('$quantity', style: style),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              icon: const GlassGlyph.of(Icons.add, size: 18),
-              onPressed: onIncrement,
-            ),
-          ] else
-            SizedBox(width: 32, child: Text('$quantity×', style: style)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -389,28 +407,48 @@ class _Line extends StatelessWidget {
               children: [
                 Text(
                   name,
-                  style: style.copyWith(
-                    color: isNew && !struck ? AppColors.textBrand : null,
-                  ),
+                  style: AppStyle.body.copyWith(color: ink, decoration: strike),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (detail != null)
-                  Text(
-                    detail!,
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textTertiary,
-                    ),
+                Text(
+                  [?detail, Money.format(price)].join(' · '),
+                  style: AppStyle.caption.copyWith(
+                    color: AppColors.ink3,
+                    decoration: strike,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ),
           ),
-          Text(Money.format(price), style: style),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            icon: Icon(struck ? Icons.undo : Icons.close, size: 18),
-            onPressed: onRemove,
-          ),
+          if (isNew)
+            // Счётчик таблеткой: минус, число, плюс.
+            GlassSurface(
+              level: GlassLevel.strong,
+              radius: AppRadius.pill,
+              height: AppLayout.touchMin,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _round(Icons.remove, onDecrement),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 22),
+                    child: Text(
+                      '$quantity',
+                      textAlign: TextAlign.center,
+                      style: AppStyle.body.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  _round(Icons.add, onIncrement),
+                ],
+              ),
+            ),
+          _round(struck ? Icons.arrow_back : Icons.close, onRemove),
         ],
       ),
     );

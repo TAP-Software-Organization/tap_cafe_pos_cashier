@@ -9,6 +9,7 @@ import 'package:tap_console/models/models.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/services/delivery_regions_service.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/join_tables_drawer.dart';
 import 'package:tap_console/widgets/move_order_drawer.dart';
 
@@ -300,7 +301,33 @@ void main() {
       for (final name in ['Стол 2', 'Стол 3', 'Стол 4', 'Стол 5', 'Стол 6']) {
         expect(find.text(name), findsOneWidget, reason: name);
       }
-      expect(find.byType(CheckboxListTile), findsNWidgets(5));
+      // Столы — плитками, как в окне «Пересадить» на макете; у каждого своя.
+      expect(
+        find.byWidgetPredicate((w) {
+          final key = w.key;
+          return key is ValueKey<String> && key.value.startsWith('join-table-');
+        }),
+        findsNWidgets(5),
+      );
+      // Пока ничего не выбрано, соединять нечего.
+      expect(
+        tester
+            .widget<GlassPrimaryButton>(
+              find.byKey(const ValueKey('join-apply')),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.text('Стол 3'));
+      await tester.pump();
+      expect(
+        tester
+            .widget<GlassPrimaryButton>(
+              find.byKey(const ValueKey('join-apply')),
+            )
+            .onPressed,
+        isNotNull,
+      );
     },
   );
 

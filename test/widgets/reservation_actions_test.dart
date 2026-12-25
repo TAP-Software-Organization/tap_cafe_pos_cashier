@@ -58,10 +58,10 @@ class _Floor extends TablesControlBloc {
   );
 }
 
-/// Раскрывает стол в списке: подтверждённые брони лежат под свёрнутой
-/// строкой стола, и кнопки видны только развёрнутыми.
-Future<void> _openTable(WidgetTester tester, String name) async {
-  await tester.tap(find.text(name));
+/// Открывает «Изменить» у брони: за ней стол, предзаказ, «не пришли» и
+/// отказ — действия, которым на макете строки нет своей кнопки.
+Future<void> _openChange(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('booking-change')).first);
   await tester.pumpAndSettle();
 }
 
@@ -136,6 +136,7 @@ Future<void> _pump(WidgetTester tester, Reservation booking) async {
 void main() {
   testWidgets('a booking with no table is offered one', (tester) async {
     await _pump(tester, _booking(tableId: null));
+    await _openChange(tester);
 
     expect(find.text('Назначить стол'), findsOneWidget);
     expect(find.text('Поменять стол'), findsNothing);
@@ -145,7 +146,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, _booking(tableId: 't5'));
-    await _openTable(tester, 'Стол 5');
+    await _openChange(tester);
 
     expect(find.text('Поменять стол'), findsOneWidget);
     expect(find.text('Назначить стол'), findsNothing);
@@ -160,7 +161,6 @@ void main() {
 
   testWidgets('and is offered once it is confirmed', (tester) async {
     await _pump(tester, _booking(status: 'CONFIRMED', tableId: 't5'));
-    await _openTable(tester, 'Стол 5');
 
     expect(find.text('Посадить'), findsOneWidget);
     expect(find.text('Подтвердить'), findsNothing);
@@ -174,37 +174,45 @@ void main() {
     expect(find.text('Посадить'), findsNothing);
   });
 
-  testWidgets('брони лежат по столам, и стол разворачивается', (tester) async {
-    // Расул, 19 дек 2026: в книге броней кассир ищет стол, а не фамилию.
+  testWidgets('брони идут одним списком, стол назван в строке', (tester) async {
+    // «Стекло», макет GlassBookings (25 дек 2026): книга — строки по
+    // времени без шапок столов; стол и зал стоят фишкой в самой строке, и
+    // действие видно сразу, раскрывать нечего.
     await _pumpAll(tester, [
       _booking(status: 'CONFIRMED', tableId: 't5'),
       _booking(status: 'CONFIRMED', tableId: 't5'),
     ]);
 
-    // Стол назван и говорит, сколько на нём броней; сами брони скрыты.
-    expect(find.text('Стол 5'), findsOneWidget);
-    expect(find.text('Посадить'), findsNothing);
-
-    await _openTable(tester, 'Стол 5');
-
+    expect(find.text('Стол 5 · Зал'), findsNWidgets(2));
     expect(find.text('Посадить'), findsNWidgets(2));
   });
 
-  testWidgets('стол без броней в списке не показывается', (tester) async {
-    // Зал фикстуры — один стол, и броней на нём нет: показывать нечего.
+  testWidgets('бронь без стола так и подписана', (tester) async {
     await _pumpAll(tester, [_booking(status: 'CONFIRMED', tableId: null)]);
 
-    expect(find.text('Стол 5'), findsNothing);
-    expect(find.text('Без стола'), findsOneWidget);
+    expect(find.textContaining('Стол 5'), findsNothing);
+    expect(find.text('стол не назначен'), findsOneWidget);
   });
 
-  testWidgets('неотвеченная бронь не прячется в свёрнутом столе', (
+  testWidgets('неотвеченная бронь сразу предлагает подтвердить', (
     tester,
   ) async {
     // Она ждёт человека: ради неё книгу и открывают.
     await _pumpAll(tester, [_booking(status: 'PENDING', tableId: 't5')]);
 
     expect(find.text('Подтвердить'), findsOneWidget);
+  });
+
+  testWidgets('«не пришли» и отказ — за «Изменить», и они работают', (
+    tester,
+  ) async {
+    await _pumpAll(tester, [_booking(status: 'CONFIRMED', tableId: 't5')]);
+    await _openChange(tester);
+
+    expect(find.text('Поменять стол'), findsOneWidget);
+    expect(find.byKey(const ValueKey('booking-move-preorder')), findsOneWidget);
+    expect(find.byKey(const ValueKey('booking-move-noShow')), findsOneWidget);
+    expect(find.byKey(const ValueKey('booking-move-decline')), findsOneWidget);
   });
 
   testWidgets('бронь показывает, до какого часа держат стол', (tester) async {
@@ -218,7 +226,6 @@ void main() {
         durationMinutes: 360,
       ),
     ]);
-    await _openTable(tester, 'Стол 5');
 
     expect(find.textContaining('14:00 – 20:00'), findsOneWidget);
   });
@@ -255,7 +262,6 @@ void main() {
     await _pumpAll(tester, [
       _booking(tableId: 't5', reservedFor: DateTime(2026, 12, 18, 14)),
     ]);
-    await _openTable(tester, 'Стол 5');
 
     expect(find.textContaining('14:00 – 15:30'), findsOneWidget);
   });

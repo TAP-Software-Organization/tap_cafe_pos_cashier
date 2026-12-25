@@ -7,14 +7,15 @@ import '../blocs/blocs.dart';
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
 import '../models/models.dart';
-import '../providers/language_provider.dart';
 import '../providers/reservation_provider.dart';
 import '../screens/booking_preorder_screen.dart';
 import '../utils/money.dart';
 import '../utils/colors.dart';
+import '../utils/glass_layout.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'orders_glass_dialog.dart';
 
 /// The booking book: what is expected, and what nobody has answered yet.
 Future<void> showReservationsDrawer(BuildContext context) {
@@ -24,17 +25,24 @@ Future<void> showReservationsDrawer(BuildContext context) {
   );
 }
 
-/// Книга броней разделом экрана «Заказы», а не шторкой поверх зала: тот же
-/// список, те же действия и те же условия, только во всю ширину. «Новая
-/// бронь» здесь нет — её держит красная плитка внизу правой колонки
-/// ([takeNewBooking]).
+/// Книга броней разделом экрана «Заказы», а не шторкой поверх зала: те же
+/// брони, те же действия и те же условия, только во всю ширину и как на
+/// макете GlassBookings — вкладки дней, лупа и красная «Новая бронь» в
+/// верхнем ряду, под ними брони строками по времени.
 class ReservationsPanel extends StatelessWidget {
-  const ReservationsPanel({super.key});
+  const ReservationsPanel({super.key, this.onNewBooking});
+
+  /// «Новая бронь» верхнего ряда. Null — кнопки нет.
+  final VoidCallback? onNewBooking;
 
   @override
   Widget build(BuildContext context) =>
-      const ReservationsDrawer(embedded: true);
+      ReservationsDrawer(embedded: true, onNewBooking: onNewBooking);
 }
+
+/// Вкладки книги броней. Это взгляды на один загруженный список: бокс
+/// отдаёт книгу целиком, и вкладка только выбирает из неё дни.
+enum _BookingsTab { today, tomorrow, week, past, all }
 
 /// Кто-то позвонил в кафе: спросить бронь и записать её.
 ///
@@ -63,17 +71,65 @@ Future<void> takeNewBooking(BuildContext context) async {
 }
 
 class ReservationsDrawer extends StatefulWidget {
-  const ReservationsDrawer({super.key, this.embedded = false});
+  const ReservationsDrawer({
+    super.key,
+    this.embedded = false,
+    this.onNewBooking,
+  });
 
   /// Не шторка, а раздел: без шапки, крестика и подвала (см.
   /// [ReservationsPanel]).
   final bool embedded;
+
+  /// «Новая бронь» в верхнем ряду раздела.
+  final VoidCallback? onNewBooking;
 
   @override
   State<ReservationsDrawer> createState() => _ReservationsDrawerState();
 }
 
 class _ReservationsDrawerState extends State<ReservationsDrawer> {
+  _BookingsTab _tab = _BookingsTab.today;
+  final TextEditingController _search = TextEditingController();
+  bool _searchOpen = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  static DateTime _day(DateTime at) => DateTime(at.year, at.month, at.day);
+
+  /// Попадает ли бронь на вкладку. Неделя — от сегодня до воскресенья
+  /// включительно; прошедшие — всё, что было до сегодняшнего дня.
+  static bool _onTab(Reservation booking, _BookingsTab tab, DateTime now) {
+    final today = _day(now);
+    final day = _day(booking.reservedFor.toLocal());
+    return switch (tab) {
+      _BookingsTab.today => day == today,
+      _BookingsTab.tomorrow => day == today.add(const Duration(days: 1)),
+      _BookingsTab.week =>
+        !day.isBefore(today) &&
+            day.isBefore(today.add(Duration(days: 8 - today.weekday))),
+      _BookingsTab.past => day.isBefore(today),
+      _BookingsTab.all => true,
+    };
+  }
+
+  bool _matches(Reservation booking) {
+    final query = _search.text.trim().toLowerCase();
+    if (query.isEmpty) return true;
+    final digits = query.replaceAll(RegExp(r'[^0-9]'), '');
+    // По столу тоже: в книге броней кассир часто ищет стол, а не фамилию.
+    return booking.customerName.toLowerCase().contains(query) ||
+        (booking.tableName ?? '').toLowerCase().contains(query) ||
+        (digits.isNotEmpty &&
+            booking.customerPhone
+                .replaceAll(RegExp(r'[^0-9]'), '')
+                .contains(digits));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -98,6 +154,15 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
     final provider = context.watch<ReservationProvider>();
     final bookings = provider.reservations;
 
+    final now = DateTime.now();
+    // Раздел показывает выбранную вкладку; шторка — всю книгу, как раньше.
+    final shown = [
+      for (final booking in bookings)
+        if ((!widget.embedded || _onTab(booking, _tab, now)) &&
+            _matches(booking))
+          booking,
+    ]..sort((a, b) => a.reservedFor.compareTo(b.reservedFor));
+
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -107,14 +172,16 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
             padding: EdgeInsets.symmetric(vertical: AppSpace.s6),
             child: Center(child: CircularProgressIndicator()),
           )
-        else if (bookings.isEmpty)
+        else if (shown.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(
               vertical: AppSpace.s6,
               horizontal: AppSpace.g3,
             ),
             child: Text(
-              l10n.bookingsEmpty,
+              bookings.isEmpty
+                  ? l10n.bookingsEmpty
+                  : l10n.ordersGlassBookingsNone,
               style: AppStyle.label.copyWith(
                 color: AppColors.ink2,
                 fontWeight: FontWeight.w600,
@@ -122,28 +189,21 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
             ),
           )
         else
-          for (final group in _byTable(context, bookings))
-            _TableBookings(
-              title: group.title,
-              bookings: group.bookings,
-              // Свёрнутым стол прячет работу, которая ждёт человека:
-              // бронь, на которую никто не ответил, и бронь, которой ещё
-              // не назначили стол. Такие столы открыты сразу, остальные
-              // кассир разворачивает сам.
-              startsOpen:
-                  group.tableId == null ||
-                  group.bookings.any((b) => b.isUnanswered),
-              row: (booking) => _BookingRow(
-                booking: booking,
-                onConfirm: () => _act(() => provider.confirm(booking.id)),
-                onDecline: () => _act(() => provider.cancel(booking.id)),
-                onSeat: () => _act(() => provider.seat(booking.id)),
-                onNoShow: () => _act(() => provider.noShow(booking.id)),
-                onPickTable: () => _pickTable(context, booking),
-                onPreorder: () => Navigator.of(context).push(
-                  MaterialPageRoute<bool>(
-                    builder: (_) => BookingPreorderScreen(booking: booking),
-                  ),
+          // Одним списком по времени, как на макете: вечер читается сверху
+          // вниз, а стол назван в самой строке.
+          for (final (i, booking) in shown.indexed)
+            _BookingRow(
+              booking: booking,
+              hallName: _hallOf(context, booking),
+              last: i == shown.length - 1,
+              onConfirm: () => _act(() => provider.confirm(booking.id)),
+              onDecline: () => _act(() => provider.cancel(booking.id)),
+              onSeat: () => _act(() => provider.seat(booking.id)),
+              onNoShow: () => _act(() => provider.noShow(booking.id)),
+              onPickTable: () => _pickTable(context, booking),
+              onPreorder: () => Navigator.of(context).push(
+                MaterialPageRoute<bool>(
+                  builder: (_) => BookingPreorderScreen(booking: booking),
                 ),
               ),
             ),
@@ -151,14 +211,116 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
     );
 
     if (widget.embedded) {
-      // Один лист на экран: книга целиком в стеклянной карточке.
-      return GlassCard(
-        padding: EdgeInsets.zero,
-        clip: true,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpace.g5),
-          child: body,
-        ),
+      final narrow = GlassLayout.of(context).narrow;
+      final onNew = widget.onNewBooking;
+      final folded = !_searchOpen && _search.text.isEmpty;
+      String count(_BookingsTab tab) =>
+          '${bookings.where((b) => _onTab(b, tab, now)).length}';
+      String? alert(_BookingsTab tab) {
+        final n = bookings
+            .where((b) => b.isUnanswered && _onTab(b, tab, now))
+            .length;
+        return n > 0 && tab != _tab ? '$n' : null;
+      }
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: AppLayout.control,
+            child: Row(
+              children: [
+                Expanded(
+                  child: GlassTabs<_BookingsTab>(
+                    moreLabel: l10n.glassMore,
+                    value: _tab,
+                    onChanged: (tab) => setState(() => _tab = tab),
+                    tabs: [
+                      GlassTab(
+                        value: _BookingsTab.today,
+                        label: l10n.ordersGlassToday,
+                        count: count(_BookingsTab.today),
+                        alert: alert(_BookingsTab.today),
+                      ),
+                      GlassTab(
+                        value: _BookingsTab.tomorrow,
+                        label: l10n.ordersGlassTomorrow,
+                        count: count(_BookingsTab.tomorrow),
+                        alert: alert(_BookingsTab.tomorrow),
+                      ),
+                      GlassTab(
+                        value: _BookingsTab.week,
+                        label: l10n.ordersGlassThisWeek,
+                        count: count(_BookingsTab.week),
+                        alert: alert(_BookingsTab.week),
+                      ),
+                      GlassTab(
+                        value: _BookingsTab.past,
+                        label: l10n.ordersGlassPast,
+                      ),
+                      // Бронь на следующий месяц не попадает ни в один из
+                      // дней выше — здесь книга целиком.
+                      GlassTab(
+                        value: _BookingsTab.all,
+                        label: l10n.all,
+                        alert: alert(_BookingsTab.all),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpace.g3),
+                if (folded)
+                  GlassIconButton(
+                    key: const ValueKey('bookings-search-open'),
+                    icon: Icons.search,
+                    tooltip: l10n.ordersGlassFindBooking,
+                    onPressed: () => setState(() => _searchOpen = true),
+                  )
+                else
+                  OrdersGlassSearchField(
+                    fieldKey: const ValueKey('bookings-search'),
+                    controller: _search,
+                    hintText: l10n.ordersGlassFindBooking,
+                    width: narrow ? 190 : 240,
+                    autofocus: true,
+                    onChanged: (_) => setState(() {}),
+                    onClose: () => setState(() {
+                      _search.clear();
+                      _searchOpen = false;
+                    }),
+                  ),
+                if (onNew != null) ...[
+                  const SizedBox(width: AppSpace.g3),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: narrow ? 170 : 220),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: GlassPrimaryButton.compact(
+                        key: const ValueKey('orders-new-order'),
+                        label: l10n.bookingNew,
+                        icon: Icons.add,
+                        radius: AppRadius.pill,
+                        onPressed: onNew,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpace.g4),
+          // Один лист на экран: книга целиком в стеклянной карточке.
+          Expanded(
+            child: GlassCard(
+              padding: EdgeInsets.zero,
+              clip: true,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpace.g5),
+                child: body,
+              ),
+            ),
+          ),
+        ],
       );
     }
 
@@ -169,9 +331,10 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          DsButton.primary(
+          GlassPrimaryButton.compact(
             label: l10n.bookingNew,
             icon: Icons.add,
+            radius: AppRadius.pill,
             onPressed: () => takeNewBooking(context),
           ),
         ],
@@ -180,49 +343,15 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
     );
   }
 
-  /// Брони, разложенные по столам (Расул, 19 дек 2026).
-  ///
-  /// Стол без броней не показывается вовсе: список столов, из которого
-  /// заняты три, — это список, в котором кассир ищет глазами те самые три.
-  /// Порядок — как в зале, чтобы столы шли привычной чередой, а не по
-  /// алфавиту.
-  List<({String? tableId, String title, List<Reservation> bookings})> _byTable(
-    BuildContext context,
-    List<Reservation> bookings,
-  ) {
+  /// Зал стола брони — для подписи «Стол 12 · Основной». Null, когда стола
+  /// нет или зал ещё не загружен.
+  String? _hallOf(BuildContext context, Reservation booking) {
+    final id = booking.tableId;
+    if (id == null) return null;
     final floor = context.read<TablesControlBloc>().state;
-    final order = <String, int>{
-      for (final (i, table) in floor.tables.indexed) table.id: i,
-    };
-
-    final byTable = <String?, List<Reservation>>{};
-    for (final booking in bookings) {
-      byTable.putIfAbsent(booking.tableId, () => []).add(booking);
-    }
-
-    final ids = byTable.keys.toList()
-      ..sort((a, b) {
-        // Брони без стола — первыми: с ними и работают.
-        if (a == null) return -1;
-        if (b == null) return 1;
-        return (order[a] ?? 1 << 30).compareTo(order[b] ?? 1 << 30);
-      });
-
-    final l10n = l10nOf(context);
-    return [
-      for (final id in ids)
-        (
-          tableId: id,
-          title: id == null
-              ? l10n.bookingsNoTable
-              : (byTable[id]!.first.tableName ??
-                    floor.tables.where((t) => t.id == id).firstOrNull?.name ??
-                    l10n.bookingsNoTable),
-          // Внутри стола — по времени: вечер читается сверху вниз.
-          bookings: byTable[id]!
-            ..sort((a, b) => a.reservedFor.compareTo(b.reservedFor)),
-        ),
-    ];
+    final table = floor.tables.where((t) => t.id == id).firstOrNull;
+    if (table == null) return null;
+    return floor.halls.where((h) => h.id == table.hallId).firstOrNull?.name;
   }
 
   Future<void> _pickTable(BuildContext context, Reservation booking) async {
@@ -236,120 +365,71 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
 
     final chosen = await showDialog<String>(
       context: context,
-      builder: (context) => SimpleDialog(
-        backgroundColor: AppColors.white,
-        title: Text(l10nOfRead(context).bookingAssignTable),
-        children: [
-          for (final table in tables)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, table.id),
-              child: Text(
-                '${table.name} · ${l10nOfRead(context).seatsCount(table.seats)}',
-                style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-              ),
+      builder: (context) {
+        final l10n = l10nOfRead(context);
+        return OrdersGlassDialog(
+          title: l10n.bookingAssignTable,
+          width: 420,
+          actions: [
+            GlassPill(
+              label: l10n.cancel,
+              expand: true,
+              blur: false,
+              onPressed: () => Navigator.pop(context),
             ),
-        ],
-      ),
+          ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, table) in tables.indexed) ...[
+                if (i > 0) const GlassHair(),
+                InkWell(
+                  borderRadius: BorderRadius.circular(AppRadius.chip),
+                  onTap: () => Navigator.pop(context, table.id),
+                  child: SizedBox(
+                    height: AppLayout.control,
+                    child: Row(
+                      children: [
+                        const SizedBox(width: AppSpace.g3),
+                        Expanded(
+                          child: Text(
+                            '${table.name} · ${l10n.seatsCount(table.seats)}',
+                            style: AppStyle.body.copyWith(color: AppColors.ink),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const GlassGlyph(
+                          GlassIcons.chevR,
+                          size: 18,
+                          color: AppColors.ink3,
+                        ),
+                        const SizedBox(width: AppSpace.g3),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
     if (chosen == null) return;
     await _act(() => provider.setTable(booking.id, chosen));
   }
 }
 
-/// Стол и его брони под свёрнутой строкой.
-///
-/// В заголовке — то, за чем кассир сюда и смотрит: сколько броней на столе,
-/// на какой час ближайшая, и есть ли среди них неотвеченная. Этого хватает,
-/// чтобы не разворачивать половину списка.
-class _TableBookings extends StatefulWidget {
-  const _TableBookings({
-    required this.title,
-    required this.bookings,
-    required this.row,
-    required this.startsOpen,
-  });
+/// Что можно сделать с бронью из «Изменить».
+enum _BookingMove { table, preorder, noShow, decline }
 
-  final String title;
-  final List<Reservation> bookings;
-  final Widget Function(Reservation booking) row;
-  final bool startsOpen;
-
-  @override
-  State<_TableBookings> createState() => _TableBookingsState();
-}
-
-class _TableBookingsState extends State<_TableBookings> {
-  late bool _open = widget.startsOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = l10nOf(context);
-    final unanswered = widget.bookings.where((b) => b.isUnanswered).length;
-    final soonest = widget.bookings
-        .map((b) => b.reservedFor)
-        .reduce((a, b) => a.isBefore(b) ? a : b);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        InkWell(
-          onTap: () => setState(() => _open = !_open),
-          child: Padding(
-            // 44 px под палец: строка стола — это кнопка.
-            padding: const EdgeInsets.symmetric(
-              vertical: AppSpace.g5,
-              horizontal: AppSpace.g3,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  _open ? Icons.expand_less : Icons.expand_more,
-                  size: 22,
-                  color: AppColors.ink2,
-                ),
-                const SizedBox(width: AppSpace.s2),
-                Expanded(
-                  child: Text(
-                    widget.title,
-                    style: AppStyle.body.copyWith(
-                      color: AppColors.ink,
-                      fontWeight: FontWeight.w800,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                // Неотвеченная бронь ждёт человека, поэтому она в заголовке
-                // и видна со свёрнутого стола.
-                if (unanswered > 0) ...[
-                  GlassCountBadge(label: '$unanswered'),
-                  const SizedBox(width: AppSpace.s2),
-                ],
-                Text(
-                  l10n.bookingsOnTable(widget.bookings.length, _clock(soonest)),
-                  style: AppStyle.caption.copyWith(color: AppColors.ink2),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (_open)
-          for (final booking in widget.bookings) widget.row(booking),
-        const GlassHair(),
-      ],
-    );
-  }
-
-  static String _clock(DateTime at) {
-    final local = at.toLocal();
-    return '${local.hour.toString().padLeft(2, '0')}:'
-        '${local.minute.toString().padLeft(2, '0')}';
-  }
-}
-
+/// Строка брони, как на макете GlassBookings: час, гость, стол с гостями и
+/// пояснением, справа — состояние, следующий шаг чёрной кнопкой и
+/// «Изменить», за которой остальные действия.
 class _BookingRow extends StatelessWidget {
   const _BookingRow({
+    super.key,
     required this.booking,
     required this.onConfirm,
     required this.onDecline,
@@ -357,9 +437,13 @@ class _BookingRow extends StatelessWidget {
     required this.onNoShow,
     required this.onPickTable,
     required this.onPreorder,
+    this.hallName,
+    this.last = false,
   });
 
   final Reservation booking;
+  final String? hallName;
+  final bool last;
   final VoidCallback onPreorder;
   final VoidCallback onConfirm;
   final VoidCallback onDecline;
@@ -379,73 +463,157 @@ class _BookingRow extends StatelessWidget {
     };
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = l10nOf(context);
-    final (label, tone) = _status(context);
-    // «18 дек, 14:00 – 20:00»: до какого часа стол держат, видно сразу —
-    // иначе зал не знает, когда его можно отдать следующим гостям.
-    final ends = booking.reservedFor.add(
-      Duration(minutes: booking.durationMinutes),
-    );
-    final when =
-        '${DateFormat('d MMM, HH:mm').format(booking.reservedFor)}'
-        ' – ${DateFormat('HH:mm').format(ends)}';
+  /// Что с едой брони: одной строкой вместо прежней панели с блюдами. Сами
+  /// блюда — на экране предзаказа («Изменить» → предзаказ).
+  String _preorderLine(AppLocalizations l10n) {
+    final preorder = booking.preorder;
+    if (!booking.hasPreorder || preorder == null) {
+      return l10n.ordersGlassNoPreorder;
+    }
+    final clock = DateFormat('HH:mm');
+    // The hour comes from the server, which owns the delay. When it does not
+    // name one, the line says the food is waiting rather than inventing a
+    // time it cannot know.
+    final timing = preorder.isCancelled
+        ? l10n.bookingPreorderCancelled
+        : preorder.isCooking
+        ? l10n.bookingPreorderCooking(clock.format(preorder.sentAt!))
+        : booking.preorderDueAt != null
+        ? l10n.bookingPreorderWaiting(clock.format(booking.preorderDueAt!))
+        : l10n.bookingPreorderHeld;
+    return '${l10n.ordersGlassPreorderFor(Money.format(preorder.total))}'
+        ' · ${timing.toLowerCase()}';
+  }
 
-    Widget action(
-      String text,
-      VoidCallback onPressed, {
-      GlassPillTone tone = GlassPillTone.strong,
-      IconData? icon,
-    }) => GlassPill(
-      label: text,
-      icon: icon,
-      tone: tone,
-      height: AppLayout.control,
-      horizontalPadding: AppSpace.g6,
-      blur: false,
-      onPressed: onPressed,
-    );
+  /// «Изменить»: стол, предзаказ, «не пришли», отказ — те же действия и при
+  /// тех же условиях, что стояли кнопками в строке.
+  Future<void> _openMenu(BuildContext context) async {
+    final l10n = l10nOfRead(context);
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final origin = box.localToGlobal(Offset.zero, ancestor: overlay);
 
-    // Действия брони — те же шесть и при тех же условиях. Справа в строке,
-    // как на макете: чёрное — следующий шаг, остальные белые, отказ красным
-    // текстом. Не помещаются — переносятся под строку.
-    final actions = <Widget>[
-      if (booking.isOpen) ...[
-        if (booking.isUnanswered)
-          action(l10n.bookingConfirm, onConfirm, tone: GlassPillTone.selected),
-        // Seating needs somewhere to sit, which is the one thing a
-        // booking from outside never arrives with — and an answer
-        // first. Seating one nobody had agreed to took the table and
-        // started the kitchen, leaving "confirm" still offered on a
-        // party already eating.
-        if (booking.hasTable && !booking.isUnanswered)
-          action(l10n.bookingSeat, onSeat, tone: GlassPillTone.selected),
+    PopupMenuItem<_BookingMove> item(
+      _BookingMove move,
+      String label,
+      GlassIcons icon, {
+      bool danger = false,
+    }) {
+      final color = danger ? AppColors.tintInk : AppColors.ink;
+      return PopupMenuItem<_BookingMove>(
+        key: ValueKey('booking-move-${move.name}'),
+        value: move,
+        height: AppLayout.control,
+        child: Row(
+          children: [
+            GlassGlyph(icon, size: 20, color: color),
+            const SizedBox(width: AppSpace.g5),
+            Text(label, style: AppStyle.body.copyWith(color: color)),
+          ],
+        ),
+      );
+    }
+
+    final picked = await showMenu<_BookingMove>(
+      context: context,
+      color: AppColors.solid,
+      elevation: 6,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+      ),
+      position: RelativeRect.fromRect(
+        Rect.fromLTWH(
+          origin.dx,
+          origin.dy + box.size.height + 6,
+          box.size.width,
+          0,
+        ),
+        Offset.zero & overlay.size,
+      ),
+      items: [
         // Giving a booking its table and moving it to another are
         // different things to be about to do.
-        action(
+        item(
+          _BookingMove.table,
           booking.hasTable ? l10n.bookingChangeTable : l10n.bookingAssignTable,
-          onPickTable,
-          icon: Icons.edit_outlined,
+          GlassIcons.tables,
         ),
         // Предзаказ берут, пока еда не ушла на кухню: после посадки
         // блюда дописывают в заказ стола.
         if (booking.preorder?.isCooking != true)
-          action(
+          item(
+            _BookingMove.preorder,
             booking.hasPreorder
                 ? l10n.bookingEditPreorder
                 : l10n.bookingAddPreorder,
-            onPreorder,
+            GlassIcons.receipt,
           ),
-        action(l10n.bookingNoShow, onNoShow),
-        action(l10n.bookingDecline, onDecline, tone: GlassPillTone.danger),
+        item(_BookingMove.noShow, l10n.bookingNoShow, GlassIcons.clock),
+        item(
+          _BookingMove.decline,
+          l10n.bookingDecline,
+          GlassIcons.x,
+          danger: true,
+        ),
       ],
-    ];
+    );
+    switch (picked) {
+      case _BookingMove.table:
+        onPickTable();
+      case _BookingMove.preorder:
+        onPreorder();
+      case _BookingMove.noShow:
+        onNoShow();
+      case _BookingMove.decline:
+        onDecline();
+      case null:
+        break;
+    }
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final (label, tone) = _status(context);
+    // «14:00 – 20:00»: до какого часа стол держат, видно сразу — иначе зал
+    // не знает, когда его можно отдать следующим гостям.
     final local = booking.reservedFor.toLocal();
+    final ends = local.add(Duration(minutes: booking.durationMinutes));
+    final range =
+        '${DateFormat('HH:mm').format(local)} – ${DateFormat('HH:mm').format(ends)}';
     final note = (booking.notes ?? '').trim();
+    final table = booking.tableName;
+
+    // Следующий шаг — чёрной кнопкой. Seating needs somewhere to sit, which
+    // is the one thing a booking from outside never arrives with — and an
+    // answer first. Seating one nobody had agreed to took the table and
+    // started the kitchen, leaving "confirm" still offered on a party
+    // already eating.
+    final Widget? next = !booking.isOpen
+        ? null
+        : booking.isUnanswered
+        ? GlassPill(
+            key: const ValueKey('booking-confirm'),
+            label: l10n.bookingConfirm,
+            tone: GlassPillTone.selected,
+            horizontalPadding: AppSpace.g6,
+            blur: false,
+            onPressed: onConfirm,
+          )
+        : booking.hasTable
+        ? GlassPill(
+            key: const ValueKey('booking-seat'),
+            label: l10n.bookingSeat,
+            tone: GlassPillTone.selected,
+            horizontalPadding: AppSpace.g6,
+            blur: false,
+            onPressed: onSeat,
+          )
+        : null;
 
     final time = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -454,7 +622,11 @@ class _BookingRow extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Text(
             DateFormat('HH:mm').format(local),
-            style: AppStyle.total.copyWith(color: AppColors.ink, fontSize: 26),
+            style: AppStyle.total.copyWith(
+              color: AppColors.ink,
+              fontSize: 26,
+              height: 30 / 26,
+            ),
             maxLines: 1,
           ),
         ),
@@ -473,19 +645,24 @@ class _BookingRow extends StatelessWidget {
     );
 
     final who = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           booking.customerName,
-          style: AppStyle.body.copyWith(color: AppColors.ink),
+          style: AppStyle.body.copyWith(
+            color: AppColors.ink,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 2),
         Text(
           booking.customerPhone,
-          style: AppStyle.caption.copyWith(color: AppColors.ink2),
+          style: AppStyle.caption.copyWith(color: AppColors.ink3),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -493,6 +670,7 @@ class _BookingRow extends StatelessWidget {
     );
 
     final what = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -500,7 +678,9 @@ class _BookingRow extends StatelessWidget {
           children: [
             Flexible(
               child: GlassChip(
-                label: booking.tableName ?? l10n.bookingNoTable,
+                label: table == null
+                    ? l10n.bookingNoTable
+                    : [table, ?hallName].join(' · '),
                 kind: GlassChipKind.book,
               ),
             ),
@@ -508,91 +688,104 @@ class _BookingRow extends StatelessWidget {
             Flexible(
               child: Text(
                 l10n.bookingGuests(booking.guestsCount),
-                style: AppStyle.label.copyWith(color: AppColors.ink),
+                style: AppStyle.label.copyWith(color: AppColors.ink2),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
-        // «18 дек, 14:00 – 20:00»: до какого часа стол держат, и то, что
-        // гость просил.
+        const SizedBox(height: 6),
         Text(
-          [when, if (note.isNotEmpty) note].join(' · '),
-          style: AppStyle.caption.copyWith(color: AppColors.ink2),
-          maxLines: 2,
+          [range, _preorderLine(l10n), if (note.isNotEmpty) note].join(' · '),
+          style: AppStyle.caption.copyWith(color: AppColors.ink3),
+          maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
       ],
     );
 
-    final status = GlassChip(label: label, kind: tone);
+    final actions = <Widget>[
+      GlassChip(label: label, kind: tone),
+      ?next,
+      if (booking.isOpen)
+        Builder(
+          builder: (context) => GlassPill(
+            key: const ValueKey('booking-change'),
+            label: l10n.ordersGlassBookingChange,
+            icon: Icons.edit_outlined,
+            horizontalPadding: AppSpace.g6,
+            blur: false,
+            onPressed: () => _openMenu(context),
+          ),
+        ),
+    ];
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.g5,
-        vertical: AppSpace.g6,
-      ),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.hair)),
+      constraints: const BoxConstraints(minHeight: 102),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.g3),
+      decoration: BoxDecoration(
+        border: last
+            ? null
+            : const Border(bottom: BorderSide(color: AppColors.hair)),
       ),
       child: LayoutBuilder(
         builder: (context, box) {
-          final wide = box.maxWidth >= 620;
-          final preorder = booking.hasPreorder
-              ? Padding(
-                  padding: const EdgeInsets.only(top: AppSpace.g4),
-                  child: _PreorderPanel(
-                    preorder: booking.preorder!,
-                    booking: booking,
-                  ),
-                )
-              : null;
+          // Шторка и узкий экран: действия встают своим рядом под строкой.
+          final beside = box.maxWidth >= 820;
+          final compact = box.maxWidth < 560;
           final buttons = Wrap(
-            spacing: AppSpace.g3,
+            spacing: AppSpace.g4,
             runSpacing: AppSpace.g3,
-            alignment: wide ? WrapAlignment.end : WrapAlignment.start,
             crossAxisAlignment: WrapCrossAlignment.center,
-            children: [status, ...actions],
+            children: actions,
           );
-          if (!wide) {
-            // Узкая шторка: то же самое столбиком.
-            return Column(
+          final main = Row(
+            children: [
+              SizedBox(width: compact ? 76 : 92, child: time),
+              if (compact)
+                Expanded(child: who)
+              else ...[
+                SizedBox(width: 170, child: who),
+                const SizedBox(width: 18),
+                Expanded(flex: 2, child: what),
+              ],
+              // Действия в строке держат свою ширину, пока она есть; на
+              // тесной строке ужимаются целиком, а не выпадают за край.
+              if (beside) ...[
+                const SizedBox(width: 16),
+                Flexible(
+                  flex: 3,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final (i, action) in actions.indexed) ...[
+                          if (i > 0) const SizedBox(width: AppSpace.g4),
+                          action,
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          );
+          if (beside) return SizedBox(height: 102, child: main);
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.g6),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(width: 92, child: time),
-                    Expanded(child: who),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.g3),
-                what,
-                ?preorder,
+                main,
+                if (compact) ...[const SizedBox(height: AppSpace.g3), what],
                 const SizedBox(height: AppSpace.g4),
                 buttons,
               ],
-            );
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  SizedBox(width: 110, child: time),
-                  SizedBox(width: 170, child: who),
-                  const SizedBox(width: AppSpace.g5),
-                  Expanded(flex: 2, child: what),
-                  const SizedBox(width: AppSpace.g5),
-                  Expanded(flex: 3, child: buttons),
-                ],
-              ),
-              ?preorder,
-            ],
+            ),
           );
         },
       ),
@@ -759,111 +952,21 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
         minutes >= 15 &&
         !tooLong;
 
-    return AlertDialog(
-      backgroundColor: AppColors.white,
-      title: Text(l10n.bookingNew, style: AppStyle.h4Semibold),
-      content: SizedBox(
-        width: 380,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // No autofocus: on a touch till that would raise the
-            // operating system's keyboard over the dialog before the host has
-            // read a word of it. They tap the field when they mean to type.
-            TextField(
-              controller: _name,
-              decoration: InputDecoration(labelText: l10n.bookingGuestName),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: AppSpace.s3),
-            TextField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(labelText: l10n.bookingPhone),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: AppSpace.s3),
-            TextField(
-              controller: _guests,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l10n.bookingGuestsCount),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: AppSpace.s3),
-            InkWell(
-              onTap: _pickWhen,
-              child: InputDecorator(
-                decoration: InputDecoration(labelText: l10n.bookingWhen),
-                child: Text(
-                  DateFormat('d MMM, HH:mm').format(_when),
-                  style: AppStyle.labelSm.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpace.s3),
-            // Два времени в строку: кассир читает бронь одним движением —
-            // «с 14:00 до 20:00», — а не собирает её из поля и настройки.
-            Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: _pickUntil,
-                    child: InputDecorator(
-                      decoration: InputDecoration(
-                        labelText: l10n.bookingUntil,
-                        // Крестик только когда есть что снимать: иначе он
-                        // обещает действие, которого нет.
-                        suffixIcon: _until == null
-                            ? null
-                            : IconButton(
-                                icon: const GlassGlyph.of(
-                                  Icons.close,
-                                  size: 18,
-                                ),
-                                tooltip: l10n.bookingClearEnd,
-                                onPressed: () => setState(() => _until = null),
-                              ),
-                      ),
-                      child: Text(
-                        _until == null
-                            ? l10n.bookingUntilAny
-                            : DateFormat('HH:mm').format(_until!),
-                        style: AppStyle.labelSm.copyWith(
-                          color: _until == null
-                              ? AppColors.textTertiary
-                              : AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpace.s3),
-                Expanded(
-                  child: Text(
-                    tooLong ? l10n.bookingTooLong : _spell(l10n),
-                    style: AppStyle.paraXs.copyWith(
-                      color: tooLong
-                          ? AppColors.textError
-                          : AppColors.textTertiary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.s3),
-            TextField(
-              controller: _notes,
-              decoration: InputDecoration(labelText: l10n.bookingNotes),
-            ),
-          ],
-        ),
-      ),
+    final gap = const SizedBox(height: AppSpace.g3);
+    return OrdersGlassDialog(
+      title: l10n.bookingNew,
+      width: 460,
       actions: [
-        DsButton(label: l10n.cancel, onPressed: () => Navigator.pop(context)),
-        DsButton.primary(
+        GlassPill(
+          label: l10n.cancel,
+          expand: true,
+          blur: false,
+          onPressed: () => Navigator.pop(context),
+        ),
+        GlassPrimaryButton(
+          key: const ValueKey('booking-new-save'),
           label: l10n.bookingNew,
+          height: AppLayout.control,
           onPressed: ready
               ? () => Navigator.pop(
                   context,
@@ -881,115 +984,105 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
               : null,
         ),
       ],
-    );
-  }
-}
-
-/// The food that came with the booking.
-///
-/// Sits on the card rather than a screen away: a table for two with nine
-/// dishes behind it is a different answer from a table for two, and the till
-/// gives that answer before the kitchen ever hears about it.
-class _PreorderPanel extends StatelessWidget {
-  const _PreorderPanel({required this.preorder, required this.booking});
-
-  final Preorder preorder;
-  final Reservation booking;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = l10nOf(context);
-    final lang = LanguageProvider.instance.lang;
-    final clock = DateFormat('HH:mm');
-
-    // The hour comes from the server, which owns the delay. When it does not
-    // name one, the badge says the food is waiting rather than inventing a
-    // time it cannot know.
-    final (String timing, DsTone tone) = preorder.isCancelled
-        ? (l10n.bookingPreorderCancelled, DsTone.error)
-        : preorder.isCooking
-        ? (
-            l10n.bookingPreorderCooking(clock.format(preorder.sentAt!)),
-            DsTone.success,
-          )
-        : booking.preorderDueAt != null
-        ? (
-            l10n.bookingPreorderWaiting(clock.format(booking.preorderDueAt!)),
-            DsTone.warning,
-          )
-        : (l10n.bookingPreorderHeld, DsTone.warning);
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.s2),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundBrandSoft,
-        borderRadius: BorderRadius.circular(AppRadius.r8),
-      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // No autofocus: on a touch till that would raise the
+          // operating system's keyboard over the dialog before the host has
+          // read a word of it. They tap the field when they mean to type.
+          TextField(
+            controller: _name,
+            style: ordersGlassInputText,
+            decoration: ordersGlassInput(label: l10n.bookingGuestName),
+            onChanged: (_) => setState(() {}),
+          ),
+          gap,
           Row(
             children: [
               Expanded(
-                child: Text(
-                  '${l10n.bookingPreorder} · №${preorder.publicNumber}',
-                  style: AppStyle.paraXs.copyWith(color: AppColors.textBrand),
+                flex: 3,
+                child: TextField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  style: ordersGlassInputText,
+                  decoration: ordersGlassInput(label: l10n.bookingPhone),
+                  onChanged: (_) => setState(() {}),
                 ),
               ),
-              DsBadge(label: timing, tone: tone),
+              const SizedBox(width: AppSpace.g3),
+              Expanded(
+                flex: 2,
+                child: TextField(
+                  controller: _guests,
+                  keyboardType: TextInputType.number,
+                  style: ordersGlassInputText,
+                  decoration: ordersGlassInput(label: l10n.bookingGuestsCount),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 4),
-          for (final line in preorder.items)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${line.quantity}×',
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          line.nameForLang(lang),
-                          style: AppStyle.paraXs.copyWith(
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        if ((line.note ?? '').trim().isNotEmpty)
-                          Text(
-                            line.note!.trim(),
-                            style: AppStyle.paraXs.copyWith(
-                              color: AppColors.textBrand,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    Money.format(line.total),
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
+          gap,
+          // Два времени в строку: кассир читает бронь одним движением —
+          // «с 14:00 до 20:00», — а не собирает её из поля и настройки.
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: GlassInfoRow(
+                  key: const ValueKey('booking-when'),
+                  icon: Icons.event_outlined,
+                  title: DateFormat('d MMM, HH:mm').format(_when),
+                  subtitle: l10n.bookingWhen,
+                  onTap: _pickWhen,
+                ),
               ),
+              const SizedBox(width: AppSpace.g3),
+              Expanded(
+                flex: 2,
+                child: GlassInfoRow(
+                  key: const ValueKey('booking-until'),
+                  icon: Icons.schedule,
+                  title: _until == null
+                      ? l10n.bookingUntilAny
+                      : DateFormat('HH:mm').format(_until!),
+                  subtitle: l10n.bookingUntil,
+                  onTap: _pickUntil,
+                  // Крестик только когда есть что снимать: иначе он
+                  // обещает действие, которого нет.
+                  trailing: _until == null
+                      ? null
+                      : IconButton(
+                          tooltip: l10n.bookingClearEnd,
+                          constraints: const BoxConstraints.tightFor(
+                            width: AppLayout.touchMin,
+                            height: AppLayout.touchMin,
+                          ),
+                          padding: EdgeInsets.zero,
+                          icon: const GlassGlyph.of(
+                            Icons.close,
+                            size: 18,
+                            color: AppColors.ink2,
+                          ),
+                          onPressed: () => setState(() => _until = null),
+                        ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.g2),
+          Text(
+            tooLong ? l10n.bookingTooLong : _spell(l10n),
+            style: AppStyle.caption.copyWith(
+              color: tooLong ? AppColors.tintInk : AppColors.ink3,
             ),
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              Money.format(preorder.total),
-              style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-            ),
+          ),
+          gap,
+          TextField(
+            controller: _notes,
+            style: ordersGlassInputText,
+            decoration: ordersGlassInput(label: l10n.bookingNotes),
           ),
         ],
       ),
