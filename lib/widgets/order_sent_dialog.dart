@@ -12,8 +12,9 @@ import '../utils/money.dart';
 import '../utils/order_number.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
-import 'buttons.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import 'menu_cart_sidebar.dart' show orderTypeLabel;
+import 'package:tap_console/widgets/glass_order_parts.dart';
 
 /// What was just sent, as a receipt.
 ///
@@ -83,12 +84,15 @@ class OrderSentDialog extends StatelessWidget {
     final l10n = l10nOf(context);
     final lang = LanguageProvider.instance.lang;
 
+    // Карточка «Стекла»: заголовок, строки чека как на экране заказа,
+    // итог и внизу действия — закрыть и одно главное.
     return Center(
       child: Container(
         width: 520,
+        margin: const EdgeInsets.all(AppSpace.g5),
         decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(28),
+          color: AppColors.solid,
+          borderRadius: BorderRadius.circular(AppRadius.card),
           boxShadow: const [
             BoxShadow(
               color: Color(0x380E121B),
@@ -98,288 +102,175 @@ class OrderSentDialog extends StatelessWidget {
           ],
         ),
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 18),
-              child: Row(
-                children: [
-                  Container(
-                    height: 48,
-                    width: 48,
-                    decoration: const BoxDecoration(
-                      color: AppColors.backgroundSuccessSoft,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.check,
-                      size: 26,
-                      color: AppColors.backgroundSuccess,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          orderNumber != null
-                              ? l10n.orderNumberSent(
-                                  publicOrderNumber(orderNumber!),
-                                )
-                              : l10n.orderSubmitted,
-                          style: AppStyle.h4Semibold.copyWith(
-                            color: AppColors.textPrimary,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          [
-                            if (tableName != null) tableName!,
-                            orderTypeLabel(l10n, orderType),
-                          ].join(' · '),
-                          style: AppStyle.b2Medium.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (game case final game?)
-              Container(
-                key: const ValueKey('order-sent-game'),
-                margin: const EdgeInsets.fromLTRB(24, 0, 24, 18),
-                padding: const EdgeInsets.all(AppSpace.s3),
-                decoration: BoxDecoration(
-                  color: game.started
-                      ? AppColors.backgroundSuccessSoft
-                      : AppColors.backgroundErrorSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.r12),
-                ),
-                child: Row(
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Icon(
-                      game.started
-                          ? Icons.timer_outlined
-                          : Icons.timer_off_outlined,
-                      size: 20,
-                      color: game.started
-                          ? AppColors.textSuccess
-                          : AppColors.textError,
+                    Container(
+                      height: 52,
+                      width: 52,
+                      decoration: const BoxDecoration(
+                        color: AppColors.okSoft,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: const GlassGlyph.of(
+                        Icons.check,
+                        size: 26,
+                        color: AppColors.ok,
+                      ),
                     ),
-                    const SizedBox(width: AppSpace.s2),
+                    const SizedBox(width: 14),
                     Expanded(
-                      child: Text(
-                        game.text,
-                        style: AppStyle.b2Medium.copyWith(
-                          color: game.started
-                              ? AppColors.textSuccess
-                              : AppColors.textError,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            orderNumber != null
+                                ? l10n.orderNumberSent(
+                                    publicOrderNumber(orderNumber!),
+                                  )
+                                : l10n.orderSubmitted,
+                            style: AppStyle.title.copyWith(
+                              fontSize: 24,
+                              height: 30 / 24,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.ink,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            [
+                              if (tableName != null) tableName!,
+                              orderTypeLabel(l10n, orderType),
+                            ].join(' · '),
+                            style: AppStyle.body.copyWith(
+                              color: AppColors.ink2,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ),
-            // Capped and scrollable: a table of six ordering twenty dishes
-            // must not push the buttons off the screen.
-            Flexible(
-              child: Container(
-                constraints: const BoxConstraints(maxHeight: 300),
-                decoration: const BoxDecoration(
-                  border: Border(
-                    top: BorderSide(color: AppColors.backgroundSecondary),
-                  ),
-                ),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final item in lines)
-                        _ReceiptLine(
-                          item: item,
-                          details: _details(item, lang),
-                          name: item.product.getNameForLang(lang),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.borderDefault)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        l10n.total,
-                        style: AppStyle.b2Medium.copyWith(
-                          color: AppColors.textTertiary,
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        Money.format(total),
-                        style: AppStyle.h3Semibold.copyWith(
-                          color: AppColors.accentBrand,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  // Nothing reaches the kitchen until a waiter takes it, so
-                  // the copy says what is still to happen, not "sent".
-                  Text(
-                    footnote,
-                    style: AppStyle.b3Medium.copyWith(
-                      color: AppColors.textTertiary,
+                const SizedBox(height: 16),
+                if (game case final game?)
+                  Container(
+                    key: const ValueKey('order-sent-game'),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(AppSpace.s3),
+                    decoration: BoxDecoration(
+                      color: game.started ? AppColors.okSoft : AppColors.tint,
+                      borderRadius: BorderRadius.circular(AppRadius.inner),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppPressable(
-                          onPressed: onClose,
-                          borderRadius: BorderRadius.circular(AppRadius.r14),
-                          child: Container(
-                            height: 52,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: AppColors.white,
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.r14,
-                              ),
-                              border: Border.all(
-                                color: AppColors.borderDefault,
-                              ),
-                            ),
-                            child: Text(
-                              l10n.close,
-                              style: AppStyle.b1Semibold.copyWith(
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
+                    child: Row(
+                      children: [
+                        GlassGlyph.of(
+                          game.started
+                              ? Icons.timer_outlined
+                              : Icons.error_outline,
+                          size: 20,
+                          color: game.started
+                              ? AppColors.ok
+                              : AppColors.tintInk,
                         ),
-                      ),
-                      if (onSecondary != null && secondaryLabel != null) ...[
-                        const SizedBox(width: 10),
+                        const SizedBox(width: AppSpace.s2),
                         Expanded(
-                          child: AppPressable(
-                            onPressed: onSecondary,
-                            borderRadius: BorderRadius.circular(AppRadius.r14),
-                            child: Container(
-                              height: 52,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: AppColors.accentBrand,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.r14,
-                                ),
-                              ),
-                              child: Text(
-                                secondaryLabel!,
-                                style: AppStyle.b1Semibold.copyWith(
-                                  color: AppColors.textOnBrand,
-                                ),
-                              ),
+                          child: Text(
+                            game.text,
+                            style: AppStyle.label.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: game.started
+                                  ? AppColors.ok
+                                  : AppColors.tintInk,
                             ),
                           ),
                         ),
                       ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ReceiptLine extends StatelessWidget {
-  const _ReceiptLine({
-    required this.item,
-    required this.name,
-    required this.details,
-  });
-
-  final CartItem item;
-  final String name;
-  final String details;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 24,
-            constraints: const BoxConstraints(minWidth: 28),
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(
-              color: AppColors.backgroundDefault,
-              borderRadius: BorderRadius.circular(AppRadius.r8),
-            ),
-            child: Center(
-              widthFactor: 1,
-              child: Text(
-                '${item.quantity}×',
-                style: AppStyle.b3Semibold.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  name,
-                  style: AppStyle.b2Semibold.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                if (details.isNotEmpty)
-                  Text(
-                    details,
-                    style: AppStyle.b3Medium.copyWith(
-                      color: AppColors.textTertiary,
                     ),
                   ),
+                // Capped and scrollable: a table of six ordering twenty
+                // dishes must not push the buttons off the screen.
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 300),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final item in lines)
+                            GlassSentLine(
+                              quantity: item.quantity,
+                              name: item.product.getNameForLang(lang),
+                              status: _details(item, lang),
+                              price: Money.amount(item.lineTotal),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const GlassHair(),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: GlassTotalRow(
+                    label: l10n.total,
+                    value: Money.format(total),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                // Nothing reaches the kitchen until a waiter takes it, so
+                // the copy says what is still to happen, not "sent".
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    footnote,
+                    style: AppStyle.caption.copyWith(
+                      color: AppColors.ink3,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: GlassPill(
+                        label: l10n.close,
+                        tone: GlassPillTone.strong,
+                        height: 56,
+                        expand: true,
+                        blur: false,
+                        onPressed: onClose,
+                      ),
+                    ),
+                    if (onSecondary != null && secondaryLabel != null) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: GlassPrimaryButton(
+                          label: secondaryLabel!,
+                          height: 56,
+                          onPressed: onSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          Text(
-            Money.amount(item.lineTotal),
-            style: AppStyle.b2Semibold.copyWith(color: AppColors.textPrimary),
-          ),
-        ],
+        ),
       ),
     );
   }

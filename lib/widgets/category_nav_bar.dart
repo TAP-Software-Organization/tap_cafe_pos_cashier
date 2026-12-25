@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_l10n.dart';
 import '../models/models.dart';
 import '../providers/language_provider.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'glass_order_parts.dart';
 import 'side_scroll.dart';
 
 /// The row of category pills above the menu grid.
@@ -21,7 +23,21 @@ class CategoryNavBar extends StatefulWidget {
     required this.categories,
     required this.onCategorySelected,
     this.compact = false,
+    this.glass = false,
+    this.page = 0,
+    this.pages,
+    this.onPage,
   });
+
+  /// Страница сетки блюд выбранного раздела (с нуля) и сколько их всего.
+  /// Только в режиме [glass]; без [pages] листания в ряду нет.
+  final int page;
+  final int? pages;
+  final ValueChanged<int>? onPage;
+
+  /// Ряд вкладок «Стекла»: таблетки 48 px, выбранная чёрная; не вошедшие
+  /// разделы уходят в «Ещё». Боковой прокрутки нет.
+  final bool glass;
 
   /// Плотная полоса: ниже ростом и теснее, для экрана быстрого заказа.
   final bool compact;
@@ -80,6 +96,46 @@ class _CategoryNavBarState extends State<CategoryNavBar> {
     final categories = widget.categories;
     final compact = widget.compact;
     final selected = _selectedId();
+
+    if (widget.glass) {
+      final lang = LanguageProvider.instance.lang;
+      if (categories.isEmpty || selected == null) {
+        return const SizedBox(height: AppLayout.control);
+      }
+      final l10n = l10nOf(context);
+      final tabs = GlassTabs<int>(
+        value: selected,
+        moreLabel: l10n.glassMore,
+        blur: false,
+        onChanged: (id) => widget.onCategorySelected(id),
+        tabs: [
+          for (final category in categories)
+            GlassTab<int>(
+              value: category.id,
+              label: category.getNameForLang(lang),
+              // Акция раздела — вторым текстом вкладки, как раньше в фишке.
+              count: category.sectionOffers.isEmpty
+                  ? null
+                  : category.sectionOffers.first.label(lang),
+            ),
+        ],
+      );
+      final pages = widget.pages;
+      if (pages == null) return tabs;
+      return Row(
+        children: [
+          Expanded(child: tabs),
+          const SizedBox(width: AppSpace.g2),
+          GlassPager(
+            page: widget.page.clamp(0, pages - 1),
+            pages: pages,
+            onPage: (p) => widget.onPage?.call(p),
+            prevLabel: l10n.orderGlassPagePrev,
+            nextLabel: l10n.orderGlassPageNext,
+          ),
+        ],
+      );
+    }
 
     return SideScroll(
       builder: (context, controller) => SingleChildScrollView(

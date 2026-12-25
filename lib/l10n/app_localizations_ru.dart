@@ -7238,4 +7238,84 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ordersGlassToday => 'Сегодня';
+
+  @override
+  String get orderGlassSend => 'На кухню';
+
+  @override
+  String get orderGlassDetails => 'Детали';
+
+  @override
+  String get orderGlassClear => 'Очистить';
+
+  @override
+  String get orderGlassNewLines => 'Новое · ещё не сохранено';
+
+  @override
+  String get orderGlassCartLines => 'Новое · ещё не отправлено';
+
+  @override
+  String get orderGlassStop => 'Стоп';
+
+  @override
+  String get orderGlassRegionOwnPrice => 'цена ресторана';
+
+  @override
+  String get orderGlassBasketEmpty => 'Корзина пуста';
+
+  @override
+  String get orderGlassNoDishesYet => 'блюда ещё не выбраны';
+
+  @override
+  String get orderGlassToOrders => 'К заказам';
+
+  @override
+  String get orderGlassPagePrev => 'Предыдущая страница';
+
+  @override
+  String get orderGlassPageNext => 'Следующая страница';
+
+  @override
+  String get orderGlassDetailsDeliveryHint =>
+      'сначала гость и адрес, потом блюда';
+
+  @override
+  String get orderGlassEnterAddress => 'Укажите адрес';
+
+  @override
+  String get orderGlassEnterPhone => 'Укажите телефон';
+
+  @override
+  String get orderGlassNoComment => 'Без комментария';
+
+  @override
+  String get orderGlassGuestName => 'Имя гостя';
+
+  @override
+  String get orderGlassDishes => 'Блюда';
+
+  @override
+  String get orderGlassLineWaiting => 'Ещё не на кухне';
+
+  @override
+  String get orderGlassLineCancelAsked => 'Ждёт решения об отмене';
+
+  @override
+  String orderGlassCookBy(String time) {
+    return 'Приготовить к $time';
+  }
+
+  @override
+  String orderGlassPerUnit(String price) {
+    return '$price за порцию';
+  }
+
+  @override
+  String get orderGlassFeeFromBranch =>
+      'В счёт придёт стоимость доставки по цене филиала';
+
+  @override
+  String orderGlassMoreRegions(int count) {
+    return 'Ещё $count';
+  }
 }

@@ -126,7 +126,7 @@ void main() {
           : const [DishCompositionItem(nameRu: 'Сыр')];
     });
 
-    expect(find.text('СОСТАВ'), findsOneWidget);
+    expect(find.text('Состав'), findsOneWidget);
     expect(find.text('Сыр'), findsOneWidget);
 
     await tester.tap(find.text('Большая'));
@@ -143,11 +143,11 @@ void main() {
 
   testWidgets('старый бокс или ошибка — блока нет', (tester) async {
     await _pump(tester, (_, _) async => throw Exception('404'));
-    expect(find.text('СОСТАВ'), findsNothing);
+    expect(find.text('Состав'), findsNothing);
   });
 
   testWidgets('пустой состав — блока нет', (tester) async {
     await _pump(tester, (_, _) async => const []);
-    expect(find.text('СОСТАВ'), findsNothing);
+    expect(find.text('Состав'), findsNothing);
   });
 }

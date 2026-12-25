@@ -17,6 +17,7 @@ import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/screens/order_edit_screen.dart';
+import 'package:tap_console/widgets/menu_product_card.dart';
 import 'package:tap_console/services/auth_service.dart';
 import 'package:tap_console/services/delivery_regions_service.dart';
 import 'package:tap_console/services/menu_api_service.dart';
@@ -24,6 +25,7 @@ import 'package:tap_console/services/orders_api_service.dart';
 import 'package:tap_console/utils/menu_id_registry.dart';
 import 'package:tap_console/utils/money.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
+import 'package:tap_console/widgets/glass_order_parts.dart';
 
 /// Заказ правят на том же экране, на котором набирали.
 ///
@@ -290,7 +292,25 @@ Future<({_SilentOrders orders, List<String> seen, List<Object?> bodies})> _pump(
   return (orders: orders, seen: seen, bodies: bodies);
 }
 
+final _panel = find.byKey(const ValueKey('order-glass-details-panel'));
+
+/// Телефон, адрес, район и заметку правят в панели «Детали» на месте меню.
+Future<void> _details(WidgetTester tester, {bool open = true}) async {
+  if (_panel.evaluate().isNotEmpty == open) return;
+  await tester.tap(find.byKey(const ValueKey('order-glass-details')));
+  await tester.pumpAndSettle();
+}
+
+/// Действия строки заказа («− n +», «Снять») раскрываются касанием строки.
+Future<void> _openLine(WidgetTester tester, [int index = 0]) async {
+  await tester.tap(find.byType(GlassSentLine).at(index));
+  await tester.pumpAndSettle();
+}
+
+/// «Сохранить» стоит в чеке, пока панель «Детали» закрыта: красная кнопка
+/// на экране одна.
 Future<void> _save(WidgetTester tester) async {
+  await _details(tester, open: false);
   await tester.tap(find.text('Сохранить'));
   await tester.pumpAndSettle();
 }
@@ -312,9 +332,10 @@ void _connectCouriers() {
   addTearDown(() => DeliveryRegionsService.instance = DeliveryRegionsService());
 }
 
+/// Район выбирают плиткой в панели «Детали».
 Future<void> _pickRegion(WidgetTester tester, String key) async {
-  await tester.tap(find.byKey(const ValueKey('delivery-region')).first);
-  await tester.pumpAndSettle();
+  await _details(tester);
+  await tester.ensureVisible(find.byKey(ValueKey(key)));
   await tester.tap(find.byKey(ValueKey(key)));
   await tester.pumpAndSettle();
 }
@@ -323,13 +344,22 @@ void main() {
   testWidgets('экран открывается с содержимым заказа', (tester) async {
     await _pump(tester);
 
-    expect(find.text('Изменить заказ №44'), findsOneWidget);
+    expect(
+      find.textContaining('Изменить заказ №44', findRichText: true),
+      findsOneWidget,
+    );
     // Блюда, адрес, телефон и комментарий — всё уже в полях: их правят, а
     // не набирают заново.
+    // В чеке они строками сведений, в панели «Детали» — в полях.
     expect(find.text('Шашлык'), findsOneWidget);
     expect(find.text('Мир 3, дом 8'), findsOneWidget);
-    expect(find.text('65 123456'), findsOneWidget);
+    expect(find.text('+993 65 123456'), findsOneWidget);
     expect(find.text('без лука'), findsOneWidget);
+
+    await _details(tester);
+    expect(find.widgetWithText(TextField, 'Мир 3, дом 8'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '65 123456'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'без лука'), findsOneWidget);
   });
 
   testWidgets('пока ничего не поправили, сохранять нечего', (tester) async {
@@ -343,6 +373,7 @@ void main() {
   testWidgets('новый адрес и телефон уходят одним запросом', (tester) async {
     final box = await _pump(tester);
 
+    await _details(tester);
     await tester.enterText(
       find.byKey(const ValueKey('edit-address')),
       'Берзеньги, 12',
@@ -360,6 +391,7 @@ void main() {
     // Иначе коробка не отличит «сотри» от «не трогал».
     final box = await _pump(tester);
 
+    await _details(tester);
     await tester.enterText(find.byKey(const ValueKey('edit-note')), '');
     await tester.pumpAndSettle();
     await _save(tester);
@@ -380,6 +412,7 @@ void main() {
       ),
     );
 
+    await _openLine(tester);
     await tester.tap(find.byTooltip('Снять').first);
     await tester.pumpAndSettle();
     // Сняли — но пока не сохранили, на коробке ничего не менялось.
@@ -404,6 +437,7 @@ void main() {
       ),
     );
 
+    await _openLine(tester);
     await tester.tap(find.byTooltip('Снять').first);
     await tester.pumpAndSettle();
 
@@ -434,6 +468,7 @@ void main() {
       ),
     );
 
+    await _openLine(tester);
     await tester.tap(find.byTooltip('Снять').first);
     await tester.pumpAndSettle();
 
@@ -463,6 +498,7 @@ void main() {
       ),
     );
 
+    await _openLine(tester);
     await tester.tap(find.byTooltip('Снять').first);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('cancel-reason-OTHER')));
@@ -501,6 +537,7 @@ void main() {
       ),
     );
 
+    await _openLine(tester);
     await tester.tap(find.byTooltip('Снять').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Отмена'));
@@ -521,6 +558,7 @@ void main() {
       ),
     );
 
+    await _openLine(tester);
     await tester.tap(find.byTooltip('Снять').first);
     await tester.pumpAndSettle();
     await _save(tester);
@@ -542,6 +580,7 @@ void main() {
       ),
     );
 
+    await _openLine(tester);
     await tester.tap(find.byIcon(Icons.remove).last);
     await tester.pumpAndSettle();
     await _save(tester);
@@ -553,7 +592,7 @@ void main() {
   testWidgets('дописанное блюдо уходит добавкой, а не заменой', (tester) async {
     final box = await _pump(tester);
 
-    await tester.tap(find.byIcon(Icons.add).first);
+    await tester.tap(find.byType(MenuProductCard).first);
     await tester.pumpAndSettle();
     await _save(tester);
 
@@ -566,7 +605,7 @@ void main() {
     final box = await _pump(tester, menuApi: _PizzaMenu());
 
     // У блюда порциями «+» открывает выбор порции.
-    await tester.tap(find.byIcon(Icons.add).first);
+    await tester.tap(find.byType(MenuProductCard).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Большая'));
     await tester.pumpAndSettle();
@@ -574,12 +613,19 @@ void main() {
     await tester.pumpAndSettle();
 
     // Строка — с порцией и ценой 80 + 40, итог дописанного — тоже 120.
-    expect(find.text('Большая'), findsOneWidget);
+    expect(find.textContaining('Большая'), findsOneWidget);
     expect(find.text(Money.format(120)), findsOneWidget);
     expect(find.text(Money.addition(120)), findsOneWidget);
 
     // «+» у строки прибавляет ту же порцию.
-    await tester.tap(find.byIcon(Icons.add).last);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(GlassQtyStepper),
+            matching: find.byIcon(Icons.add),
+          )
+          .last,
+    );
     await tester.pumpAndSettle();
     expect(find.text(Money.format(240)), findsOneWidget);
 
@@ -593,6 +639,7 @@ void main() {
   testWidgets('тип заказа меняется тут же, вместе с адресом', (tester) async {
     final box = await _pump(tester);
 
+    await _details(tester);
     await tester.tap(find.text('С собой'));
     await tester.pumpAndSettle();
     await _save(tester);
@@ -608,6 +655,7 @@ void main() {
     // Что будет с деньгами, кассир читает до «Сохранить», а не узнаёт после.
     await _pump(tester);
 
+    await _details(tester);
     await tester.tap(find.text('С собой'));
     await tester.pumpAndSettle();
 
@@ -630,6 +678,7 @@ void main() {
       }),
     );
 
+    await _details(tester);
     expect(find.textContaining('некому будет позвонить'), findsOneWidget);
   });
 
@@ -652,10 +701,11 @@ void main() {
       auth: _NoCancelCashier(),
     );
 
-    final remove = tester.widget<DsIconButton>(
+    await _openLine(tester);
+    final remove = tester.widget<GlassPill>(
       find.ancestor(
         of: find.byTooltip('Снять'),
-        matching: find.byType(DsIconButton),
+        matching: find.byType(GlassPill),
       ),
     );
     expect(remove.onPressed, isNull);
@@ -675,16 +725,17 @@ void main() {
       refuse: 'Заказ закрыт',
     );
 
+    await _openLine(tester);
     await tester.tap(find.byTooltip('Снять').first);
     await tester.pumpAndSettle();
     await _save(tester);
 
     expect(find.text('Снимут'), findsOneWidget);
     expect(find.textContaining('Заказ закрыт'), findsOneWidget);
-    final save = tester.widget<DsButton>(
+    final save = tester.widget<GlassPrimaryButton>(
       find.ancestor(
         of: find.text('Сохранить'),
-        matching: find.byType(DsButton),
+        matching: find.byType(GlassPrimaryButton),
       ),
     );
     expect(save.onPressed, isNotNull);
@@ -696,7 +747,7 @@ void main() {
     await _pump(tester);
     final cart = tester.element(find.byType(OrderEditScreen)).read<CartBloc>();
 
-    await tester.tap(find.byIcon(Icons.add).first);
+    await tester.tap(find.byType(MenuProductCard).first);
     await tester.pumpAndSettle();
 
     expect(cart.state.items, isEmpty);
@@ -719,6 +770,7 @@ void main() {
     );
 
     await _pickRegion(tester, 'region-7');
+    await _details(tester);
     expect(find.byKey(const ValueKey('edit-delivery-price')), findsNothing);
     expect(find.byKey(const ValueKey('fee-to-cafe')), findsNothing);
     await _save(tester);
@@ -732,12 +784,15 @@ void main() {
   ) async {
     _connectCouriers();
     final box = await _pump(tester, order: _order(extra: withRegion));
-    expect(find.text('Нур, школа 6'), findsOneWidget);
+    // Район назван в чеке: в строке адреса и в строке цены поездки.
+    expect(find.textContaining('Нур, школа 6'), findsWidgets);
+    await _details(tester);
     expect(find.byKey(const ValueKey('edit-delivery-price')), findsNothing);
 
     await _pickRegion(tester, 'region-none');
     expect(find.byKey(const ValueKey('edit-delivery-price')), findsOneWidget);
-    expect(find.text('25.50'), findsNothing);
+    // Тариф службы остаётся на плитке района, но в поле цены его нет.
+    expect(find.widgetWithText(TextField, '25.50'), findsNothing);
     await _save(tester);
 
     expect(box.bodies.single, {'deliveryRegionId': null});
@@ -749,6 +804,7 @@ void main() {
     _connectCouriers();
     final box = await _pump(tester, order: _order(extra: withRegion));
 
+    await _details(tester);
     await tester.enterText(find.byKey(const ValueKey('edit-phone')), '65');
     await tester.pumpAndSettle();
     await _save(tester);
@@ -764,6 +820,7 @@ void main() {
     _connectCouriers();
     await _pump(tester, order: _order(extra: {'deliveryLat': 41.83}));
 
+    await _details(tester);
     expect(find.byKey(const ValueKey('delivery-region')), findsNothing);
   });
 }

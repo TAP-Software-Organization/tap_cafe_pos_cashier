@@ -17,6 +17,7 @@ import '../models/models.dart';
 import '../utils/menu_id_registry.dart';
 import 'menu_product_card.dart';
 import '../utils/money.dart';
+import '../utils/glass_layout.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
 
@@ -37,6 +38,22 @@ class MenuProductGrid extends StatefulWidget {
   /// Размер карточек: витрина или плотная сетка быстрого заказа.
   final MenuGrid metrics;
 
+  /// Сетка «Стекла» для экрана заказа: плитки с маленьким снимком, один
+  /// раздел за раз, страницами — столбцов `GlassLayout.dishColumns`, рядов
+  /// `MenuProductCard.glassRows`; страница занимает всю высоту без прокрутки.
+  final bool glass;
+
+  /// Страница выбранного раздела в сетке «Стекла», с нуля.
+  final int page;
+
+  /// Сколько страниц у раздела: блюда по [perPage] и ещё одна — под акции
+  /// раздела, если они есть.
+  static int glassPages(Category category, int perPage) {
+    final dishes = (category.products.length / perPage).ceil();
+    final total = dishes + (category.promotions.isEmpty ? 0 : 1);
+    return total < 1 ? 1 : total;
+  }
+
   const MenuProductGrid({
     super.key,
     this.selectedCategoryId,
@@ -48,6 +65,8 @@ class MenuProductGrid extends StatefulWidget {
     required this.onActiveCategoryChanged,
     this.onShowProductDetails,
     this.metrics = MenuGrid.regular,
+    this.glass = false,
+    this.page = 0,
   });
 
   @override
@@ -172,6 +191,8 @@ class _MenuProductGridState extends State<MenuProductGrid> {
   @override
   void didUpdateWidget(covariant MenuProductGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Сетка «Стекла» не листается: подводить к разделу нечего.
+    if (widget.glass) return;
     if (oldWidget.selectedCategoryId != widget.selectedCategoryId &&
         widget.selectedCategoryId != _lastReportedCategoryId) {
       _scrollToCategory(widget.selectedCategoryId);
@@ -271,6 +292,99 @@ class _MenuProductGridState extends State<MenuProductGrid> {
     );
   }
 
+  /// Одна страница одного раздела: ряды делят высоту поровну, прокрутки нет.
+  /// Потянуть вниз по-прежнему можно — так перечитывают каталог.
+  Widget _glassPage(BuildContext context, List<Category> categories) {
+    final category = categories.firstWhere(
+      (c) => c.id == widget.selectedCategoryId,
+      orElse: () => categories.first,
+    );
+    final columns = GlassLayout.of(context).dishColumns;
+    final rows = MenuProductCard.glassRowsFor(context);
+    final perPage = columns * rows;
+    final pages = MenuProductGrid.glassPages(category, perPage);
+    final page = widget.page.clamp(0, pages - 1);
+    final dishPages = (category.products.length / perPage).ceil();
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final Widget body;
+        if (page >= dishPages) {
+          // Акции листаются сами — той же прокруткой, за которую тянут,
+          // чтобы перечитать каталог.
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: _CategoryPromotions(promotions: category.promotions),
+              ),
+            ),
+          );
+        } else {
+          final dishes = category.products
+              .skip(page * perPage)
+              .take(perPage)
+              .toList();
+          body = Column(
+            children: [
+              for (var r = 0; r < rows; r++) ...[
+                if (r > 0) const SizedBox(height: AppSpace.g4),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var c = 0; c < columns; c++) ...[
+                        if (c > 0) const SizedBox(width: AppSpace.g4),
+                        Expanded(
+                          child: r * columns + c < dishes.length
+                              ? _card(context, dishes[r * columns + c])
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          );
+        }
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: SizedBox(height: box.maxHeight, child: body),
+        );
+      },
+    );
+  }
+
+  Widget _card(BuildContext context, Product product) {
+    final quantity = widget.cartQuantities[product.id] ?? 0;
+    return MenuProductCard(
+      product: product,
+      quantity: quantity,
+      onAdd: () => _onAddProduct(context, product),
+      onRemove: quantity == 1
+          ? () => widget.onProductRemoved?.call(product)
+          : null,
+      onDecrement: quantity > 1
+          ? () => widget.onProductDecremented?.call(product)
+          : null,
+      onIncrement: quantity > 0
+          ? () {
+              if (widget.onProductIncremented != null) {
+                widget.onProductIncremented!(product);
+              } else {
+                _onAddProduct(context, product);
+              }
+            }
+          : null,
+      onCardTap: widget.onShowProductDetails,
+      metrics: widget.metrics,
+      glass: widget.glass,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<MenuBloc, MenuState>(
@@ -314,6 +428,8 @@ class _MenuProductGridState extends State<MenuProductGrid> {
           _categoryKeys.putIfAbsent(cat.id, () => GlobalKey());
         }
 
+        if (widget.glass) return _glassPage(context, categoriesWithProducts);
+
         return CustomScrollView(
           controller: _scrollController,
 
@@ -349,30 +465,7 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                         mainAxisSpacing: widget.metrics.spacing,
                       ),
                       delegate: SliverChildBuilderDelegate((context, index) {
-                        final product = category.products[index];
-                        final quantity = widget.cartQuantities[product.id] ?? 0;
-                        return MenuProductCard(
-                          product: product,
-                          quantity: quantity,
-                          onAdd: () => _onAddProduct(context, product),
-                          onRemove: quantity == 1
-                              ? () => widget.onProductRemoved?.call(product)
-                              : null,
-                          onDecrement: quantity > 1
-                              ? () => widget.onProductDecremented?.call(product)
-                              : null,
-                          onIncrement: quantity > 0
-                              ? () {
-                                  if (widget.onProductIncremented != null) {
-                                    widget.onProductIncremented!(product);
-                                  } else {
-                                    _onAddProduct(context, product);
-                                  }
-                                }
-                              : null,
-                          onCardTap: widget.onShowProductDetails,
-                          metrics: widget.metrics,
-                        );
+                        return _card(context, category.products[index]);
                       }, childCount: category.products.length),
                     ),
                   ),
@@ -385,6 +478,8 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                   ),
                 ),
             ],
+            // Хвост: без него короткий последний раздел не доезжает до
+            // верха, и подсветка вкладки перескакивает.
             const SliverToBoxAdapter(child: SizedBox(height: 120)),
           ],
         );

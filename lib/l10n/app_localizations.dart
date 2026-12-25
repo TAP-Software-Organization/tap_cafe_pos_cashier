@@ -12533,6 +12533,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today'**
   String get ordersGlassToday;
+
+  /// No description provided for @orderGlassSend.
+  ///
+  /// In en, this message translates to:
+  /// **'To kitchen'**
+  String get orderGlassSend;
+
+  /// No description provided for @orderGlassDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get orderGlassDetails;
+
+  /// No description provided for @orderGlassClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get orderGlassClear;
+
+  /// No description provided for @orderGlassNewLines.
+  ///
+  /// In en, this message translates to:
+  /// **'New · not saved yet'**
+  String get orderGlassNewLines;
+
+  /// No description provided for @orderGlassCartLines.
+  ///
+  /// In en, this message translates to:
+  /// **'New · not sent yet'**
+  String get orderGlassCartLines;
+
+  /// No description provided for @orderGlassStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get orderGlassStop;
+
+  /// No description provided for @orderGlassRegionOwnPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'restaurant price'**
+  String get orderGlassRegionOwnPrice;
+
+  /// No description provided for @orderGlassBasketEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Basket is empty'**
+  String get orderGlassBasketEmpty;
+
+  /// No description provided for @orderGlassNoDishesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'no dishes yet'**
+  String get orderGlassNoDishesYet;
+
+  /// No description provided for @orderGlassToOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'To orders'**
+  String get orderGlassToOrders;
+
+  /// No description provided for @orderGlassPagePrev.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get orderGlassPagePrev;
+
+  /// No description provided for @orderGlassPageNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get orderGlassPageNext;
+
+  /// No description provided for @orderGlassDetailsDeliveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'guest and address first, then dishes'**
+  String get orderGlassDetailsDeliveryHint;
+
+  /// No description provided for @orderGlassEnterAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the address'**
+  String get orderGlassEnterAddress;
+
+  /// No description provided for @orderGlassEnterPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the phone'**
+  String get orderGlassEnterPhone;
+
+  /// No description provided for @orderGlassNoComment.
+  ///
+  /// In en, this message translates to:
+  /// **'No comment'**
+  String get orderGlassNoComment;
+
+  /// No description provided for @orderGlassGuestName.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest name'**
+  String get orderGlassGuestName;
+
+  /// No description provided for @orderGlassDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes'**
+  String get orderGlassDishes;
+
+  /// No description provided for @orderGlassLineWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the kitchen yet'**
+  String get orderGlassLineWaiting;
+
+  /// No description provided for @orderGlassLineCancelAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting cancel decision'**
+  String get orderGlassLineCancelAsked;
+
+  /// No description provided for @orderGlassCookBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready by {time}'**
+  String orderGlassCookBy(String time);
+
+  /// No description provided for @orderGlassPerUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} per portion'**
+  String orderGlassPerUnit(String price);
+
+  /// No description provided for @orderGlassFeeFromBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'The branch delivery price will be added to the bill'**
+  String get orderGlassFeeFromBranch;
+
+  /// No description provided for @orderGlassMoreRegions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more'**
+  String orderGlassMoreRegions(int count);
 }
 
 class _AppLocalizationsDelegate

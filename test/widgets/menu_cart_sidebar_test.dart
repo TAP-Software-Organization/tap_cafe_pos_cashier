@@ -324,7 +324,7 @@ void main() {
       expect(find.text('Стол 4 · В зале'), findsOneWidget);
       // Two of the same dish are one line, not two.
       expect(find.text('Латте'), findsOneWidget);
-      expect(find.text('2×'), findsOneWidget);
+      expect(find.text('2 ×'), findsOneWidget);
       expect(find.text('56.00'), findsOneWidget);
       expect(find.text('56.00 m'), findsOneWidget);
     });

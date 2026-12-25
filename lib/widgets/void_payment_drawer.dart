@@ -124,7 +124,7 @@ class _VoidPaymentDrawerState extends State<VoidPaymentDrawer> {
               padding: const EdgeInsets.all(AppSpace.s3),
               decoration: BoxDecoration(
                 color: AppColors.backgroundErrorSoft,
-                borderRadius: BorderRadius.circular(AppRadius.r10),
+                borderRadius: BorderRadius.circular(AppRadius.inner),
               ),
               child: Text(
                 _error!,
@@ -193,51 +193,59 @@ class _PaymentRow extends StatelessWidget {
       if (status == 'REFUNDED') l10n.voidPaymentRefunded,
     ].join(' · ');
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: captured ? AppColors.white : AppColors.backgroundTertiary,
-        borderRadius: BorderRadius.circular(AppRadius.r14),
-        border: Border.all(color: AppColors.borderDefault),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$method · ${Money.format(amount)}',
-                  style: AppStyle.labelSm.copyWith(
-                    color: captured
-                        ? AppColors.textPrimary
-                        : AppColors.textTertiary,
-                    fontWeight: FontWeight.w700,
-                    decoration: status == 'VOIDED'
-                        ? TextDecoration.lineThrough
-                        : null,
-                  ),
-                ),
-                if (meta.isNotEmpty)
+    return GlassSurface(
+      level: captured ? GlassLevel.soft : GlassLevel.strong,
+      radius: AppRadius.tile,
+      blur: false,
+      padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppLayout.control),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Text(
-                    meta,
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textTertiary,
+                    '$method · ${Money.format(amount)}',
+                    style: AppStyle.body.copyWith(
+                      color: captured ? AppColors.ink : AppColors.ink3,
+                      fontWeight: FontWeight.w800,
+                      decoration: status == 'VOIDED'
+                          ? TextDecoration.lineThrough
+                          : null,
                     ),
                   ),
-              ],
+                  if (meta.isNotEmpty)
+                    Text(
+                      meta,
+                      style: AppStyle.caption.copyWith(color: AppColors.ink3),
+                    ),
+                ],
+              ),
             ),
-          ),
-          if (captured)
-            DsButton(
-              label: l10n.voidPaymentAction,
-              variant: DsButtonVariant.danger,
-              size: DsButtonSize.sm,
-              busy: busy,
-              onPressed: onVoid,
-            ),
-        ],
+            // Опасное — красным текстом на светлом, не заливкой.
+            if (captured && busy)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
+            else if (captured) ...[
+              const SizedBox(width: AppSpace.g3),
+              GlassPill(
+                label: l10n.voidPaymentAction,
+                tone: GlassPillTone.danger,
+                blur: false,
+                onPressed: onVoid,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

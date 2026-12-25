@@ -24,8 +24,10 @@ import 'package:tap_console/services/menu_control_api_service.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:tap_console/widgets/glass_order_parts.dart';
 import '../utils/money.dart';
 import 'dish_photo_placeholder.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import '../utils/photo_decode.dart';
 
 class ItemDetails extends StatefulWidget {
@@ -687,22 +689,13 @@ class _Hero extends StatelessWidget {
           Positioned(
             top: 16,
             right: 16,
-            child: AppPressable(
+            child: GlassIconButton(
+              icon: Icons.close,
+              tooltip: l10nOf(context).close,
+              size: AppLayout.control,
+              level: GlassLevel.solid,
+              blur: false,
               onPressed: onClose,
-              borderRadius: BorderRadius.circular(AppRadius.full),
-              child: Container(
-                height: 44,
-                width: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.white.withValues(alpha: 0.92),
-                  borderRadius: BorderRadius.circular(AppRadius.full),
-                ),
-                child: const Icon(
-                  Icons.close,
-                  size: 18,
-                  color: AppColors.textPrimary,
-                ),
-              ),
             ),
           ),
           if (comboSlots > 0)
@@ -799,10 +792,10 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
     child: Text(
-      text.toUpperCase(),
-      style: AppStyle.b3Semibold.copyWith(
-        color: AppColors.textFaint,
-        letterSpacing: 12 * 0.06,
+      text,
+      style: AppStyle.label.copyWith(
+        color: AppColors.ink2,
+        fontWeight: FontWeight.w700,
       ),
     ),
   );
@@ -837,9 +830,7 @@ class _ExtraRow extends StatelessWidget {
         decoration: BoxDecoration(
           // Tinting an indented row would fight the group it belongs to, and
           // the tick is enough that close to its dish.
-          color: isSelected && !indented
-              ? AppColors.primary50
-              : Colors.transparent,
+          color: isSelected && !indented ? AppColors.soft : Colors.transparent,
           border: indented
               ? null
               : const Border(top: BorderSide(color: AppColors.borderDefault)),
@@ -849,7 +840,10 @@ class _ExtraRow extends StatelessWidget {
             Expanded(
               child: Text(
                 name,
-                style: AppStyle.b2Medium.copyWith(color: AppColors.textPrimary),
+                style: AppStyle.body.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w600,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -857,10 +851,13 @@ class _ExtraRow extends StatelessWidget {
             const SizedBox(width: 12),
             Text(
               Money.addition(price),
-              style: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
+              style: AppStyle.label.copyWith(
+                color: AppColors.ink2,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(width: 12),
-            _Tick(on: isSelected),
+            GlassTick(on: isSelected, size: 24),
           ],
         ),
       ),
@@ -894,13 +891,16 @@ class _SwapRow extends StatelessWidget {
       child: Container(
         height: 52,
         padding: EdgeInsets.only(left: indented ? 80 : 20, right: 20),
-        color: isSelected ? AppColors.primary50 : Colors.transparent,
+        color: isSelected ? AppColors.soft : Colors.transparent,
         child: Row(
           children: [
             Expanded(
               child: Text(
                 name,
-                style: AppStyle.b2Medium.copyWith(color: AppColors.textPrimary),
+                style: AppStyle.body.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w600,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -909,48 +909,41 @@ class _SwapRow extends StatelessWidget {
               const SizedBox(width: 12),
               Text(
                 Money.addition(priceDelta),
-                style: AppStyle.b2Medium.copyWith(
-                  color: AppColors.textTertiary,
+                style: AppStyle.label.copyWith(
+                  color: AppColors.ink2,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
             const SizedBox(width: 12),
-            Icon(
-              isSelected
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
-              size: 22,
-              color: isSelected
-                  ? AppColors.accentBrand
-                  : AppColors.borderStrong,
+            // Контурная точка выбора: залитых значков на экране нет.
+            Container(
+              width: 22,
+              height: 22,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? AppColors.ink : AppColors.ink3,
+                  width: 2,
+                ),
+              ),
+              child: isSelected
+                  ? Container(
+                      width: 10,
+                      height: 10,
+                      decoration: const BoxDecoration(
+                        color: AppColors.ink,
+                        shape: BoxShape.circle,
+                      ),
+                    )
+                  : null,
             ),
           ],
         ),
       ),
     );
   }
-}
-
-class _Tick extends StatelessWidget {
-  const _Tick({required this.on});
-
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 24,
-    width: 24,
-    decoration: BoxDecoration(
-      color: on ? AppColors.backgroundSuccess : AppColors.white,
-      borderRadius: BorderRadius.circular(AppRadius.r8),
-      border: Border.all(
-        color: on ? AppColors.backgroundSuccess : AppColors.borderStrong,
-      ),
-    ),
-    child: on
-        ? const Icon(Icons.check, size: 14, color: AppColors.white)
-        : null,
-  );
 }
 
 /// The thumbnail of whichever dish currently fills a combo slot.
@@ -1046,8 +1039,9 @@ class _Footer extends StatelessWidget {
                             Money.amount(addOns),
                           )
                         : l10n.comboPrice(Money.amount(base)),
-                    style: AppStyle.b3Medium.copyWith(
-                      color: AppColors.textTertiary,
+                    style: AppStyle.caption.copyWith(
+                      color: AppColors.ink3,
+                      fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1057,8 +1051,9 @@ class _Footer extends StatelessWidget {
                   const SizedBox(width: 10),
                   Text(
                     l10n.comboSaving(Money.format(saving!)),
-                    style: AppStyle.b3Semibold.copyWith(
-                      color: AppColors.success800,
+                    style: AppStyle.caption.copyWith(
+                      color: AppColors.ok,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
@@ -1068,82 +1063,20 @@ class _Footer extends StatelessWidget {
           ],
           Row(
             children: [
-              Container(
-                height: 56,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.backgroundSecondary,
-                  borderRadius: BorderRadius.circular(AppRadius.full),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _StepButton(icon: Icons.remove, onTap: onDecrement),
-                    // No `alignment:` — inside a Row that wraps the child in
-                    // an Align, which takes every pixel the row has and leaves
-                    // the button beside it nothing.
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 38),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: Text(
-                          '$quantity',
-                          textAlign: TextAlign.center,
-                          style: AppStyle.b1Semibold.copyWith(
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    _StepButton(icon: Icons.add, onTap: onIncrement),
-                  ],
-                ),
+              GlassQtyStepper(
+                quantity: quantity,
+                onDown: onDecrement,
+                onUp: onIncrement,
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: AppPressable(
+                // Пока блюду не хватает выбора, кнопка погашена и называет,
+                // чего не хватает, вместо суммы.
+                child: GlassPrimaryButton(
+                  label: disabledHint ?? l10n.addToCartShort,
+                  sub: disabledHint == null ? Money.format(total) : null,
+                  height: 56,
                   onPressed: onAdd,
-                  borderRadius: BorderRadius.circular(AppRadius.r14),
-                  child: Container(
-                    height: 56,
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    decoration: BoxDecoration(
-                      color: onAdd == null
-                          ? AppColors.borderStrong
-                          : AppColors.accentBrand,
-                      borderRadius: BorderRadius.circular(AppRadius.r14),
-                    ),
-                    child: Row(
-                      // Centred as a pair. Left-aligned, the words and the
-                      // figure sat against the edge of a button wide enough
-                      // to look like a mistake.
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // The label gives way, never the figure — «Добавить в
-                        // корзину» next to a four-digit total is wider than
-                        // the button in Russian.
-                        Flexible(
-                          child: Text(
-                            disabledHint ?? l10n.addToCartShort,
-                            style: AppStyle.b1Semibold.copyWith(
-                              color: AppColors.textOnBrand,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (disabledHint == null) ...[
-                          const SizedBox(width: 12),
-                          Text(
-                            Money.format(total),
-                            style: AppStyle.b1Semibold.copyWith(
-                              color: AppColors.textOnBrand,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
                 ),
               ),
             ],
@@ -1152,26 +1085,4 @@ class _Footer extends StatelessWidget {
       ),
     );
   }
-}
-
-class _StepButton extends StatelessWidget {
-  const _StepButton({required this.icon, required this.onTap});
-
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => AppPressable(
-    onPressed: onTap,
-    borderRadius: BorderRadius.circular(AppRadius.full),
-    child: Container(
-      height: 44,
-      width: 48,
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppRadius.full),
-      ),
-      child: Icon(icon, size: 16, color: AppColors.textPrimary),
-    ),
-  );
 }

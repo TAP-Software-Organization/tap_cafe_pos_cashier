@@ -314,7 +314,7 @@ void main() {
     testWidgets('the extras are labelled and listed', (tester) async {
       await _pump(tester, _plain());
 
-      expect(find.text('ДОБАВКИ'), findsOneWidget);
+      expect(find.text('Добавки'), findsOneWidget);
       expect(find.text('Овощи гриль'), findsOneWidget);
       expect(find.text('+10.00 m'), findsOneWidget);
     });
@@ -389,7 +389,7 @@ void main() {
     ) async {
       await _pump(tester, _plain(extras: const []));
 
-      expect(find.text('ДОБАВКИ'), findsNothing);
+      expect(find.text('Добавки'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -514,7 +514,7 @@ void main() {
     await _pump(tester, _plain(), auth: AuthProvider());
 
     expect(find.text('Курица гриль'), findsOneWidget);
-    expect(find.text('ДОБАВКИ'), findsOneWidget);
+    expect(find.text('Добавки'), findsOneWidget);
     expect(find.text('В корзину'), findsNothing);
     expect(tester.takeException(), isNull);
   });

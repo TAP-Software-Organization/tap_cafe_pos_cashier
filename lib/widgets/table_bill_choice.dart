@@ -9,6 +9,7 @@ import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
+import 'glass_order_parts.dart';
 
 /// На какой счёт занятого стола пойдут блюда.
 ///
@@ -119,7 +120,10 @@ class _TableBillChoiceState extends State<TableBillChoice> {
       children: [
         Text(
           l10n.billChoiceTitle,
-          style: AppStyle.b2Medium.copyWith(color: AppColors.textSecondary),
+          style: AppStyle.caption.copyWith(
+            color: AppColors.ink3,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         const SizedBox(height: AppSpace.s2),
         for (final bill in [
@@ -138,7 +142,6 @@ class _TableBillChoiceState extends State<TableBillChoice> {
             selected: picked == bill.id,
             onTap: () => bloc.add(_pick(bill)),
           ),
-          const SizedBox(height: AppSpace.s2),
         ],
         _Choice(
           key: const ValueKey('bill-choice-new'),
@@ -169,57 +172,11 @@ class _Choice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? AppColors.backgroundBrandSoft
-          : AppColors.backgroundTertiary,
-      borderRadius: BorderRadius.circular(AppRadius.r12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.s3,
-            vertical: AppSpace.s2,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            border: Border.all(
-              color: selected ? AppColors.accentBrand : AppColors.borderDefault,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                selected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-                size: 20,
-                color: selected
-                    ? AppColors.accentBrand
-                    : AppColors.textTertiary,
-              ),
-              const SizedBox(width: AppSpace.s2),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(title, style: AppStyle.labelSm),
-                    Text(
-                      caption,
-                      style: AppStyle.paraXs.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return GlassChoiceRow(
+      title: title,
+      subtitle: caption,
+      selected: selected,
+      onTap: onTap,
     );
   }
 }
