@@ -3,16 +3,16 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
-import 'package:tap_console/screens/reports/shift_cash_report.dart';
 import 'package:tap_console/models/report_json.dart';
 import 'package:tap_console/models/report_period.dart';
 import 'package:tap_console/models/summary_report.dart';
 import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/screens/reports/report_glass.dart';
 import 'package:tap_console/screens/reports/reports_tab_screen.dart';
-import 'package:tap_console/screens/reports/report_kit.dart';
 import 'package:tap_console/models/receiving.dart';
 import 'package:tap_console/services/reports_api_service.dart';
 import 'package:tap_console/services/stock_api_service.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/utils/api_error_message.dart';
 
 /// A box that answers the reports from prepared JSON and remembers what it
@@ -125,6 +125,17 @@ Future<void> tapAllTime(WidgetTester tester) async {
   await tester.ensureVisible(button);
   await tester.pumpAndSettle();
   await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
+/// Панели «Продаж» лежат по вкладкам одной карточки. Вкладка, которая не
+/// вошла в ряд, стоит в списке под «Ещё».
+Future<void> openTab(WidgetTester tester, String label) async {
+  if (find.text(label).hitTestable().evaluate().isEmpty) {
+    await tester.tap(find.text('Ещё').last);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.text(label).hitTestable().last);
   await tester.pumpAndSettle();
 }
 
@@ -292,12 +303,19 @@ void main() {
 
       expect(find.text('Выручка'), findsWidgets);
       expect(find.text('1240.50 m'), findsWidgets);
-      expect(find.text('Получено денег'), findsOneWidget);
-      expect(find.text('1134.00 m'), findsOneWidget);
-      expect(find.text('В долг'), findsOneWidget);
+      // «Получено денег» — крупным итогом и итогом равенства под ним:
+      // оплачено + погашенные долги − возвраты.
+      expect(find.text('Получено денег'), findsNWidgets(2));
+      expect(find.text('1134.00 m'), findsNWidgets(2));
+      expect(find.text('Оплачено на кассе'), findsOneWidget);
+      expect(find.text('1100.00 m'), findsOneWidget);
+      // «В долг» — рядом с равенством, за чертой, вместе с числом заказов.
+      expect(find.textContaining('В долг · '), findsOneWidget);
       expect(find.text('140.50 m'), findsOneWidget);
-      expect(find.text('Погашено долгов'), findsOneWidget);
-      expect(find.text('Возвраты: 20.00 m'), findsOneWidget);
+      expect(find.textContaining('Погашено долгов'), findsOneWidget);
+      expect(find.text('54.00 m'), findsOneWidget);
+      expect(find.text('Возвраты'), findsOneWidget);
+      expect(find.text('20.00 m'), findsOneWidget);
       // +24% on the 1000 before.
       expect(find.textContaining('24%'), findsOneWidget);
     });
@@ -309,7 +327,11 @@ void main() {
       expect(find.text('Принятые оплаты'), findsOneWidget);
       expect(find.text('Наличные'), findsOneWidget);
       expect(find.text('800.00 m'), findsOneWidget);
+      // Каналы — на соседней вкладке той же карточки.
+      expect(find.text('В зале'), findsNothing);
+      await openTab(tester, 'По каналам');
       expect(find.text('В зале'), findsOneWidget);
+      expect(find.text('Наличные'), findsNothing);
     });
 
     testWidgets('a switch of period asks again for those days', (tester) async {
@@ -399,6 +421,7 @@ void main() {
       await pump(tester, {'sales': <String, dynamic>{}});
 
       expect(find.text('0.00 m'), findsWidgets);
+      await openTab(tester, 'По дням');
       expect(find.text('За этот период продаж нет'), findsOneWidget);
     });
   });
@@ -675,8 +698,10 @@ void main() {
       // Папка — одна строка; её категорий не видно, пока она закрыта.
       // Смотрим только в саму панель: ниже, в таблице блюд, названия
       // категорий стоят у каждого блюда и к папкам отношения не имеют.
-      Finder inPanel(String t) =>
-          find.descendant(of: find.byType(RpBarList), matching: find.text(t));
+      Finder inPanel(String t) => find.descendant(
+        of: find.byKey(const ValueKey('dishes-categories')),
+        matching: find.text(t),
+      );
       expect(inPanel('Drinks'), findsOneWidget);
       expect(inPanel('Coffee'), findsNothing);
       expect(inPanel('Soda'), findsNothing);
@@ -695,12 +720,26 @@ void main() {
       await tester.tap(find.text('Drinks'));
       await tester.pumpAndSettle();
 
-      Finder inPanel(String t) =>
-          find.descendant(of: find.byType(RpBarList), matching: find.text(t));
+      Finder inPanel(String t) => find.descendant(
+        of: find.byKey(const ValueKey('dishes-categories')),
+        matching: find.text(t),
+      );
       expect(inPanel('Coffee'), findsOneWidget);
       expect(inPanel('Soda'), findsOneWidget);
-      // Доля внутри папки считается от папки: 150 из 250.
-      expect(find.text('60%'), findsOneWidget);
+      // Полоска категории меряется внутри папки, а не по всему отчёту:
+      // 150 — самая большая в папке, 100 — две трети от неё.
+      final bars = tester
+          .widgetList<RgBar>(
+            find.descendant(
+              of: find.byKey(const ValueKey('dishes-categories')),
+              matching: find.byType(RgBar),
+            ),
+          )
+          .map((b) => b.share)
+          .toList();
+      expect(bars, hasLength(4));
+      expect(bars[1], 1.0);
+      expect(bars[2], closeTo(100 / 150, 0.001));
     });
 
     testWidgets('по категориям: стрелка у категории открывает её блюда с '
@@ -736,8 +775,10 @@ void main() {
       await openDishes(tester);
 
       // Ни папки, ни сворачивания: три категории подряд, как на старом боксе.
-      Finder inPanel(String t) =>
-          find.descendant(of: find.byType(RpBarList), matching: find.text(t));
+      Finder inPanel(String t) => find.descendant(
+        of: find.byKey(const ValueKey('dishes-categories')),
+        matching: find.text(t),
+      );
       expect(inPanel('Drinks'), findsNothing);
       expect(inPanel('Coffee'), findsOneWidget);
       expect(inPanel('Soda'), findsOneWidget);
@@ -1038,9 +1079,11 @@ void main() {
     expect(find.text('Онлайн / не указан'), findsOneWidget);
 
     await open('Отмены');
-    expect(find.text('#7'), findsOneWidget);
-    expect(find.text('1× Чай'), findsOneWidget);
-    expect(find.text('106.00 m'), findsOneWidget);
+    // Отмены — одним списком: заказ назван словом, позиция — «N × блюдо».
+    expect(find.text('Заказ № 7'), findsWidgets);
+    expect(find.text('1 × Чай'), findsOneWidget);
+    // В строке списка и в «Итого» под ним.
+    expect(find.text('106.00 m'), findsWidgets);
 
     await open('Журнал');
     expect(find.text('Принята оплата'), findsOneWidget);
@@ -1050,21 +1093,43 @@ void main() {
 
     await open('Доставка');
     expect(find.text('Batyr'), findsOneWidget);
+    // Цены доставки — на своей вкладке той же карточки.
+    await tester.tap(find.text('По цене доставки'));
+    await tester.pumpAndSettle();
     expect(find.text('Бесплатно'), findsOneWidget);
 
     await open('Склад');
     expect(find.text('Молоко'), findsWidgets);
     expect(find.text('11.4 л'), findsOneWidget);
 
-    await open('Остатки');
+    // Виды склада — сегментом; что не вошло в ряд, лежит под последней
+    // таблеткой сегмента.
+    Future<void> view(String label) async {
+      final seg = find.byKey(const ValueKey('stock-views'));
+      final tab = find.descendant(of: seg, matching: find.text(label));
+      if (tab.hitTestable().evaluate().isEmpty) {
+        await tester.tap(
+          find.descendant(of: seg, matching: find.byType(GlassPill)).last,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label).last);
+      } else {
+        await tester.tap(tab.hitTestable().first);
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Обновите бокс до 1.1.13'), findsNothing);
+      expect(find.text('Не удалось построить отчёт.'), findsNothing);
+    }
+
+    await view('Остатки');
     expect(find.text('Бар'), findsOneWidget);
     // 4 l on hand against a 5 l minimum.
     expect(find.text('4 л'), findsOneWidget);
 
-    await open('Движения');
+    await view('Движения');
     expect(find.text('-0.5 л'), findsOneWidget);
 
-    await open('Списания');
+    await view('Списания');
     expect(find.text('Испортилось'), findsWidgets);
   });
 
@@ -1239,7 +1304,7 @@ void main() {
         'sales': sales(),
         'shift-cash': report(),
       });
-      await tester.tap(find.text('Касса за день / смену'));
+      await tester.tap(find.text('Касса и смены'));
       await tester.pumpAndSettle();
 
       expect(box.asked.last.$1, 'shift-cash');
@@ -1275,7 +1340,7 @@ void main() {
         'shifts': {'shifts': shiftList()},
         'shift-cash': report(),
       });
-      await tester.tap(find.text('Касса за день / смену'));
+      await tester.tap(find.text('Касса и смены'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Отчёты за смену').first);
       await tester.pumpAndSettle();
@@ -1284,18 +1349,102 @@ void main() {
       expect(box.asked.last.$2, {'shiftIds': 's1'});
     });
 
+    /// Старая смена, открытая отсюда, попадает в список смен — но самой
+    /// новой от этого не становится. Пример: открыли смену 03.12 — и
+    /// «Сегодня» показывало смены 03.12.
+    testWidgets('старая смена из «Отчётов за смену» не сбивает «Сегодня», '
+        '«Вчера» и «Прошлую»', (tester) async {
+      final old = report();
+      final shift = (old['shifts'] as List).single as Map<String, dynamic>;
+      shift['id'] = 's-old';
+      shift['openedAt'] = DateTime(
+        2026,
+        12,
+        3,
+        10,
+        2,
+      ).toUtc().toIso8601String();
+      shift['closedAt'] = DateTime(
+        2026,
+        12,
+        3,
+        23,
+        40,
+      ).toUtc().toIso8601String();
+      final box = await pump(tester, {
+        'sales': sales(),
+        'shifts': {'shifts': shiftList()},
+        'shift-cash': old,
+      });
+      await tester.tap(find.text('Касса и смены'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Отчёты за смену').first);
+      await tester.pumpAndSettle();
+      expect(box.asked.last.$2, {'shiftIds': 's-old'});
+
+      Future<void> pick(String label) async {
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const ValueKey('report-period')),
+            matching: find.text(label),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // «Сегодня» — смены дня, когда открылась самая новая (08.12).
+      await pick('Сегодня');
+      expect(box.asked.last.$2, {'shiftIds': 's-day,s-evening'});
+      // «Вчера» — день перед ним (07.12), а не 02.12.
+      await pick('Вчера');
+      expect(box.asked.last.$2, {'shiftIds': 's-night'});
+      // «Прошлая» — последняя закрытая, а не открытая отсюда старая.
+      await pick('Прошлая');
+      expect(box.asked.last.$2, {'shiftIds': 's-day'});
+      await pick('Текущая смена');
+      expect(box.asked.last.$2, {'shiftIds': 's-evening'});
+
+      // В списке «Выбрать смены» старая стоит по времени — последней.
+      await tester.tap(find.text('Выбрать…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Выбрать смены'));
+      await tester.pumpAndSettle();
+      String two(int n) => '$n'.padLeft(2, '0');
+      Finder row(String iso) {
+        final at = DateTime.parse(iso).toLocal();
+        // Последнее совпадение — строка списка; первое может быть подписью
+        // периода под рядом кнопок.
+        return find
+            .textContaining(
+              '${two(at.day)}.${two(at.month)} '
+              '${two(at.hour)}:${two(at.minute)}',
+            )
+            .last;
+      }
+
+      final oldRow = find.textContaining('03.12 10:02');
+      expect(oldRow, findsOneWidget);
+      expect(
+        tester.getTopLeft(oldRow).dy,
+        greaterThan(tester.getTopLeft(row('2026-12-07T16:00:00.000Z')).dy),
+      );
+      expect(
+        tester.getTopLeft(row('2026-12-08T16:00:00.000Z')).dy,
+        lessThan(tester.getTopLeft(row('2026-12-08T04:00:00.000Z')).dy),
+      );
+    });
+
     /// Расул, 21 дек 2026: «чтобы на экране отчётов кассы за день или смену
     /// вся информация тоже была» — та же, что печатается при закрытии.
     testWidgets('показывает продажи смены, как на ленте', (tester) async {
       await pump(tester, {'sales': sales(), 'shift-cash': report()});
-      await tester.tap(find.text('Касса за день / смену'));
+      await tester.tap(find.text('Касса и смены'));
       await tester.pumpAndSettle();
 
-      final sold = find.byType(SalesLines);
-      expect(
-        find.descendant(of: sold, matching: find.text('Продажи')),
-        findsOneWidget,
-      );
+      // Продажи смены — на своей вкладке правой панели.
+      await tester.tap(find.byKey(const ValueKey('cash-tab-sales')));
+      await tester.pumpAndSettle();
+      expect(find.text('Чеков'), findsOneWidget);
       expect(find.text('51'), findsWidgets);
       // Средний чек считается здесь: 8855.50 на 51 счёт.
       expect(find.text('173.64 m'), findsOneWidget);
@@ -1309,7 +1458,9 @@ void main() {
 
     testWidgets('отмены и снятые блюда — порциями и деньгами', (tester) async {
       await pump(tester, {'sales': sales(), 'shift-cash': report()});
-      await tester.tap(find.text('Касса за день / смену'));
+      await tester.tap(find.text('Касса и смены'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cash-tab-sales')));
       await tester.pumpAndSettle();
 
       expect(find.text('1 · 345.00 m · 4 порции'), findsOneWidget);
@@ -1320,7 +1471,9 @@ void main() {
     /// обычном кафе — повод гадать, что это и почему ноль.
     testWidgets('чего не продавали, того и нет в списке', (tester) async {
       await pump(tester, {'sales': sales(), 'shift-cash': report()});
-      await tester.tap(find.text('Касса за день / смену'));
+      await tester.tap(find.text('Касса и смены'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cash-tab-sales')));
       await tester.pumpAndSettle();
 
       expect(find.text('Время столов'), findsNothing);
@@ -1337,23 +1490,20 @@ void main() {
         (s as Map).remove('sales');
       }
       await pump(tester, {'sales': sales(), 'shift-cash': r});
-      await tester.tap(find.text('Касса за день / смену'));
+      await tester.tap(find.text('Касса и смены'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.descendant(
-          of: find.byType(SalesLines),
-          matching: find.byType(Text),
-        ),
-        findsNothing,
-      );
+      // Вкладки «Продажи» у смены нет — открыть нечего.
+      expect(find.byKey(const ValueKey('cash-tab-money')), findsOneWidget);
+      expect(find.byKey(const ValueKey('cash-tab-sales')), findsNothing);
+      expect(find.text('Чеков'), findsNothing);
       // А деньги на месте.
       expect(find.text('1160.00 m'), findsWidgets);
     });
 
     testWidgets('an older box: says which box has the report', (tester) async {
       await pump(tester, {'sales': sales()});
-      await tester.tap(find.text('Касса за день / смену'));
+      await tester.tap(find.text('Касса и смены'));
       await tester.pumpAndSettle();
       expect(
         find.text('Этот отчёт есть на боксе 1.1.20 и новее.'),
@@ -1377,7 +1527,8 @@ void main() {
       // Shifts, not dates: the box cuts the bills by the shift they were
       // rung up in.
       expect(box.asked.last.$2, {'shiftIds': 's-evening'});
-      expect(find.text('По сменам'), findsOneWidget);
+      // Ряд периода один: смены стоят в нём первыми.
+      expect(find.text('Текущая смена'), findsOneWidget);
       expect(find.textContaining('смена ещё идёт'), findsOneWidget);
     });
 
@@ -1388,7 +1539,7 @@ void main() {
         'sales': sales(),
         'shifts': {'shifts': <Map<String, dynamic>>[]},
       });
-      expect(find.text('По сменам'), findsNothing);
+      expect(find.text('Текущая смена'), findsNothing);
       expect(box.asked.last.$2, {'from': '2026-12-08', 'to': '2026-12-08'});
     });
 
@@ -1396,7 +1547,7 @@ void main() {
       tester,
     ) async {
       final box = await pump(tester, {'sales': sales()});
-      expect(find.text('По сменам'), findsNothing);
+      expect(find.text('Текущая смена'), findsNothing);
       expect(box.asked.last.$2, {'from': '2026-12-08', 'to': '2026-12-08'});
     });
 
@@ -1415,14 +1566,20 @@ void main() {
 
     /// Two shifts of one day added together are that day — which is the whole
     /// reason the mode has to take more than one shift at a time.
-    testWidgets('«Сегодня» takes every shift of the day the newest opened on', (
-      tester,
-    ) async {
+    testWidgets('«Смены за день» takes every shift of the day the newest '
+        'opened on', (tester) async {
       final box = await pump(tester, {
         'sales': sales(),
         'shifts': {'shifts': shiftList()},
       });
-      await tester.tap(find.text('Сегодня'));
+      // В кафе со сменами «Сегодня» — смены этого дня, как было в режиме
+      // «По сменам»; календарный день лежит под «Выбрать…».
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('report-period')),
+          matching: find.text('Сегодня'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(box.asked.last.$2, {'shiftIds': 's-day,s-evening'});
       expect(find.textContaining('Смен: 2'), findsOneWidget);
@@ -1436,6 +1593,8 @@ void main() {
         'shifts': {'shifts': shiftList()},
       });
       await tester.tap(find.text('Выбрать…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Выбрать смены'));
       await tester.pumpAndSettle();
       expect(find.text('Какие смены показать'), findsOneWidget);
       // The shift that came out 45 short says so in the list, which is what
@@ -1459,19 +1618,15 @@ void main() {
       expect(box.asked.last.$2, {'shiftIds': 's-night,s-evening'});
     });
 
-    testWidgets('«По дням» switches the whole row back to dates', (
-      tester,
-    ) async {
+    testWidgets('«Сегодня, календарный день» switches the reports back to '
+        'dates', (tester) async {
       final box = await pump(tester, {
         'sales': sales(),
         'shifts': {'shifts': shiftList()},
       });
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const ValueKey('report-mode')),
-          matching: find.text('По дням'),
-        ),
-      );
+      await tester.tap(find.text('Выбрать…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Сегодня, календарный день'));
       await tester.pumpAndSettle();
       expect(box.asked.last.$2, {'from': '2026-12-08', 'to': '2026-12-08'});
       // The day presets are back, and the hours button with them.
@@ -1489,7 +1644,6 @@ void main() {
         'shifts': {'shifts': shiftList()},
       });
       expect(find.byKey(const ValueKey('report-hours')), findsNothing);
-      expect(find.text('Вчера'), findsNothing);
     });
 
     /// Stock goes by dates whatever the mode (Rasul, 21 Dec 2026): a sheet of
@@ -1503,7 +1657,7 @@ void main() {
       });
       await tester.tap(find.text('Склад'));
       await tester.pumpAndSettle();
-      expect(find.text('По сменам'), findsNothing);
+      expect(find.text('Текущая смена'), findsNothing);
       expect(box.asked.last.$2.keys, containsAll(['from', 'to']));
       expect(box.asked.last.$2.containsKey('shiftIds'), isFalse);
     });

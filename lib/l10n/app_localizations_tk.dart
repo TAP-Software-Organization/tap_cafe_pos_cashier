@@ -7549,4 +7549,198 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get orderTilesOrderClosed => 'Sargyt eýýäm ýapyldy';
+
+  @override
+  String get repGlassComplex => 'Umumy hasabat';
+
+  @override
+  String get repGlassPayments => 'Tölegler';
+
+  @override
+  String get repGlassOrderTypes => 'Sargyt görnüşleri';
+
+  @override
+  String get repGlassOrdersGuests => 'Sargytlar we myhmanlar';
+
+  @override
+  String get repGlassCancelsDebts => 'Ýatyrmalar we bergiler';
+
+  @override
+  String get repGlassTill => 'Kassa';
+
+  @override
+  String get repGlassUnitOrders => 'sargyt';
+
+  @override
+  String get repGlassUnitPieces => 'sany';
+
+  @override
+  String get repGlassDeliveryFee => 'Eltip bermek tölegi';
+
+  @override
+  String get repGlassOpeningCash => 'Açylanda kassada';
+
+  @override
+  String get repGlassExpectedCash => 'Kassada bolmaly';
+
+  @override
+  String get repGlassAllDishes => 'Ähli tagamlar';
+
+  @override
+  String get repGlassAllSections => 'Jemi';
+
+  @override
+  String get repGlassBack => 'Yza';
+
+  @override
+  String get repGlassAdd => 'Goş';
+
+  @override
+  String repGlassShown(int shown, int total) {
+    return '$total sanydan $shown görkezilýär · galany aýlanýar';
+  }
+
+  @override
+  String get repGlassScrollUp => 'Ýokary';
+
+  @override
+  String get repGlassScrollDown => 'Aşak';
+
+  @override
+  String get repGlassShiftCurrent => 'Häzirki smena';
+
+  @override
+  String get repGlassPickShifts => 'Smenalary saýla';
+
+  @override
+  String get repGlassMoney => 'Pul';
+
+  @override
+  String get repGlassShiftRunning => 'dowam edýär';
+
+  @override
+  String get repGlassCashSection => 'Kassa we smenalar';
+
+  @override
+  String get repGlassTapOpensCategory => 'basanyňda kategoriýa açylýar';
+
+  @override
+  String repGlassCategoryIs(String name) {
+    return 'Kategoriýa: $name';
+  }
+
+  @override
+  String get repGlassCategoryAll => 'Kategoriýa: ählisi';
+
+  @override
+  String get repGlassShareInCategory => 'paý kategoriýanyň içinde hasaplanýar';
+
+  @override
+  String get repGlassCashiers => 'Kassirler';
+
+  @override
+  String get repGlassAll => 'Ählisi';
+
+  @override
+  String get repGlassWhat => 'Näme';
+
+  @override
+  String get repGlassLineOff => 'Aýrylan pozisiýa';
+
+  @override
+  String get repGlassCancelledOrder => 'Ýatyrylan sargyt';
+
+  @override
+  String repGlassOrderNo(String number) {
+    return 'Sargyt № $number';
+  }
+
+  @override
+  String repGlassOrderLower(String number) {
+    return 'sargyt № $number';
+  }
+
+  @override
+  String get repGlassCreated => 'döredildi';
+
+  @override
+  String get repGlassLinesAndSum => 'pozisiýa · jemi';
+
+  @override
+  String get repGlassFind => 'Tap';
+
+  @override
+  String get repGlassTableTimeHint =>
+      'Köp gazanýan stollar ýokarda; zolak — stoluň girdejisi';
+
+  @override
+  String get repGlassToAccounting => 'Buhgalteriýa';
+
+  @override
+  String get repGlassCalendarToday => 'Şu gün, senenama güni';
+
+  @override
+  String get repGlassCalendarYesterday => 'Düýn, senenama güni';
+
+  @override
+  String repGlassShiftsOfDate(String date) {
+    return '$date smenalary';
+  }
+
+  @override
+  String repGlassCalendarDay(String label) {
+    return '$label, senenama güni';
+  }
+
+  @override
+  String repGlassDebtClosedOn(String when) {
+    return '$when üzüldi';
+  }
+
+  @override
+  String repGlassDebtPaymentOn(String when) {
+    return 'töleg $when';
+  }
+
+  @override
+  String get repGlassRevenueByHour => 'Sagatlar boýunça girdeji';
+
+  @override
+  String get repGlassRevenueByWeekday => 'Hepde günleri boýunça girdeji';
+
+  @override
+  String repGlassCategoriesSub(int count, int accrual, int archived) {
+    return 'Maddalar: $count · aýyň günlerine bölünýär: $accrual · arhiwde: $archived';
+  }
+
+  @override
+  String get repGlassReadOnly => 'Diňe görmek';
+
+  @override
+  String get repGlassAccrualExplain =>
+      'Çykdajy tutuş aýa degişli: günler boýunça girdejide onuň möçberi aýyň ähli günlerine bölünýär.';
+
+  @override
+  String get repGlassArchivedExplain =>
+      'Täze çykdajyda beýle maddany saýlap bolmaýar. Öňki çykdajylar galýar.';
+
+  @override
+  String get repGlassAtOpening => 'Açylanda';
+
+  @override
+  String get repGlassGuestsCount => 'Myhmanlar';
+
+  @override
+  String get repGlassAddRecurring => 'Yzygiderli\ngoş';
+
+  @override
+  String get repGlassProfitNote =>
+      'özüne düşýän gymmatdan, hasapdan çykarmalardan, inwentarizasiýadan we çykdajylardan soň';
+
+  @override
+  String get repGlassAccrualSpread =>
+      '«Aýyň günlerine bölünýär» maddasynyň çykdajysy günlere paýlanan';
+
+  @override
+  String get repGlassPickEmployee => 'Sanawdan işgäri saýlaň';
 }

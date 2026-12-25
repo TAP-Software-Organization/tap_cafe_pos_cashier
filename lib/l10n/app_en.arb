@@ -4328,5 +4328,134 @@
     }
   },
   "orderTilesActionGone": "This action is not available for the order now",
-  "orderTilesOrderClosed": "The order is already closed"
+  "orderTilesOrderClosed": "The order is already closed",
+  "repGlassComplex": "General report",
+  "repGlassPayments": "Payments",
+  "repGlassOrderTypes": "Order types",
+  "repGlassOrdersGuests": "Orders and guests",
+  "repGlassCancelsDebts": "Cancellations and debts",
+  "repGlassTill": "Till",
+  "repGlassUnitOrders": "orders",
+  "repGlassUnitPieces": "pcs",
+  "repGlassDeliveryFee": "Delivery fees",
+  "repGlassOpeningCash": "Cash at opening",
+  "repGlassExpectedCash": "Should be in the drawer",
+  "repGlassAllDishes": "All dishes",
+  "repGlassAllSections": "All",
+  "repGlassBack": "Back",
+  "repGlassAdd": "Add",
+  "repGlassShown": "Showing {shown} of {total} · scroll for the rest",
+  "@repGlassShown": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "repGlassScrollUp": "Up",
+  "repGlassScrollDown": "Down",
+  "repGlassShiftCurrent": "Current shift",
+  "repGlassPickShifts": "Pick shifts",
+  "repGlassMoney": "Money",
+  "repGlassShiftRunning": "running",
+  "repGlassCashSection": "Till and shifts",
+  "repGlassTapOpensCategory": "tap opens the category",
+  "repGlassCategoryIs": "Category: {name}",
+  "@repGlassCategoryIs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "repGlassCategoryAll": "Category: all",
+  "repGlassShareInCategory": "share is counted within the category",
+  "repGlassCashiers": "Cashiers",
+  "repGlassAll": "All",
+  "repGlassWhat": "What",
+  "repGlassLineOff": "Line taken off",
+  "repGlassCancelledOrder": "Cancelled order",
+  "repGlassOrderNo": "Order № {number}",
+  "@repGlassOrderNo": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "repGlassOrderLower": "order № {number}",
+  "@repGlassOrderLower": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "repGlassCreated": "placed",
+  "repGlassLinesAndSum": "lines · amount",
+  "repGlassFind": "Find",
+  "repGlassTableTimeHint": "Top earners first; the bar is the table's revenue",
+  "repGlassToAccounting": "To accounting",
+  "repGlassCalendarToday": "Today, calendar day",
+  "repGlassCalendarYesterday": "Yesterday, calendar day",
+  "repGlassShiftsOfDate": "shifts of {date}",
+  "@repGlassShiftsOfDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "repGlassCalendarDay": "{label}, calendar day",
+  "@repGlassCalendarDay": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "repGlassDebtClosedOn": "repaid {when}",
+  "@repGlassDebtClosedOn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "repGlassDebtPaymentOn": "payment {when}",
+  "@repGlassDebtPaymentOn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "repGlassRevenueByHour": "Revenue by hour",
+  "repGlassRevenueByWeekday": "Revenue by weekday",
+  "repGlassCategoriesSub": "Categories: {count} · spread over the month: {accrual} · archived: {archived}",
+  "@repGlassCategoriesSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "accrual": {
+        "type": "int"
+      },
+      "archived": {
+        "type": "int"
+      }
+    }
+  },
+  "repGlassReadOnly": "View only",
+  "repGlassAccrualExplain": "The expense belongs to the whole month: in profit by day its amount is spread over every day of the month.",
+  "repGlassArchivedExplain": "Such a category cannot be picked for a new expense. Earlier expenses keep it.",
+  "repGlassAtOpening": "At opening",
+  "repGlassGuestsCount": "Guests",
+  "repGlassAddRecurring": "Add\nrecurring",
+  "repGlassProfitNote": "after cost of goods, write-offs, stocktake and expenses",
+  "repGlassAccrualSpread": "An expense of a “Spread over the month's days” category is spread by day",
+  "repGlassPickEmployee": "Pick an employee in the list"
 }

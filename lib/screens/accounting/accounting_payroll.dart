@@ -14,17 +14,23 @@ import '../../services/cash_movements_api_service.dart'
 import '../../widgets/till_cash_sheet.dart';
 import '../../utils/api_error_message.dart';
 import '../../utils/colors.dart';
-import '../../utils/style.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import '../reports/report_kit.dart';
+import '../../widgets/glass_text_field.dart';
+import '../reports/report_glass.dart';
+import 'accounting_form.dart';
 import 'accounting_kit.dart';
 
 /// «Зарплата» of the month: accrued by the rates (set in the cabinet) and the
 /// hours of «Рабочее время», bonuses and deductions, the till's advances and
 /// the payouts — and what is left to pay. A payout makes the month's
 /// «Зарплата» expense in the same step, on the box.
-class PayrollSection extends StatelessWidget {
+///
+/// Макет GlassAccPayroll: сотрудник выбирается касанием строки, а «Выплатить»,
+/// «Аванс», «Премия» и «Удержание» — плитки правой колонки над выбранным.
+class PayrollSection extends StatefulWidget {
   const PayrollSection({
     super.key,
     required this.api,
@@ -33,6 +39,7 @@ class PayrollSection extends StatelessWidget {
     required this.canManage,
     required this.now,
     required this.onChanged,
+    this.tiles,
   });
 
   final AccountingApiService api;
@@ -44,6 +51,10 @@ class PayrollSection extends StatelessWidget {
   final DateTime now;
   final VoidCallback onChanged;
 
+  /// Куда раздел кладёт плитки действий; без него (раздел стоит сам по
+  /// себе) те же действия — рядом таблеток над списком.
+  final AccTileSlot? tiles;
+
   static String rateLabel(AppLocalizations l10n, ReportJson rate) {
     if (!rate.has('kind')) return l10n.accNoRate;
     return switch (rate.s('kind')) {
@@ -53,44 +64,120 @@ class PayrollSection extends StatelessWidget {
     };
   }
 
-  Future<void> _entry(
-    BuildContext context,
-    ReportJson person,
-    String kind,
-  ) async {
-    final saved = await showDsDrawer<bool>(
-      context: context,
-      builder: (_) => PayrollEntryForm(
-        api: api,
-        person: person,
-        kind: kind,
-        month: month,
-        now: now,
-      ),
-    );
-    if (saved == true) onChanged();
+  @override
+  State<PayrollSection> createState() => _PayrollSectionState();
+}
+
+class _PayrollSectionState extends State<PayrollSection> {
+  /// userId выбранного сотрудника. Пока строки не коснулись, не выбран
+  /// никто: плитки денег действуют только на того, кого кассир выбрал сам.
+  String? _picked;
+
+  /// Бокс ещё отвечает, на экране прежний список — плитки молчат.
+  bool _reloading = false;
+
+  @override
+  void didUpdateWidget(PayrollSection old) {
+    super.didUpdateWidget(old);
+    // Другой месяц — другие суммы: выбор прежнего месяца не переносим.
+    if (old.month != widget.month) _picked = null;
   }
 
-  Future<void> _advance(BuildContext context, ReportJson person) async {
+  /// Запись сделана: выбор снят, следующая выплата — снова с касания строки.
+  void _done() {
+    if (mounted) setState(() => _picked = null);
+    widget.onChanged();
+  }
+
+  /// Открыт список записей, а не сотрудников.
+  bool _entries = false;
+
+  Future<void> _entry(ReportJson person, String kind) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PayrollEntryForm(
+          api: widget.api,
+          person: person,
+          kind: kind,
+          month: widget.month,
+          now: widget.now,
+        ),
+      ),
+    );
+    if (saved == true) _done();
+  }
+
+  Future<void> _advance(ReportJson person) async {
     final saved = await showTillCashSheet(
       context,
       type: CashMovementType.salaryAdvance,
       staffId: person.s('userId'),
     );
-    if (saved != null) onChanged();
+    if (saved != null) _done();
   }
 
-  Future<void> _deleteEntry(BuildContext context, ReportJson e) async {
+  Future<void> _deleteEntry(ReportJson e) async {
     final l10n = l10nOfRead(context);
     if (!await accConfirm(context, l10n.accConfirmDelete, l10n.accDelete)) {
       return;
     }
     try {
-      await api.deleteEntry(e.s('id')!);
-      onChanged();
+      await widget.api.deleteEntry(e.s('id')!);
+      widget.onChanged();
     } catch (err) {
-      if (context.mounted) accToast(context, err);
+      if (mounted) accToast(context, err);
     }
+  }
+
+  /// Действия над выбранным сотрудником — те же четыре, что раньше стояли
+  /// кнопками в каждой строке, и с теми же правами.
+  List<AccTile> _actions(
+    AppLocalizations l10n,
+    ReportJson? person, {
+    required bool canAdvance,
+  }) {
+    VoidCallback? on(VoidCallback run) => person == null ? null : run;
+    return [
+      if (widget.canManage)
+        AccTile(
+          id: 'payout',
+          label: l10n.accPayout,
+          icon: Icons.payments_outlined,
+          primary: true,
+          // Кому — второй строкой плитки, до касания.
+          sub: person?.s('name'),
+          onPressed: on(() => _entry(person!, 'PAYOUT')),
+        ),
+      if (canAdvance)
+        AccTile(
+          id: 'advance',
+          label: l10n.accAdvance,
+          icon: Icons.person_outline,
+          onPressed: on(() => _advance(person!)),
+        ),
+      if (widget.canManage) ...[
+        AccTile(
+          id: 'bonus',
+          label: l10n.accBonus,
+          icon: Icons.add,
+          onPressed: on(() => _entry(person!, 'BONUS')),
+        ),
+        AccTile(
+          id: 'deduction',
+          label: l10n.accDeduction,
+          icon: Icons.remove,
+          onPressed: on(() => _entry(person!, 'DEDUCTION')),
+        ),
+      ],
+    ];
+  }
+
+  void _publish(List<AccTile> tiles, String? hint) {
+    final slot = widget.tiles;
+    if (slot == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) slot.put(tiles, hint: hint);
+    });
   }
 
   @override
@@ -102,7 +189,6 @@ class PayrollSection extends StatelessWidget {
     } on ProviderNotFoundException {
       canAdvance = false; // без сессии денег из ящика не берём
     }
-    final actions = canManage || canAdvance;
     final l10n = l10nOf(context);
     String kindLabel(String? k) => switch (k) {
       'PAYOUT' => l10n.accPaid,
@@ -111,8 +197,13 @@ class PayrollSection extends StatelessWidget {
       _ => k ?? '',
     };
     return AccLoader(
-      load: () => api.payroll(month),
-      reloadKey: reloadKey,
+      load: () => widget.api.payroll(widget.month),
+      reloadKey: widget.reloadKey,
+      // Раздел не загрузился — действовать не над кем.
+      onReady: (ok) {
+        if (!ok) widget.tiles?.put(const []);
+      },
+      onLoading: (busy) => _reloading = busy,
       builder: (context, data) {
         final staff = data.l('staff');
         final t = data.o('totals');
@@ -120,139 +211,273 @@ class PayrollSection extends StatelessWidget {
           for (final p in staff)
             for (final e in p.l('entries')) (p, e),
         ];
-        return RpBody(
-          children: [
-            AccNote(l10n.accRatesNote),
-            RpKpiGrid(
-              children: [
-                RpKpi(label: l10n.accAccrued, value: rpMoney(t.n('accrued'))),
-                RpKpi(label: l10n.accBonuses, value: rpMoney(t.n('bonuses'))),
-                RpKpi(
-                  label: l10n.accDeductions,
-                  value: rpMoney(t.n('deductions')),
-                ),
-                RpKpi(label: l10n.accAdvances, value: rpMoney(t.n('advances'))),
-                RpKpi(label: l10n.accPaid, value: rpMoney(t.n('paid'))),
-                RpKpi(
-                  key: const ValueKey('acc-payroll-left'),
-                  label: l10n.accLeft,
-                  value: rpMoney(t.n('left')),
-                ),
-              ],
-            ),
-            RpPanel(
-              title: l10n.accPayroll,
-              child: RpTable(
-                empty: l10n.accNoStaff,
-                columns: [
-                  RpCol(l10n.accEmployee, flex: 3),
-                  RpCol(l10n.accRate, flex: 2),
-                  RpCol(l10n.accAccrued, numeric: true),
-                  RpCol(l10n.accBonuses, numeric: true),
-                  RpCol(l10n.accDeductions, numeric: true),
-                  RpCol(l10n.accAdvances, numeric: true),
-                  RpCol(l10n.accPaid, numeric: true),
-                  RpCol(l10n.accLeft, numeric: true),
-                  if (actions) const RpCol('', flex: 3),
-                ],
-                rows: [
-                  for (final p in staff)
+        final narrow = GlassLayout.of(context).narrow;
+        // Выбранный — по userId, а не по месту в списке: бокс может
+        // прислать список в другом порядке. Нет его в ответе — не выбран
+        // никто.
+        ReportJson? person;
+        if (_picked != null) {
+          for (final p in staff) {
+            if (p.s('userId') == _picked) person = p;
+          }
+        }
+        // На вкладке «Записи» выбранного не видно, а пока бокс отвечает,
+        // суммы на экране прежние — плитки молчат.
+        final target = _entries || _reloading ? null : person;
+        final actions = _actions(l10n, target, canAdvance: canAdvance);
+        final hint = actions.isNotEmpty && !_entries && person == null
+            ? l10n.repGlassPickEmployee
+            : null;
+        _publish(actions, hint);
+
+        final accrued = t.n('accrued');
+        final bonuses = t.n('bonuses');
+        final deductions = t.n('deductions');
+        final advances = t.n('advances');
+        final paid = t.n('paid');
+        final left = t.n('left');
+        // Знаки — только когда «осталось» бокса и правда так складывается.
+        final adds =
+            (accrued + bonuses - deductions - advances - paid - left).abs() <
+            0.005;
+        String? op(String sign) => adds ? sign : null;
+        final steps = [
+          RgStep(l10n.accAccrued, rpMoney(accrued)),
+          RgStep(l10n.accBonuses, rpMoney(bonuses), op: op('+')),
+          RgStep(l10n.accDeductions, rpMoney(deductions), op: op('−')),
+          RgStep(l10n.accAdvances, rpMoney(advances), op: op('−')),
+          RgStep(l10n.accPaid, rpMoney(paid), op: op('−')),
+        ];
+        final big = narrow ? 34.0 : 44.0;
+
+        Color dim(num v) => v == 0 ? AppColors.ink3 : AppColors.ink;
+        Widget sum(num v) => RgNum(rpMoney(v), color: dim(v));
+
+        final people = RgTable(
+          key: const ValueKey('acc-payroll-staff'),
+          empty: l10n.accNoStaff,
+          rowHeight: 56,
+          rowPad: 8,
+          gap: narrow ? 8 : 12,
+          minFlexWidth: narrow ? 132 : 140,
+          columns: [
+            RgCol(l10n.accEmployee),
+            RgCol(l10n.accRate, width: narrow ? 126 : 150),
+            RgCol(l10n.accAccrued, width: narrow ? 84 : 100, right: true),
+            RgCol(l10n.accBonuses, width: narrow ? 70 : 84, right: true),
+            RgCol(l10n.accDeductions, width: narrow ? 78 : 92, right: true),
+            RgCol(l10n.accAdvances, width: narrow ? 70 : 84, right: true),
+            RgCol(l10n.accPaid, width: narrow ? 82 : 100, right: true),
+            RgCol(l10n.accLeft, width: narrow ? 86 : 104, right: true),
+          ],
+          rows: [
+            for (final p in staff)
+              RgRow(
+                key: ValueKey('acc-staff-${p.s('userId')}'),
+                selected: identical(p, person),
+                onTap: () => setState(() => _picked = p.s('userId')),
+                [
+                  // «Официант · 12.5 ч»: the role, then the hours.
+                  RgTwo(
+                    p.s('name') ?? '—',
                     [
-                      // «Официант · 12.5 ч»: the role, then the hours.
-                      RpTwoLine(
-                        p.s('name') ?? '—',
-                        [
-                          staffRolesLabel(context, rolesFromJson(p['roles'])),
-                          if (p.i('minutes') > 0)
-                            l10n.accHours(
-                              (p.i('minutes') / 60).toStringAsFixed(1),
-                            ),
-                        ].where((x) => x.isNotEmpty).join(' · '),
-                        bold: true,
-                      ),
-                      rateLabel(l10n, p.o('rate')),
-                      rpMoney(p.n('accrued')),
-                      rpMoney(p.n('bonuses')),
-                      rpMoney(p.n('deductions')),
-                      rpMoney(p.n('advances')),
-                      rpMoney(p.n('paid')),
-                      RpStrong(rpMoney(p.n('left')), error: p.n('left') < 0),
-                      if (actions)
-                        Wrap(
-                          spacing: 4,
-                          runSpacing: 4,
-                          children: [
-                            if (canAdvance)
-                              DsButton(
-                                size: DsButtonSize.sm,
-                                label: l10n.accAdvance,
-                                onPressed: () => _advance(context, p),
-                              ),
-                            if (canManage) ...[
-                              DsButton.primary(
-                                size: DsButtonSize.sm,
-                                label: l10n.accPayout,
-                                onPressed: () => _entry(context, p, 'PAYOUT'),
-                              ),
-                              DsButton(
-                                size: DsButtonSize.sm,
-                                label: l10n.accBonus,
-                                onPressed: () => _entry(context, p, 'BONUS'),
-                              ),
-                              DsButton(
-                                size: DsButtonSize.sm,
-                                label: l10n.accDeduction,
-                                onPressed: () =>
-                                    _entry(context, p, 'DEDUCTION'),
-                              ),
-                            ],
-                          ],
+                      staffRolesLabel(context, rolesFromJson(p['roles'])),
+                      if (p.i('minutes') > 0)
+                        l10n.accHours((p.i('minutes') / 60).toStringAsFixed(1)),
+                    ].where((x) => x.isNotEmpty).join(' · '),
+                  ),
+                  RgNum(
+                    PayrollSection.rateLabel(l10n, p.o('rate')),
+                    right: false,
+                    size: 14,
+                    weight: rgW6,
+                    color: p.o('rate').has('kind')
+                        ? AppColors.ink2
+                        : AppColors.ink3,
+                  ),
+                  sum(p.n('accrued')),
+                  sum(p.n('bonuses')),
+                  sum(p.n('deductions')),
+                  sum(p.n('advances')),
+                  sum(p.n('paid')),
+                  RgNum(
+                    rpMoney(p.n('left')),
+                    size: 16,
+                    weight: rgW8,
+                    color: p.n('left') < 0
+                        ? AppColors.tintInk
+                        : dim(p.n('left')),
+                  ),
+                ],
+              ),
+          ],
+        );
+
+        final records = RgTable(
+          key: const ValueKey('acc-payroll-entries'),
+          empty: l10n.rpNoData,
+          rowHeight: 56,
+          rowPad: 8,
+          gap: 12,
+          minFlexWidth: 130,
+          columns: [
+            RgCol(l10n.accDate.split(' (').first, width: 96),
+            RgCol(l10n.accEmployee),
+            RgCol(l10n.accType, width: 110),
+            RgCol(l10n.accComment),
+            RgCol(l10n.accAmount, width: 104, right: true),
+            if (widget.canManage) const RgCol('', width: 48, right: true),
+          ],
+          rows: [
+            for (final (p, e) in entries)
+              RgRow([
+                RgText(accDayLabel(e.s('date')), color: AppColors.ink2),
+                RgText(
+                  staffLabel(
+                    context,
+                    p.s('name') ?? '',
+                    rolesFromJson(p['roles']),
+                  ),
+                ),
+                e.has('deletedAt')
+                    ? GlassChip(
+                        label: l10n.accDeletedBadge,
+                        kind: GlassChipKind.tint,
+                      )
+                    : RgText(kindLabel(e.s('kind')), weight: rgW6),
+                RgText(
+                  e.s('comment') ?? '',
+                  size: 14,
+                  weight: rgW6,
+                  color: AppColors.ink2,
+                  maxLines: 2,
+                ),
+                RgNum(rpMoney(e.n('amount')), size: 16, weight: rgW8),
+                if (widget.canManage)
+                  e.has('deletedAt')
+                      ? null
+                      : GlassIconButton(
+                          icon: Icons.delete_outline,
+                          tooltip: l10n.accDelete,
+                          size: 44,
+                          blur: false,
+                          color: AppColors.tintInk,
+                          onPressed: () => _deleteEntry(e),
                         ),
-                    ],
+              ]),
+          ],
+        );
+
+        return RgFill(
+          minFill: 320,
+          children: [
+            RgCard(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+              child: Row(
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: narrow ? 210 : 320),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RgText(
+                          l10n.accLeft,
+                          size: 16,
+                          color: AppColors.ink2,
+                          lh: 20,
+                        ),
+                        RgNum(
+                          rpMoney(left),
+                          key: const ValueKey('acc-payroll-left'),
+                          size: big,
+                          weight: rgW8,
+                          lh: big + 4,
+                          right: false,
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: narrow ? 14 : 26),
+                  if (adds) ...[
+                    Text(
+                      '=',
+                      style: rgStyle(22, rgW6, color: AppColors.ink3, lh: 26),
+                    ),
+                    SizedBox(width: narrow ? 14 : 26),
+                  ],
+                  Expanded(child: RgFlow(steps: steps, numberSize: 19)),
                 ],
               ),
             ),
-            if (entries.isNotEmpty)
-              RpPanel(
-                title: l10n.accEntries,
-                child: RpTable(
-                  columns: [
-                    RpCol(l10n.accDate.split(' (').first),
-                    RpCol(l10n.accEmployee, flex: 3),
-                    RpCol(l10n.accType),
-                    RpCol(l10n.accComment, flex: 3),
-                    RpCol(l10n.accAmount, numeric: true),
-                    if (canManage) const RpCol('', flex: 1),
-                  ],
-                  rows: [
-                    for (final (p, e) in entries)
-                      [
-                        accDayLabel(e.s('date')),
-                        staffLabel(
-                          context,
-                          p.s('name') ?? '',
-                          rolesFromJson(p['roles']),
+            RgCard(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      RgPills<bool>(
+                        key: const ValueKey('acc-payroll-tabs'),
+                        flat: true,
+                        value: _entries,
+                        onChanged: (v) => setState(() => _entries = v),
+                        pills: [
+                          RgPill(false, l10n.staff, count: '${staff.length}'),
+                          RgPill(
+                            true,
+                            l10n.accEntries,
+                            count: '${entries.length}',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(width: AppSpace.g6),
+                      Expanded(
+                        child: RgText(
+                          l10n.accRatesNote,
+                          size: 13,
+                          weight: rgW6,
+                          color: AppColors.ink3,
+                          maxLines: 2,
+                          align: TextAlign.right,
                         ),
-                        e.has('deletedAt')
-                            ? DsPill(
-                                label: l10n.accDeletedBadge,
-                                tone: DsTone.error,
-                              )
-                            : kindLabel(e.s('kind')),
-                        e.s('comment') ?? '',
-                        RpStrong(rpMoney(e.n('amount'))),
-                        if (canManage)
-                          e.has('deletedAt')
-                              ? const SizedBox.shrink()
-                              : DsIconButton(
-                                  icon: Icons.delete_outline,
-                                  tooltip: l10n.accDelete,
-                                  onPressed: () => _deleteEntry(context, e),
-                                ),
+                      ),
+                    ],
+                  ),
+                  if (widget.tiles == null && actions.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (hint != null)
+                          RgText(
+                            hint,
+                            key: const ValueKey('acc-payroll-hint'),
+                            size: 14,
+                            weight: rgW6,
+                            color: AppColors.ink2,
+                          ),
+                        for (final a in actions)
+                          GlassPill(
+                            key: ValueKey('acc-tile-${a.id}'),
+                            label: a.sub == null
+                                ? a.label
+                                : '${a.label} · ${a.sub}',
+                            icon: a.icon,
+                            height: 44,
+                            blur: false,
+                            onPressed: a.onPressed,
+                          ),
                       ],
+                    ),
                   ],
-                ),
+                  const SizedBox(height: 8),
+                  Expanded(child: _entries ? records : people),
+                ],
               ),
+            ),
           ],
         );
       },
@@ -315,6 +540,7 @@ class _PayrollEntryFormState extends State<PayrollEntryForm> {
       (!_needsWhy || _comment.text.trim().isNotEmpty);
 
   Future<void> _save() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -349,58 +575,83 @@ class _PayrollEntryFormState extends State<PayrollEntryForm> {
       'BONUS' => l10n.accBonus,
       _ => l10n.accDeduction,
     };
-    return DsDrawerSheet(
-      title: l10n.accEntryFor(
-        kind,
-        staffLabel(
-          context,
-          widget.person.s('name') ?? '',
-          rolesFromJson(widget.person['roles']),
+    final who = staffLabel(
+      context,
+      widget.person.s('name') ?? '',
+      rolesFromJson(widget.person['roles']),
+    );
+    return AccFormScaffold(
+      title: l10n.accEntryFor(kind, who),
+      subtitle:
+          '${l10n.accTab} · ${l10n.accPayroll.toLowerCase()} · '
+          '${accMonthLabel(widget.month)}',
+      saveKey: const ValueKey('acc-entry-save'),
+      busy: _busy,
+      error: _error,
+      onSave: _ok ? _save : null,
+      onChanged: () => setState(() {}),
+      fields: [
+        AccPadField(
+          fieldKey: const ValueKey('acc-entry-amount'),
+          label: l10n.accAmount,
+          controller: _amount,
+          kind: AccPadKind.amount,
         ),
-      ),
-      subtitle: accMonthLabel(widget.month),
-      onClose: () => Navigator.of(context).pop(false),
-      footer: DsButton.primary(
-        key: const ValueKey('acc-entry-save'),
-        label: l10n.save,
-        expand: true,
-        busy: _busy,
-        onPressed: _ok ? _save : null,
-      ),
-      child: Column(
+        AccPadField(
+          label: l10n.accDate,
+          controller: _date,
+          kind: AccPadKind.day,
+          error: accParseDay(_date.text) == null ? l10n.accBadDate : null,
+        ),
+      ],
+      sheet: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          DsField(
-            key: const ValueKey('acc-entry-amount'),
-            label: l10n.accAmount,
-            controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) => setState(() {}),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RgText(kind, size: 14, color: AppColors.ink2),
+                    RgText(who, size: 20, weight: rgW8, lh: 26, maxLines: 2),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpace.g6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 200),
+                child: RgStat(
+                  label: l10n.accLeft,
+                  value: rpMoney(widget.person.n('left')),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpace.s4),
-          DsField(
-            label: l10n.accDate,
-            controller: _date,
-            onChanged: (_) => setState(() {}),
-            errorText: accParseDay(_date.text) == null ? l10n.accBadDate : null,
+          const SizedBox(height: 18),
+          AccFormLabel(
+            l10n.accComment,
+            note: '${_comment.text.characters.length} / 500',
           ),
-          const SizedBox(height: AppSpace.s4),
-          DsField(
+          const SizedBox(height: AppSpace.g3),
+          GlassTextField(
             key: const ValueKey('acc-entry-comment'),
-            label: l10n.accComment,
-            hintText: _needsWhy ? l10n.accSayWhy : null,
             controller: _comment,
+            keyboardLabel: l10n.accComment,
+            hintText: _needsWhy ? l10n.accSayWhy : null,
             maxLength: 500,
+            minLines: 1,
             maxLines: 2,
+            radius: AppRadius.tile,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 20,
+            ),
             onChanged: (_) => setState(() {}),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpace.s3),
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
-            ),
-          ],
         ],
       ),
     );

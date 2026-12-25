@@ -7729,4 +7729,198 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get orderTilesOrderClosed => 'Заказ уже закрыт';
+
+  @override
+  String get repGlassComplex => 'Общий отчёт';
+
+  @override
+  String get repGlassPayments => 'Оплаты';
+
+  @override
+  String get repGlassOrderTypes => 'Типы заказа';
+
+  @override
+  String get repGlassOrdersGuests => 'Заказы и гости';
+
+  @override
+  String get repGlassCancelsDebts => 'Отмены и долги';
+
+  @override
+  String get repGlassTill => 'Касса';
+
+  @override
+  String get repGlassUnitOrders => 'заказов';
+
+  @override
+  String get repGlassUnitPieces => 'штук';
+
+  @override
+  String get repGlassDeliveryFee => 'Доставка, плата';
+
+  @override
+  String get repGlassOpeningCash => 'В кассе на открытие';
+
+  @override
+  String get repGlassExpectedCash => 'Должно быть в кассе';
+
+  @override
+  String get repGlassAllDishes => 'Все блюда';
+
+  @override
+  String get repGlassAllSections => 'Всего';
+
+  @override
+  String get repGlassBack => 'Назад';
+
+  @override
+  String get repGlassAdd => 'Добавить';
+
+  @override
+  String repGlassShown(int shown, int total) {
+    return 'Показаны $shown из $total · остальные листаются';
+  }
+
+  @override
+  String get repGlassScrollUp => 'Выше';
+
+  @override
+  String get repGlassScrollDown => 'Ниже';
+
+  @override
+  String get repGlassShiftCurrent => 'Текущая смена';
+
+  @override
+  String get repGlassPickShifts => 'Выбрать смены';
+
+  @override
+  String get repGlassMoney => 'Деньги';
+
+  @override
+  String get repGlassShiftRunning => 'идёт';
+
+  @override
+  String get repGlassCashSection => 'Касса и смены';
+
+  @override
+  String get repGlassTapOpensCategory => 'касание открывает категорию';
+
+  @override
+  String repGlassCategoryIs(String name) {
+    return 'Категория: $name';
+  }
+
+  @override
+  String get repGlassCategoryAll => 'Категория: все';
+
+  @override
+  String get repGlassShareInCategory => 'доля считается внутри категории';
+
+  @override
+  String get repGlassCashiers => 'Кассиры';
+
+  @override
+  String get repGlassAll => 'Все';
+
+  @override
+  String get repGlassWhat => 'Что';
+
+  @override
+  String get repGlassLineOff => 'Снятая позиция';
+
+  @override
+  String get repGlassCancelledOrder => 'Отменённый заказ';
+
+  @override
+  String repGlassOrderNo(String number) {
+    return 'Заказ № $number';
+  }
+
+  @override
+  String repGlassOrderLower(String number) {
+    return 'заказ № $number';
+  }
+
+  @override
+  String get repGlassCreated => 'создан';
+
+  @override
+  String get repGlassLinesAndSum => 'позиций · сумма';
+
+  @override
+  String get repGlassFind => 'Найти';
+
+  @override
+  String get repGlassTableTimeHint =>
+      'Сверху столы, которые приносят больше; полоса — выручка стола';
+
+  @override
+  String get repGlassToAccounting => 'К бухгалтерии';
+
+  @override
+  String get repGlassCalendarToday => 'Сегодня, календарный день';
+
+  @override
+  String get repGlassCalendarYesterday => 'Вчера, календарный день';
+
+  @override
+  String repGlassShiftsOfDate(String date) {
+    return 'смены за $date';
+  }
+
+  @override
+  String repGlassCalendarDay(String label) {
+    return '$label, календарный день';
+  }
+
+  @override
+  String repGlassDebtClosedOn(String when) {
+    return 'погашен $when';
+  }
+
+  @override
+  String repGlassDebtPaymentOn(String when) {
+    return 'платёж $when';
+  }
+
+  @override
+  String get repGlassRevenueByHour => 'Выручка по часам';
+
+  @override
+  String get repGlassRevenueByWeekday => 'Выручка по дням недели';
+
+  @override
+  String repGlassCategoriesSub(int count, int accrual, int archived) {
+    return 'Статей: $count · делятся на дни месяца: $accrual · в архиве: $archived';
+  }
+
+  @override
+  String get repGlassReadOnly => 'Только просмотр';
+
+  @override
+  String get repGlassAccrualExplain =>
+      'Расход относится к месяцу целиком: в прибыли по дням его сумма делится на все дни месяца.';
+
+  @override
+  String get repGlassArchivedExplain =>
+      'В новом расходе такую статью выбрать нельзя. Прежние расходы по ней остаются.';
+
+  @override
+  String get repGlassAtOpening => 'На открытие';
+
+  @override
+  String get repGlassGuestsCount => 'Гостей';
+
+  @override
+  String get repGlassAddRecurring => 'Добавить\nрегулярный';
+
+  @override
+  String get repGlassProfitNote =>
+      'после себестоимости, списаний, инвентаризации и расходов';
+
+  @override
+  String get repGlassAccrualSpread =>
+      'Расход статьи «Делится на дни месяца» разложен по дням';
+
+  @override
+  String get repGlassPickEmployee => 'Выберите сотрудника в списке';
 }

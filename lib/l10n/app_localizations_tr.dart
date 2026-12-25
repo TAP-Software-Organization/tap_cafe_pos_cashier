@@ -7646,4 +7646,198 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get orderTilesOrderClosed => 'The order is already closed';
+
+  @override
+  String get repGlassComplex => 'General report';
+
+  @override
+  String get repGlassPayments => 'Payments';
+
+  @override
+  String get repGlassOrderTypes => 'Order types';
+
+  @override
+  String get repGlassOrdersGuests => 'Orders and guests';
+
+  @override
+  String get repGlassCancelsDebts => 'Cancellations and debts';
+
+  @override
+  String get repGlassTill => 'Till';
+
+  @override
+  String get repGlassUnitOrders => 'orders';
+
+  @override
+  String get repGlassUnitPieces => 'pcs';
+
+  @override
+  String get repGlassDeliveryFee => 'Delivery fees';
+
+  @override
+  String get repGlassOpeningCash => 'Cash at opening';
+
+  @override
+  String get repGlassExpectedCash => 'Should be in the drawer';
+
+  @override
+  String get repGlassAllDishes => 'All dishes';
+
+  @override
+  String get repGlassAllSections => 'All';
+
+  @override
+  String get repGlassBack => 'Back';
+
+  @override
+  String get repGlassAdd => 'Add';
+
+  @override
+  String repGlassShown(int shown, int total) {
+    return 'Showing $shown of $total · scroll for the rest';
+  }
+
+  @override
+  String get repGlassScrollUp => 'Up';
+
+  @override
+  String get repGlassScrollDown => 'Down';
+
+  @override
+  String get repGlassShiftCurrent => 'Current shift';
+
+  @override
+  String get repGlassPickShifts => 'Pick shifts';
+
+  @override
+  String get repGlassMoney => 'Money';
+
+  @override
+  String get repGlassShiftRunning => 'running';
+
+  @override
+  String get repGlassCashSection => 'Till and shifts';
+
+  @override
+  String get repGlassTapOpensCategory => 'tap opens the category';
+
+  @override
+  String repGlassCategoryIs(String name) {
+    return 'Category: $name';
+  }
+
+  @override
+  String get repGlassCategoryAll => 'Category: all';
+
+  @override
+  String get repGlassShareInCategory => 'share is counted within the category';
+
+  @override
+  String get repGlassCashiers => 'Cashiers';
+
+  @override
+  String get repGlassAll => 'All';
+
+  @override
+  String get repGlassWhat => 'What';
+
+  @override
+  String get repGlassLineOff => 'Line taken off';
+
+  @override
+  String get repGlassCancelledOrder => 'Cancelled order';
+
+  @override
+  String repGlassOrderNo(String number) {
+    return 'Order № $number';
+  }
+
+  @override
+  String repGlassOrderLower(String number) {
+    return 'order № $number';
+  }
+
+  @override
+  String get repGlassCreated => 'placed';
+
+  @override
+  String get repGlassLinesAndSum => 'lines · amount';
+
+  @override
+  String get repGlassFind => 'Find';
+
+  @override
+  String get repGlassTableTimeHint =>
+      'Top earners first; the bar is the table\'s revenue';
+
+  @override
+  String get repGlassToAccounting => 'To accounting';
+
+  @override
+  String get repGlassCalendarToday => 'Today, calendar day';
+
+  @override
+  String get repGlassCalendarYesterday => 'Yesterday, calendar day';
+
+  @override
+  String repGlassShiftsOfDate(String date) {
+    return 'shifts of $date';
+  }
+
+  @override
+  String repGlassCalendarDay(String label) {
+    return '$label, calendar day';
+  }
+
+  @override
+  String repGlassDebtClosedOn(String when) {
+    return 'repaid $when';
+  }
+
+  @override
+  String repGlassDebtPaymentOn(String when) {
+    return 'payment $when';
+  }
+
+  @override
+  String get repGlassRevenueByHour => 'Revenue by hour';
+
+  @override
+  String get repGlassRevenueByWeekday => 'Revenue by weekday';
+
+  @override
+  String repGlassCategoriesSub(int count, int accrual, int archived) {
+    return 'Categories: $count · spread over the month: $accrual · archived: $archived';
+  }
+
+  @override
+  String get repGlassReadOnly => 'View only';
+
+  @override
+  String get repGlassAccrualExplain =>
+      'The expense belongs to the whole month: in profit by day its amount is spread over every day of the month.';
+
+  @override
+  String get repGlassArchivedExplain =>
+      'Such a category cannot be picked for a new expense. Earlier expenses keep it.';
+
+  @override
+  String get repGlassAtOpening => 'At opening';
+
+  @override
+  String get repGlassGuestsCount => 'Guests';
+
+  @override
+  String get repGlassAddRecurring => 'Add\nrecurring';
+
+  @override
+  String get repGlassProfitNote =>
+      'after cost of goods, write-offs, stocktake and expenses';
+
+  @override
+  String get repGlassAccrualSpread =>
+      'An expense of a “Spread over the month\'s days” category is spread by day';
+
+  @override
+  String get repGlassPickEmployee => 'Pick an employee in the list';
 }

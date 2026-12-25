@@ -230,3 +230,8 @@ Future<Uint8List> reportPdf({
     ],
   );
 }
+
+/// Тестам: что ушло бы на печать — заголовок, подпись периода и блоки листа.
+/// Пока задано, печать отдаёт лист сюда и окна предпросмотра не открывает.
+void Function(String title, String period, List<PaperBlock> blocks)?
+debugPaperTap;

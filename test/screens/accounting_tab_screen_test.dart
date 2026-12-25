@@ -53,9 +53,8 @@ void main() {
         final box = await pumpAccounting(tester);
         await tester.tap(find.byKey(const ValueKey('acc-add-expense')));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Выберите статью'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Прочее').last);
+        // Форма — во весь экран: статья выбирается плиткой.
+        await tester.tap(find.byKey(const ValueKey('acc-choice-$catOther')));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.descendant(
@@ -124,7 +123,13 @@ void main() {
         final box = await pumpAccounting(tester, section: AccSection.payroll);
         expect(find.text('Аманов Мерет'), findsWidgets);
         expect(find.textContaining('1700.00'), findsWidgets);
-        await tester.tap(find.text('Выплатить'));
+        // Никто не выбран, пока строки не коснулись: «Выплатить» молчит.
+        await tester.tap(find.text('Выплатить'), warnIfMissed: false);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('acc-entry-save')), findsNothing);
+        await tester.tap(find.text('Аманов Мерет').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Выплатить'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('acc-entry-save')));
         await tester.pumpAndSettle();
@@ -140,6 +145,8 @@ void main() {
 
     testWidgets('a bonus waits for a reason', (tester) async {
       final box = await pumpAccounting(tester, section: AccSection.payroll);
+      await tester.tap(find.text('Аманов Мерет').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Премия').first);
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -160,7 +167,15 @@ void main() {
     ) async {
       await pumpAccounting(tester, section: AccSection.categories);
       expect(find.textContaining('ведёт владелец в кабинете'), findsOneWidget);
-      expect(find.text('Делится на дни месяца'), findsOneWidget);
+      // Метка стоит у статьи в списке и ещё раз — в пояснении справа.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('acc-categories-list')),
+          matching: find.text('Делится на дни месяца'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Только просмотр'), findsOneWidget);
       expect(find.byIcon(Icons.add), findsNothing);
     });
   });
