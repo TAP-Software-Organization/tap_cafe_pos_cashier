@@ -412,17 +412,45 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     });
   }
 
+  ///
+  /// Адрес, цена поездки, район и «кому идёт доставка» — правки только у
+  /// доставки: у заказа другого вида они в бокс не уходят (см. [_persist]),
+  /// и считать их несохранённым нельзя — сохранить их было бы нечем.
   bool get _changed =>
       _added.isNotEmpty ||
       _quantities.isNotEmpty ||
       _removals.isNotEmpty ||
       _typeChanged ||
       _phoneDiff != null ||
-      _addressDiff != null ||
       _noteDiff != null ||
-      _priceChanged ||
-      _regionChanged ||
-      _feeToCafeChanged;
+      (_type == OrderType.delivery &&
+          (_addressDiff != null ||
+              _priceChanged ||
+              _regionChanged ||
+              _feeToCafeChanged));
+
+  /// «Было» — из заказа, каким его отдал бокс после сохранения, а не с
+  /// экрана: на экране может стоять то, что в бокс не уходило. Район,
+  /// выбранный у доставки, с типом «С собой» не отправляется; запомни экран
+  /// его «сохранённым» — и после возврата к доставке он не уйдёт никогда.
+  void _takeWas(PosOrder saved) {
+    _typeWas = OrderType.fromString(saved.orderType);
+    _phoneWas = saved.customerPhone ?? '';
+    _addressWas = saved.deliveryAddress ?? '';
+    _noteWas = (saved.note ?? '').trim();
+    _regionWasId = saved.deliveryRegionId;
+    _feeToCafeWas = saved.deliveryFeeToCafe;
+    _priceWas = deliveryPriceText(
+      saved.deliveryFee > 0 && saved.deliveryRegionId == null
+          ? saved.deliveryFee
+          : null,
+    );
+    // Своя цена поездки — в том виде, в каком её держит бокс («20,0» стало
+    // «20»): иначе поле отличалось бы от «было» одной записью числа.
+    if (_type == OrderType.delivery && _region == null) {
+      _price.text = _priceWas;
+    }
+  }
 
   /// Доставке нужен адрес: без него коробка откажет, а кнопка, которая
   /// отвечает отказом, хуже кнопки, которая ждёт. Так же это было у панели
@@ -576,8 +604,13 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       setState(() {
         _saving = false;
         _savedAs = fresh;
-        if (fresh != null) _showRead(fresh);
-        // Уехало всё: дальше правки считаются от этого.
+        if (fresh != null) {
+          _showRead(fresh);
+          // Уехало всё: дальше правки считаются от того, что на боксе.
+          _takeWas(fresh);
+          return;
+        }
+        // Заказ не читали или не прочитали — от того, что на экране.
         _typeWas = _type;
         _phoneWas = turkmenPhoneOrPartial(_phone.text);
         _addressWas = _address.text.trim();

@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/app_permissions.dart';
 import 'package:tap_console/models/courier_delivery.dart';
+import 'package:tap_console/models/models.dart' show OrderType;
+import 'package:tap_console/models/pos_order.dart';
 import 'package:tap_console/screens/order_edit_screen.dart';
 import 'package:tap_console/widgets/bill_picker_drawer.dart';
 import 'package:tap_console/widgets/courier_drawers.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
+import 'package:tap_console/widgets/glass_order_parts.dart' show GlassSegments;
 import 'package:tap_console/widgets/menu_product_card.dart';
 import 'package:tap_console/widgets/move_order_drawer.dart';
 import 'package:tap_console/widgets/order_delivery_panel.dart';
@@ -17,6 +20,7 @@ import 'package:tap_console/widgets/payment_drawer.dart';
 import 'package:tap_console/widgets/split_order_drawer.dart';
 import 'package:tap_console/widgets/void_payment_drawer.dart';
 
+import '../support/glass_order_demo.dart' show connectDemoRegions;
 import '../support/order_tiles_kit.dart';
 import '../widgets/delivery_test_kit.dart';
 
@@ -1087,6 +1091,88 @@ void main() {
       expect(find.text('Отменить заказ?'), findsNothing);
       await _tap(tester, 'order-unsaved-cancel');
       expect(screen.box.said, isEmpty);
+    });
+  });
+
+  group('«было» после сохранения — с бокса, а не с экрана', () {
+    /// Та же доставка, которую бокс перевёл в «с собой»: адреса, района и
+    /// цены поездки у неё больше нет.
+    PosOrder asTakeaway() => PosOrder.fromJson({
+      'id': 'o1',
+      'orderNumber': 7,
+      'orderType': 'TAKEAWAY',
+      'orderStatus': 'COOKING',
+      'sentAt': '2026-10-17T11:00:00.000Z',
+      'customerName': 'Aýna',
+      'total': '120.00',
+      'subtotal': '120.00',
+      'amountPaid': '0.00',
+      'items': [tileLine('i1', quantity: 2)],
+    });
+
+    testWidgets('район, выбранный у доставки и не ушедший с типом «С собой», '
+        'уходит, когда вернули доставку', (tester) async {
+      connectDemoRegions();
+      final screen = await openOrderTiles(
+        tester,
+        deliveryOrder(status: 'COOKING'),
+        delivery: run(null),
+      );
+      screen.box.onCall = (method, _) {
+        if (method == 'changeOrderType') screen.box.order = asTakeaway();
+      };
+
+      // У доставки выбрали район и тут же сменили тип на «С собой».
+      await _tap(tester, 'order-glass-row-phone');
+      await _tap(tester, 'region-2');
+      await tester.tap(
+        find.descendant(
+          of: find.byType(GlassSegments<OrderType>),
+          matching: find.text('С собой'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Сохранили, оставшись на экране: действие просит сохранить правки.
+      await _tap(tester, 'order-tile-guest');
+      await _tap(tester, 'order-unsaved-save');
+      await tester.tap(find.text('Отмена').last);
+      await tester.pumpAndSettle();
+
+      // Район в бокс не уходил: заказ стал «с собой».
+      expect(screen.box.said, ['changeOrderType']);
+      expect(screen.box.argsOf('changeOrderType')['orderType'], 'TAKEAWAY');
+      // И несохранённым он не считается: сохранять его у «с собой» нечем.
+      expect(find.text('Сначала сохраните изменения'), findsNothing);
+      await _tap(tester, 'order-tile-guest');
+      expect(_unsaved, findsNothing);
+      await tester.tap(find.text('Отмена').last);
+      await tester.pumpAndSettle();
+
+      // Вернули «Доставка»: район на экране всё ещё выбран.
+      screen.box.calls.clear();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(GlassSegments<OrderType>),
+          matching: find.text('Доставка'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: _key('edit-phone'),
+          matching: find.byType(TextField),
+        ),
+        '65123456',
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, 'order-glass-details-done');
+      await _tap(tester, 'order-glass-save');
+
+      expect(screen.box.said, ['changeOrderType', 'updateOrderDetails']);
+      final sent = screen.box.argsOf('updateOrderDetails');
+      expect(sent['setDeliveryRegion'], isTrue);
+      expect(sent['deliveryRegionId'], 2);
     });
   });
 
