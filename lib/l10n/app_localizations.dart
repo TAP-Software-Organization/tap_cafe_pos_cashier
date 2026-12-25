@@ -12767,6 +12767,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delivery fee the courier takes from the guest'**
   String get orderWinGlassFeeToCourier;
+
+  /// No description provided for @payGlassToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'To order'**
+  String get payGlassToOrder;
+
+  /// No description provided for @payGlassBillCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Order #{number} · items: {count}'**
+  String payGlassBillCaption(int number, int count);
+
+  /// No description provided for @payGlassPin.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN'**
+  String get payGlassPin;
+
+  /// No description provided for @payGlassAlreadyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Already paid'**
+  String get payGlassAlreadyPaid;
+
+  /// No description provided for @payGlassDebtsTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a row to pick the debt'**
+  String get payGlassDebtsTapHint;
+
+  /// No description provided for @payGlassDebtPartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A part can be taken — the rest stays a debt'**
+  String get payGlassDebtPartHint;
+
+  /// No description provided for @payGlassDebtPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a debt from the list'**
+  String get payGlassDebtPick;
+
+  /// No description provided for @payGlassPromoEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get payGlassPromoEveryDay;
+
+  /// No description provided for @payGlassPromoMinOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order from {amount}'**
+  String payGlassPromoMinOrder(String amount);
+
+  /// No description provided for @payGlassPromoPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price {amount}'**
+  String payGlassPromoPrice(String amount);
+
+  /// No description provided for @payGlassDebtTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken: {amount}'**
+  String payGlassDebtTaken(String amount);
+
+  /// No description provided for @payGlassGuestUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes are not saved. Save them, or close with × to discard.'**
+  String get payGlassGuestUnsaved;
+
+  /// No description provided for @payGlassShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get payGlassShowPassword;
+
+  /// No description provided for @payGlassHidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get payGlassHidePassword;
 }
 
 class _AppLocalizationsDelegate

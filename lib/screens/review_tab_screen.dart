@@ -7,10 +7,13 @@ import '../services/review_api_service.dart';
 import '../utils/api_error_message.dart';
 import '../utils/cancel_reasons.dart';
 import '../utils/colors.dart';
+import '../utils/glass_layout.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
+import '../widgets/glass_text_field.dart';
+import '../widgets/pay_glass_kit.dart';
 
 /// «На проверке»: скидки, отмены после кухни, отменённые заказы, списания,
 /// снятые услуги, закрытые без денег, возвраты (8 дек 2026).
@@ -109,55 +112,104 @@ class _ReviewTabScreenState extends State<ReviewTabScreen> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final page = _page;
+    final g = GlassLayout.of(context);
+    final pad = g.screenPad;
+    final hasSummary = page != null && !_boxTooOld;
+    // На узком экране счётчику в верхнем ряду места нет — он в карточке.
+    final summaryOnTop = hasSummary && !g.narrow;
     return Padding(
-      padding: const EdgeInsets.all(AppSpace.s5),
+      padding: EdgeInsets.fromLTRB(pad, 0, pad, pad),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: AppSpace.s3,
-            runSpacing: AppSpace.s3,
+          // Сверху, как на макете: что показывать, за какой срок, а справа —
+          // сколько ждёт проверки.
+          Row(
             children: [
-              DsSegment<String>(
-                items: [
-                  DsSegmentItem(value: 'open', label: l10n.rvOpen),
-                  DsSegmentItem(value: 'question', label: l10n.rvQuestions),
-                  DsSegmentItem(value: 'checked', label: l10n.rvCheckedList),
-                  DsSegmentItem(value: 'all', label: l10n.rvAll),
-                ],
-                value: _filter,
-                onChanged: (v) {
-                  setState(() => _filter = v);
-                  _load();
-                },
+              Flexible(
+                flex: 5,
+                child: GlassTabs<String>(
+                  tabs: [
+                    GlassTab(value: 'open', label: l10n.rvOpen),
+                    GlassTab(value: 'question', label: l10n.rvQuestions),
+                    GlassTab(value: 'checked', label: l10n.rvCheckedList),
+                    GlassTab(value: 'all', label: l10n.rvAll),
+                  ],
+                  value: _filter,
+                  moreLabel: l10n.glassMore,
+                  onChanged: (v) {
+                    setState(() => _filter = v);
+                    _load();
+                  },
+                ),
               ),
-              DsSegment<int>(
-                items: [
-                  DsSegmentItem(value: 1, label: l10n.rvToday),
-                  DsSegmentItem(value: 7, label: l10n.rvWeek),
-                  DsSegmentItem(value: 30, label: l10n.rvMonth),
-                ],
-                value: _days,
-                onChanged: (v) {
-                  setState(() => _days = v);
-                  _load();
-                },
+              SizedBox(width: pad),
+              Flexible(
+                flex: 4,
+                child: GlassTabs<int>(
+                  tabs: [
+                    GlassTab(value: 1, label: l10n.rvToday),
+                    GlassTab(value: 7, label: l10n.rvWeek),
+                    GlassTab(value: 30, label: l10n.rvMonth),
+                  ],
+                  value: _days,
+                  moreLabel: l10n.glassMore,
+                  onChanged: (v) {
+                    setState(() => _days = v);
+                    _load();
+                  },
+                ),
               ),
+              if (summaryOnTop) ...[
+                SizedBox(width: pad),
+                Expanded(
+                  flex: 3,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text(
+                      l10n.rvSummary(page.open, page.total),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: AppStyle.label.copyWith(
+                        color: AppColors.ink2,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
-          const SizedBox(height: AppSpace.s4),
-          if (page != null && !_boxTooOld)
-            Text(
-              l10n.rvSummary(page.open, page.total),
-              style: AppStyle.b1Semibold,
+          SizedBox(height: pad),
+          Expanded(
+            child: GlassCard(
+              padding: const EdgeInsets.all(AppSpace.g6),
+              clip: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (hasSummary && !summaryOnTop)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+                      child: Text(
+                        l10n.rvSummary(page.open, page.total),
+                        style: AppStyle.label.copyWith(
+                          color: AppColors.ink2,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpace.g3),
+                      child: PayGlassNote(message: _error!),
+                    ),
+                  Expanded(child: _body(l10n)),
+                ],
+              ),
             ),
-          if (_error != null)
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
-            ),
-          const SizedBox(height: AppSpace.s3),
-          Expanded(child: _body(l10n)),
+          ),
         ],
       ),
     );
@@ -171,7 +223,10 @@ class _ReviewTabScreenState extends State<ReviewTabScreen> {
       return Center(
         child: Text(
           l10n.rvBoxTooOld,
-          style: AppStyle.b1Medium,
+          style: AppStyle.body.copyWith(
+            color: AppColors.ink,
+            fontWeight: FontWeight.w700,
+          ),
           textAlign: TextAlign.center,
         ),
       );
@@ -181,15 +236,16 @@ class _ReviewTabScreenState extends State<ReviewTabScreen> {
       return Center(
         child: Text(
           _filter == 'open' ? l10n.rvEmptyOpen : l10n.rvEmpty,
-          style: AppStyle.b2Regular.copyWith(color: AppColors.textTertiary),
+          style: AppStyle.body.copyWith(color: AppColors.ink3),
         ),
       );
     }
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.separated(
+        padding: EdgeInsets.zero,
         itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
+        separatorBuilder: (_, _) => const GlassHair(),
         itemBuilder: (_, i) => _ReviewRow(
           item: items[i],
           busy: _busy.contains(items[i].key),
@@ -272,16 +328,15 @@ class _ReviewRow extends StatelessWidget {
         : DateFormat('dd.MM HH:mm').format(item.at!);
     final details = reviewDetails(l10n, item);
     final mark = item.review;
-    return Container(
+    final checked = mark?.status == 'CHECKED';
+    return Padding(
       key: ValueKey('review-${item.key}'),
-      padding: const EdgeInsets.all(AppSpace.s4),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       child: Row(
         children: [
+          // Что случилось и кто это сделал.
           Expanded(
+            flex: 5,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -290,25 +345,46 @@ class _ReviewRow extends StatelessWidget {
                     reviewKindLabel(l10n, item.kind),
                     if (item.number != null) '#${item.number}',
                   ].join(' · '),
-                  style: AppStyle.b1Medium,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.body.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                if (details.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(details, style: AppStyle.b2Regular),
-                ],
                 const SizedBox(height: 2),
                 Text(
                   [
                     item.who ?? l10n.rvUnknown,
                     when,
                   ].where((s) => s.isNotEmpty).join(' · '),
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.caption.copyWith(color: AppColors.ink3),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpace.g5),
+          // Подробности и отметка проверяющего.
+          Expanded(
+            flex: 6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (details.isNotEmpty)
+                  Text(
+                    details,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.label.copyWith(
+                      color: AppColors.ink2,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 if (mark != null) ...[
-                  const SizedBox(height: AppSpace.s2),
-                  DsPill(
+                  const SizedBox(height: AppSpace.g2),
+                  _MarkChip(
                     label: [
                       mark.isQuestion
                           ? l10n.rvQuestionBy(mark.by ?? '')
@@ -316,35 +392,73 @@ class _ReviewRow extends StatelessWidget {
                       if (mark.note != null && mark.note!.isNotEmpty)
                         mark.note!,
                     ].join(' — '),
-                    tone: mark.isQuestion ? DsTone.warning : DsTone.success,
+                    question: mark.isQuestion,
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(width: AppSpace.s3),
-          Text(Money.format(item.amount), style: AppStyle.b1Semibold),
-          const SizedBox(width: AppSpace.s3),
-          DsButton(
-            key: ValueKey('review-check-${item.key}'),
-            label: l10n.rvMarkChecked,
-            size: DsButtonSize.sm,
-            icon: Icons.check,
-            busy: busy,
-            onPressed: busy || mark?.status == 'CHECKED' ? null : onChecked,
+          const SizedBox(width: AppSpace.g5),
+          Text(
+            Money.format(item.amount),
+            maxLines: 1,
+            style: AppStyle.sum.copyWith(color: AppColors.ink),
           ),
-          const SizedBox(width: AppSpace.s2),
-          DsButton(
+          const SizedBox(width: AppSpace.g5),
+          // «Проверено» — чёрная, пока пункт ждёт проверки; уже проверенный
+          // второй раз не отмечают.
+          // Пока бокс отвечает — крутилка на месте подписи.
+          PayGlassBusy(
+            busy: busy,
+            dark: !checked,
+            child: GlassPill(
+              key: ValueKey('review-check-${item.key}'),
+              label: l10n.rvMarkChecked,
+              icon: Icons.check,
+              tone: checked ? GlassPillTone.strong : GlassPillTone.selected,
+              blur: false,
+              onPressed: busy || checked ? null : onChecked,
+            ),
+          ),
+          const SizedBox(width: AppSpace.g3),
+          GlassPill(
             key: ValueKey('review-ask-${item.key}'),
             label: l10n.rvMarkQuestion,
-            size: DsButtonSize.sm,
-            icon: Icons.help_outline,
+            icon: Icons.chat_bubble_outline,
+            tone: GlassPillTone.strong,
+            blur: false,
             onPressed: busy ? null : onQuestion,
           ),
         ],
       ),
     );
   }
+}
+
+/// Отметка проверяющего: вопрос — на жёлтом, «проверено» — на зелёном.
+class _MarkChip extends StatelessWidget {
+  const _MarkChip({required this.label, required this.question});
+
+  final String label;
+  final bool question;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: question ? AppColors.waitSoft : AppColors.okSoft,
+      borderRadius: BorderRadius.circular(AppRadius.chip),
+    ),
+    child: Text(
+      label,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: AppStyle.caption.copyWith(
+        color: question ? AppColors.waitInk : AppColors.ok,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
 }
 
 /// Asks for the question's note. Owns its controller, so it is disposed only
@@ -368,25 +482,33 @@ class _NoteDialogState extends State<_NoteDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    return AlertDialog(
-      title: Text(l10n.rvQuestionTitle),
-      content: TextField(
-        key: const ValueKey('review-note'),
-        controller: _controller,
-        autofocus: true,
-        maxLength: 400,
-        decoration: InputDecoration(hintText: l10n.rvNoteHint),
+    // Заметку набирают своей клавиатурой; диалог поднимается над ней, как
+    // поднимался над системной.
+    return GlassKeyboardAvoider(
+      child: AlertDialog(
+        title: Text(l10n.rvQuestionTitle),
+        content: SizedBox(
+          width: 420,
+          child: GlassTextField(
+            key: const ValueKey('review-note'),
+            controller: _controller,
+            autofocus: true,
+            maxLength: 400,
+            hintText: l10n.rvNoteHint,
+            keyboardLabel: l10n.rvQuestionTitle,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+            child: Text(l10n.rvSave),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
-          child: Text(l10n.rvSave),
-        ),
-      ],
     );
   }
 }

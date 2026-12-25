@@ -2772,5 +2772,19 @@
   },
   "orderWinGlassCourierPays": "Курьер заплатит при получении",
   "orderWinGlassFromGuest": "С гостя возьмёт",
-  "orderWinGlassFeeToCourier": "Доставку курьер берёт с гостя"
+  "orderWinGlassFeeToCourier": "Доставку курьер берёт с гостя",
+  "payGlassToOrder": "К заказу",
+  "payGlassBillCaption": "Заказ #{number} · позиций: {count}",
+  "payGlassPin": "PIN-код",
+  "payGlassAlreadyPaid": "Уже оплачено",
+  "payGlassDebtsTapHint": "Касание строки выбирает долг",
+  "payGlassDebtPartHint": "Можно принять часть — остаток останется долгом",
+  "payGlassDebtPick": "Выберите долг в списке",
+  "payGlassPromoEveryDay": "Каждый день",
+  "payGlassPromoMinOrder": "Заказ от {amount}",
+  "payGlassPromoPrice": "Цена {amount}",
+  "payGlassDebtTaken": "Принято: {amount}",
+  "payGlassGuestUnsaved": "Правки не сохранены. Сохраните их или закройте «×», чтобы отбросить.",
+  "payGlassShowPassword": "Показать пароль",
+  "payGlassHidePassword": "Скрыть пароль"
 }

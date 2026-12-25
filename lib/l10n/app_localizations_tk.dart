@@ -7208,4 +7208,56 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get orderWinGlassFeeToCourier =>
       'Eltip bermegi kurýer myhmandan alýar';
+
+  @override
+  String get payGlassToOrder => 'Sargyda';
+
+  @override
+  String payGlassBillCaption(int number, int count) {
+    return 'Sargyt #$number · pozisiýa: $count';
+  }
+
+  @override
+  String get payGlassPin => 'PIN-kod';
+
+  @override
+  String get payGlassAlreadyPaid => 'Eýýäm tölenen';
+
+  @override
+  String get payGlassDebtsTapHint => 'Bergini saýlamak üçin setire basyň';
+
+  @override
+  String get payGlassDebtPartHint =>
+      'Bölegini alyp bolýar — galany bergi bolup galýar';
+
+  @override
+  String get payGlassDebtPick => 'Sanawdan bergini saýlaň';
+
+  @override
+  String get payGlassPromoEveryDay => 'Her gün';
+
+  @override
+  String payGlassPromoMinOrder(String amount) {
+    return 'Sargyt $amount-dan';
+  }
+
+  @override
+  String payGlassPromoPrice(String amount) {
+    return 'Bahasy $amount';
+  }
+
+  @override
+  String payGlassDebtTaken(String amount) {
+    return 'Kabul edildi: $amount';
+  }
+
+  @override
+  String get payGlassGuestUnsaved =>
+      'Üýtgetmeler ýatda saklanmady. Ýatda saklaň ýa-da taşlamak üçin «×» bilen ýapyň.';
+
+  @override
+  String get payGlassShowPassword => 'Paroly görkez';
+
+  @override
+  String get payGlassHidePassword => 'Paroly gizle';
 }

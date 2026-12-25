@@ -7,8 +7,10 @@ import '../../providers/language_provider.dart';
 import '../../services/promotions_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
-import '../../widgets/buttons.dart';
+import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_text_field.dart';
+import '../../widgets/pay_glass_kit.dart';
 import 'promotion_pick_entity.dart';
 import 'promotion_target_picker.dart';
 
@@ -32,9 +34,9 @@ String _typeHint(AppLocalizations l10n, String type) => switch (type) {
 
 IconData _typeIcon(String type) => switch (type) {
   'PERCENT_OFF' => Icons.percent,
-  'FIXED_OFF' => Icons.remove_circle_outline,
+  'FIXED_OFF' => Icons.remove,
   'FIXED_PRICE' => Icons.sell_outlined,
-  _ => Icons.redeem_outlined,
+  _ => Icons.add,
 };
 
 /// Weekday abbreviations by app language (Mon..Sun / Пн..Вс / Duş..Ýek).
@@ -427,34 +429,45 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    return Material(
-      elevation: 16,
-      color: AppColors.lightBackground,
-      child: SizedBox(
-        width: kPromotionDrawerWidth,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(l10n),
-            const Divider(height: 1, color: AppColors.borderDefault),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                child: _pickerRole == null
-                    ? _buildForm(l10n)
-                    : PromotionTargetPicker(
-                        key: ValueKey(_pickerRole),
-                        entities: widget.entities,
-                        initialSelected: _targetsOf(
-                          _pickerRole!,
-                        ).map((t) => t.entity.id).toSet(),
-                        onDone: _applyPicker,
-                        onCancel: () => setState(() => _pickerRole = null),
-                      ),
+    // Белая панель со скруглённым левым краем — как остальные панели «Стекла».
+    const shape = BorderRadius.horizontal(
+      left: Radius.circular(AppRadius.card),
+    );
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: shape,
+        boxShadow: AppShadow.glass,
+      ),
+      child: Material(
+        color: AppColors.solid,
+        borderRadius: shape,
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          width: kPromotionDrawerWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(l10n),
+              const GlassHair(),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  child: _pickerRole == null
+                      ? _buildForm(l10n)
+                      : PromotionTargetPicker(
+                          key: ValueKey(_pickerRole),
+                          entities: widget.entities,
+                          initialSelected: _targetsOf(
+                            _pickerRole!,
+                          ).map((t) => t.entity.id).toSet(),
+                          onDone: _applyPicker,
+                          onCancel: () => setState(() => _pickerRole = null),
+                        ),
+                ),
               ),
-            ),
-            if (_pickerRole == null) _buildFooter(l10n),
-          ],
+              if (_pickerRole == null) _buildFooter(l10n),
+            ],
+          ),
         ),
       ),
     );
@@ -473,35 +486,51 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
           }
         : null;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 12, 16),
+      padding: const EdgeInsets.fromLTRB(22, 18, 18, 14),
       child: Row(
         children: [
-          if (inPicker)
-            IconButton(
-              icon: const Icon(Icons.arrow_back),
+          if (inPicker) ...[
+            GlassIconButton(
+              icon: Icons.arrow_back,
               tooltip: l10n.back,
+              level: GlassLevel.soft,
+              size: AppLayout.touchMin,
               onPressed: () => setState(() => _pickerRole = null),
             ),
+            const SizedBox(width: AppSpace.g5),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppStyle.h3Semibold),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.title.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (subtitle != null)
                   Text(
                     subtitle,
-                    style: AppStyle.b2Regular.copyWith(
-                      color: AppColors.textSecondary,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.label.copyWith(
+                      color: AppColors.ink2,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
               ],
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.close),
+          const SizedBox(width: AppSpace.g3),
+          GlassIconButton(
+            icon: Icons.close,
             tooltip: l10n.cancel,
+            level: GlassLevel.soft,
+            size: AppLayout.touchMin,
             onPressed: _saving ? null : () => widget.onClose(false),
           ),
         ],
@@ -524,9 +553,9 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
             title: l10n.promoSectionBasics,
             child: Column(
               children: [
-                TextFormField(
+                GlassTextField(
                   controller: _nameEn,
-                  decoration: _fieldDecoration(l10n.promoNameEnField),
+                  label: l10n.promoNameEnField,
                   validator: (v) => (v == null || v.trim().isEmpty)
                       ? l10n.promoRequiredField
                       : null,
@@ -535,31 +564,26 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
                 Row(
                   children: [
                     Expanded(
-                      child: TextFormField(
+                      child: GlassTextField(
                         controller: _nameRu,
-                        decoration: _fieldDecoration(l10n.promoNameRuField),
+                        label: l10n.promoNameRuField,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: TextFormField(
+                      child: GlassTextField(
                         controller: _nameTm,
-                        decoration: _fieldDecoration(l10n.promoNameTmField),
+                        label: l10n.promoNameTmField,
                       ),
                     ),
                   ],
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.promoActiveField, style: AppStyle.b1Medium),
-                  subtitle: Text(
-                    _isActive
-                        ? l10n.promoActiveOnHint
-                        : l10n.promoActiveOffHint,
-                    style: AppStyle.b3Regular.copyWith(
-                      color: AppColors.textTertiary,
-                    ),
-                  ),
+                const SizedBox(height: 12),
+                _SwitchRow(
+                  title: l10n.promoActiveField,
+                  hint: _isActive
+                      ? l10n.promoActiveOnHint
+                      : l10n.promoActiveOffHint,
                   value: _isActive,
                   onChanged: (v) => setState(() => _isActive = v),
                 ),
@@ -623,40 +647,35 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
               Row(
                 children: [
                   Expanded(
-                    child: TextFormField(
+                    child: GlassTextField(
                       controller: _minOrder,
-                      keyboardType: TextInputType.number,
-                      decoration: _fieldDecoration(l10n.promoMinOrderField),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      label: l10n.promoMinOrderField,
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: TextFormField(
+                    child: GlassTextField(
                       controller: _maxUses,
                       keyboardType: TextInputType.number,
-                      decoration: _fieldDecoration(l10n.promoMaxUsesField),
+                      label: l10n.promoMaxUsesField,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
-              TextFormField(
+              GlassTextField(
                 controller: _priority,
                 keyboardType: TextInputType.number,
-                decoration: _fieldDecoration(
-                  l10n.promoPriorityField,
-                  helper: l10n.promoPriorityHint,
-                ),
+                label: l10n.promoPriorityField,
+                helperText: l10n.promoPriorityHint,
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.promoExclusiveField, style: AppStyle.b1Medium),
-                subtitle: Text(
-                  l10n.promoExclusiveHint,
-                  style: AppStyle.b3Regular.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                ),
+              const SizedBox(height: 12),
+              _SwitchRow(
+                title: l10n.promoExclusiveField,
+                hint: l10n.promoExclusiveHint,
                 value: _isExclusive,
                 onChanged: (v) => setState(() => _isExclusive = v),
               ),
@@ -667,30 +686,6 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
     );
   }
 
-  InputDecoration _fieldDecoration(
-    String label, {
-    String? helper,
-    String? suffix,
-  }) => InputDecoration(
-    labelText: label,
-    helperText: helper,
-    suffixText: suffix,
-    filled: true,
-    fillColor: AppColors.cardBackground,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.borderDefault),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.borderDefault),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.borderFocus, width: 2),
-    ),
-  );
-
   List<Widget> _buildValueFields(AppLocalizations l10n) {
     String? required(String? v) => (double.tryParse((v ?? '').trim()) == null)
         ? l10n.promoEnterNumber
@@ -698,49 +693,48 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
     switch (_type) {
       case 'PERCENT_OFF':
         return [
-          TextFormField(
+          GlassTextField(
             controller: _percent,
-            keyboardType: TextInputType.number,
-            decoration: _fieldDecoration(l10n.promoPercentField, suffix: '%'),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            label: l10n.promoPercentField,
+            suffixText: '%',
             validator: required,
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
-          TextFormField(
+          GlassTextField(
             controller: _maxDiscount,
-            keyboardType: TextInputType.number,
-            decoration: _fieldDecoration(l10n.promoMaxDiscountField),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            label: l10n.promoMaxDiscountField,
           ),
         ];
       case 'FIXED_OFF':
         return [
-          TextFormField(
+          GlassTextField(
             controller: _amount,
-            keyboardType: TextInputType.number,
-            decoration: _fieldDecoration(l10n.promoAmountField),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            label: l10n.promoAmountField,
             validator: required,
             onChanged: (_) => setState(() {}),
           ),
         ];
       case 'FIXED_PRICE':
         return [
-          TextFormField(
+          GlassTextField(
             controller: _amount,
-            keyboardType: TextInputType.number,
-            decoration: _fieldDecoration(l10n.promoNewPriceField),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            label: l10n.promoNewPriceField,
             validator: required,
             onChanged: (_) => setState(() {}),
           ),
         ];
       case 'BUY_X_GET_Y':
         return [
-          TextFormField(
+          GlassTextField(
             controller: _maxRewardSets,
             keyboardType: TextInputType.number,
-            decoration: _fieldDecoration(
-              l10n.promoMaxRewardSetsField,
-              helper: l10n.promoBuyGetHint,
-            ),
+            label: l10n.promoMaxRewardSetsField,
+            helperText: l10n.promoBuyGetHint,
           ),
         ];
       default:
@@ -760,10 +754,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.promoScopeField,
-          style: AppStyle.b2Semibold.copyWith(color: AppColors.textSecondary),
-        ),
+        Text(l10n.promoScopeField, style: _fieldLabel),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -790,23 +781,22 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
             Expanded(
               child: Text(
                 groupLabel ?? l10n.promoAppliesTo,
-                style: AppStyle.b2Semibold.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                style: _fieldLabel,
               ),
             ),
-            TextButton.icon(
+            GlassPill(
+              label: drafts.isEmpty
+                  ? l10n.promoSelectItems
+                  : l10n.promoSelectedCount(drafts.length),
+              icon: Icons.add,
+              tone: GlassPillTone.strong,
+              height: AppLayout.touchMin,
+              blur: false,
               onPressed: () => _openPicker(role),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(
-                drafts.isEmpty
-                    ? l10n.promoSelectItems
-                    : l10n.promoSelectedCount(drafts.length),
-              ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 8),
         if (drafts.isEmpty)
           _EmptyHint(text: l10n.promoTargetsEmpty)
         else if (role == 'APPLIES')
@@ -844,21 +834,21 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.promoDaysField,
-          style: AppStyle.b2Semibold.copyWith(color: AppColors.textSecondary),
-        ),
+        Text(l10n.promoDaysField, style: _fieldLabel),
         const SizedBox(height: 8),
         Wrap(
           spacing: 6,
           runSpacing: 6,
           children: List.generate(7, (i) {
             final iso = i + 1;
-            return DsTagChip(
+            return GlassPill(
               label: weekdays[i],
               selected: _days.contains(iso),
-              showCheck: false,
-              onTap: () => setState(() {
+              tone: GlassPillTone.strong,
+              height: AppLayout.touchMin,
+              horizontalPadding: 14,
+              blur: false,
+              onPressed: () => setState(() {
                 if (_days.contains(iso)) {
                   _days.remove(iso);
                 } else {
@@ -876,10 +866,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.promoTimeField,
-          style: AppStyle.b2Semibold.copyWith(color: AppColors.textSecondary),
-        ),
+        Text(l10n.promoTimeField, style: _fieldLabel),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -899,14 +886,20 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
               ),
             ),
             if (_timeFrom != null || _timeTo != null)
-              IconButton(
-                icon: const Icon(Icons.clear),
-                tooltip: l10n.promoResetTime,
-                onPressed: () => setState(() {
-                  _timeFrom = null;
-                  _timeTo = null;
-                  _error = null;
-                }),
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: GlassIconButton(
+                  icon: Icons.close,
+                  tooltip: l10n.promoResetTime,
+                  level: GlassLevel.strong,
+                  size: AppLayout.touchMin,
+                  blur: false,
+                  onPressed: () => setState(() {
+                    _timeFrom = null;
+                    _timeTo = null;
+                    _error = null;
+                  }),
+                ),
               ),
           ],
         ),
@@ -922,10 +915,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.promoDateRangeField,
-          style: AppStyle.b2Semibold.copyWith(color: AppColors.textSecondary),
-        ),
+        Text(l10n.promoDateRangeField, style: _fieldLabel),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -939,20 +929,26 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
             const SizedBox(width: 8),
             Expanded(
               child: _PickerButton(
-                icon: Icons.event_busy,
+                icon: Icons.event_outlined,
                 label: l10n.promoDateToBtn(_fmtDate(_endsAt)),
                 onPressed: () => _pickDate(false),
               ),
             ),
             if (_startsAt != null || _endsAt != null)
-              IconButton(
-                icon: const Icon(Icons.clear),
-                tooltip: l10n.promoResetDates,
-                onPressed: () => setState(() {
-                  _startsAt = null;
-                  _endsAt = null;
-                  _error = null;
-                }),
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: GlassIconButton(
+                  icon: Icons.close,
+                  tooltip: l10n.promoResetDates,
+                  level: GlassLevel.strong,
+                  size: AppLayout.touchMin,
+                  blur: false,
+                  onPressed: () => setState(() {
+                    _startsAt = null;
+                    _endsAt = null;
+                    _error = null;
+                  }),
+                ),
               ),
           ],
         ),
@@ -961,72 +957,60 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
   }
 
   Widget _buildFooter(AppLocalizations l10n) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.cardBackground,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (_error != null) ...[
-            _ErrorBanner(text: _error!),
-            const SizedBox(height: 12),
-          ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const GlassHair(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(
-                Icons.info_outline,
-                size: 16,
-                color: AppColors.textTertiary,
+              if (_error != null) ...[
+                PayGlassNote(message: _error!),
+                const SizedBox(height: 12),
+              ],
+              Text(
+                _liveSummary(l10n),
+                style: AppStyle.caption.copyWith(
+                  color: AppColors.ink3,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  _liveSummary(l10n),
-                  style: AppStyle.b3Regular.copyWith(
-                    color: AppColors.textSecondary,
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: GlassPill(
+                      label: l10n.cancel,
+                      tone: GlassPillTone.strong,
+                      height: 56,
+                      expand: true,
+                      blur: false,
+                      onPressed: _saving ? null : () => widget.onClose(false),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  // Чёрная, а не красная: красная на этом экране — «Новая
+                  // акция».
+                  Expanded(
+                    flex: 2,
+                    child: GlassPill(
+                      label: l10n.save,
+                      icon: Icons.check,
+                      tone: GlassPillTone.selected,
+                      height: 56,
+                      expand: true,
+                      onPressed: _saving ? null : _save,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: AppButton.secondary(
-                  onPressed: _saving ? () {} : () => widget.onClose(false),
-                  text: l10n.cancel,
-                  style: AppStyle.b1Semibold,
-                  color: AppColors.backgroundDefault,
-                  boxShadow: const [],
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: AppButton.primary(
-                  onPressed: _saving ? () {} : _save,
-                  style: AppStyle.b1Semibold,
-                  boxShadow: const [],
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: _saving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(l10n.save, style: AppStyle.b1Semibold),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -1047,27 +1031,38 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
       case 'BUY_X_GET_Y':
         buf.write(l10n.promoTypeBuyGet);
     }
-    buf.write(' • ');
+    buf.write(' · ');
     buf.write(_scope == 'ORDER' ? l10n.promoOnOrder : l10n.promoOnItems);
     if (_showTargets) {
       final count = _targets.where((t) => !t.entity.isMissing).length;
-      buf.write(' • ${l10n.promoSelectedCount(count)}');
+      buf.write(' · ${l10n.promoSelectedCount(count)}');
     }
     if (_days.isNotEmpty) {
       final weekdays = _weekdayLabels(LanguageProvider.instance.lang);
       final sorted = _days.toList()..sort();
-      buf.write(' • ${sorted.map((d) => weekdays[d - 1]).join(', ')}');
+      buf.write(' · ${sorted.map((d) => weekdays[d - 1]).join(', ')}');
     }
     if (_timeFrom != null && _timeTo != null) {
-      buf.write(' • ${_fmtTime(_timeFrom)}–${_fmtTime(_timeTo)}');
+      buf.write(' · ${_fmtTime(_timeFrom)}–${_fmtTime(_timeTo)}');
     }
-    if (!_isActive) buf.write(' • ${l10n.promoOffTag}');
-    if (_isExclusive) buf.write(' • ${l10n.promoExclusiveTag}');
+    if (!_isActive) buf.write(' · ${l10n.promoOffTag}');
+    if (_isExclusive) buf.write(' · ${l10n.promoExclusiveTag}');
     return buf.toString();
   }
 }
 
 // ------------------------------------------------------------ small pieces
+
+/// Подпись над группой полей: «Дни недели», «Уровень».
+final TextStyle _fieldLabel = AppStyle.label.copyWith(
+  color: AppColors.ink2,
+  fontWeight: FontWeight.w700,
+);
+
+final TextStyle _quiet = AppStyle.caption.copyWith(
+  color: AppColors.ink3,
+  fontWeight: FontWeight.w600,
+);
 
 class _Section extends StatelessWidget {
   const _Section({required this.title, required this.child});
@@ -1082,21 +1077,23 @@ class _Section extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(title, style: AppStyle.b1Semibold),
-          ),
-          Material(
-            color: AppColors.cardBackground,
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.borderDefault),
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(
+              title,
+              style: AppStyle.body.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w800,
               ),
-              child: child,
             ),
+          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.soft,
+              borderRadius: BorderRadius.circular(AppRadius.tile),
+            ),
+            child: child,
           ),
         ],
       ),
@@ -1104,31 +1101,189 @@ class _Section extends StatelessWidget {
   }
 }
 
+/// Выключатель с названием и пояснением; нажимается вся строка.
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.title,
+    required this.hint,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String hint;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        borderRadius: BorderRadius.circular(AppRadius.inner),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppLayout.touchMin),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: AppStyle.body.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(hint, style: _quiet),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              DsSwitch(
+                value: value,
+                semanticLabel: title,
+                onChanged: onChanged,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Rarely-touched knobs, collapsed by default so the common path stays short.
-class _AdvancedSection extends StatelessWidget {
+class _AdvancedSection extends StatefulWidget {
   const _AdvancedSection({required this.title, required this.children});
   final String title;
   final List<Widget> children;
+
+  @override
+  State<_AdvancedSection> createState() => _AdvancedSectionState();
+}
+
+class _AdvancedSectionState extends State<_AdvancedSection> {
+  bool _open = false;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderDefault),
+        color: AppColors.soft,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
-        color: AppColors.cardBackground,
-        child: Theme(
-          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            title: Text(title, style: AppStyle.b1Semibold),
-            tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            expandedCrossAxisAlignment: CrossAxisAlignment.start,
-            children: children,
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              onTap: () => setState(() => _open = !_open),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.title,
+                        style: AppStyle.body.copyWith(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    GlassGlyph(
+                      _open ? GlassIcons.chevU : GlassIcons.chevD,
+                      size: 20,
+                      color: AppColors.ink3,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_open)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: widget.children,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Плитка выбора в форме: выбранная — чёрная, как всё выбранное в «Стекле».
+class _PickCard extends StatelessWidget {
+  const _PickCard({
+    required this.title,
+    required this.hint,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final IconData? icon;
+  final String title;
+  final String hint;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? AppColors.onSelected : AppColors.ink;
+    final sub = selected ? AppColors.onSelectedMuted : AppColors.ink3;
+    return Semantics(
+      button: true,
+      selected: selected ? true : null,
+      child: Material(
+        color: selected ? AppColors.selected : AppColors.solid,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.inner),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                if (icon != null) ...[
+                  GlassGlyph.of(icon!, size: 22, color: fg),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: AppStyle.body.copyWith(
+                          color: fg,
+                          fontWeight: selected
+                              ? FontWeight.w800
+                              : FontWeight.w700,
+                        ),
+                      ),
+                      Text(hint, style: _quiet.copyWith(color: sub)),
+                    ],
+                  ),
+                ),
+                if (selected && icon != null)
+                  GlassGlyph(GlassIcons.check, size: 20, color: fg),
+              ],
+            ),
           ),
         ),
       ),
@@ -1152,61 +1307,13 @@ class _TypeCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? AppColors.backgroundBrandSoft
-          : AppColors.backgroundSecondary,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? AppColors.borderFocus : AppColors.borderDefault,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: 22,
-                color: selected
-                    ? AppColors.foregroundBrand
-                    : AppColors.textTertiary,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: AppStyle.b1Semibold),
-                    const SizedBox(height: 2),
-                    Text(
-                      hint,
-                      style: AppStyle.b3Regular.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (selected)
-                const Icon(
-                  Icons.check_circle,
-                  size: 20,
-                  color: AppColors.foregroundBrand,
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _PickCard(
+    icon: icon,
+    title: title,
+    hint: hint,
+    selected: selected,
+    onTap: onTap,
+  );
 }
 
 class _ChoiceCard extends StatelessWidget {
@@ -1223,41 +1330,8 @@ class _ChoiceCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? AppColors.backgroundBrandSoft
-          : AppColors.backgroundSecondary,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? AppColors.borderFocus : AppColors.borderDefault,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: AppStyle.b2Semibold),
-              const SizedBox(height: 2),
-              Text(
-                hint,
-                style: AppStyle.b3Regular.copyWith(
-                  color: AppColors.textTertiary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      _PickCard(title: title, hint: hint, selected: selected, onTap: onTap);
 }
 
 class _TargetChip extends StatelessWidget {
@@ -1274,37 +1348,59 @@ class _TargetChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final missing = entity.isMissing;
-    return Chip(
-      avatar: Icon(
-        missing ? Icons.error_outline : Icons.check,
-        size: 16,
-        color: missing
-            ? AppColors.foregroundError
-            : AppColors.foregroundSuccess,
+    final fg = missing ? AppColors.tintInk : AppColors.ink;
+    return Container(
+      height: AppLayout.touchMin,
+      padding: const EdgeInsets.only(left: 14),
+      decoration: BoxDecoration(
+        color: missing ? AppColors.tint : AppColors.solid,
+        borderRadius: BorderRadius.circular(AppLayout.touchMin / 2),
       ),
-      label: Text(
-        missing ? '${entity.kindLabel}: $missingLabel' : entity.name,
-        style: AppStyle.b3Medium.copyWith(
-          color: missing ? AppColors.textError : AppColors.textPrimary,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (missing) ...[
+            GlassGlyph(GlassIcons.alert, size: 16, color: fg),
+            const SizedBox(width: 6),
+          ],
+          Flexible(
+            child: Text(
+              missing ? '${entity.kindLabel}: $missingLabel' : entity.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppStyle.caption.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Material(
+            type: MaterialType.transparency,
+            child: InkResponse(
+              onTap: onDeleted,
+              radius: 22,
+              child: SizedBox(
+                width: AppLayout.touchMin,
+                height: AppLayout.touchMin,
+                child: Center(
+                  child: GlassGlyph(
+                    GlassIcons.x,
+                    size: 16,
+                    color: missing ? fg : AppColors.ink3,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
-      backgroundColor: missing
-          ? AppColors.backgroundErrorSoft
-          : AppColors.backgroundSecondary,
-      side: BorderSide(
-        color: missing ? AppColors.borderError : AppColors.borderDefault,
-      ),
-      onDeleted: onDeleted,
-      deleteIconColor: missing
-          ? AppColors.foregroundError
-          : AppColors.textTertiary,
     );
   }
 }
 
 /// A BUY/GET target: entity name plus the quantity (and reward discount) the
 /// buy-x-get-y engine needs.
-class _TargetRow extends StatelessWidget {
+class _TargetRow extends StatefulWidget {
   const _TargetRow({
     super.key,
     required this.draft,
@@ -1319,86 +1415,109 @@ class _TargetRow extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
+  State<_TargetRow> createState() => _TargetRowState();
+}
+
+class _TargetRowState extends State<_TargetRow> {
+  // Те же начальные значения, что были у полей: количество и «100» скидки.
+  late final TextEditingController _qty = TextEditingController(
+    text: widget.draft.quantity.toString(),
+  );
+  late final TextEditingController _percent = TextEditingController(
+    text: widget.draft.discountPercent?.toStringAsFixed(0) ?? '100',
+  );
+
+  @override
+  void dispose() {
+    _qty.dispose();
+    _percent.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final draft = widget.draft;
+    final l10n = widget.l10n;
     final missing = draft.entity.isMissing;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
       decoration: BoxDecoration(
-        color: missing
-            ? AppColors.backgroundErrorSoft
-            : AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: missing ? AppColors.borderError : AppColors.borderDefault,
-        ),
+        color: missing ? AppColors.tint : AppColors.solid,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  missing
-                      ? '${draft.entity.kindLabel}: ${l10n.promoTargetMissing}'
-                      : draft.entity.name,
-                  style: AppStyle.b2Semibold.copyWith(
-                    color: missing
-                        ? AppColors.textError
-                        : AppColors.textPrimary,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    missing
+                        ? '${draft.entity.kindLabel}: ${l10n.promoTargetMissing}'
+                        : draft.entity.name,
+                    style: AppStyle.body.copyWith(
+                      color: missing ? AppColors.tintInk : AppColors.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  missing
-                      ? l10n.promoTargetMissingHint
-                      : draft.entity.kindLabel,
-                  style: AppStyle.b3Regular.copyWith(
-                    color: missing
-                        ? AppColors.textError
-                        : AppColors.textTertiary,
+                  Text(
+                    missing
+                        ? l10n.promoTargetMissingHint
+                        : draft.entity.kindLabel,
+                    style: _quiet.copyWith(
+                      color: missing ? AppColors.tintInk : AppColors.ink3,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 8),
           SizedBox(
-            width: 68,
-            child: TextFormField(
-              initialValue: draft.quantity.toString(),
-              keyboardType: TextInputType.number,
+            width: 76,
+            child: GlassTextField(
+              controller: _qty,
+              label: l10n.promoQtyField,
+              keyboardType: const TextInputType.numberWithOptions(),
               textAlign: TextAlign.center,
-              decoration: InputDecoration(
-                labelText: l10n.promoQtyField,
-                isDense: true,
-              ),
+              fillColor: AppColors.soft,
               onChanged: (v) => draft.quantity = int.tryParse(v) ?? 1,
             ),
           ),
-          if (showDiscount) ...[
+          if (widget.showDiscount) ...[
             const SizedBox(width: 8),
             SizedBox(
-              width: 92,
-              child: TextFormField(
-                initialValue:
-                    draft.discountPercent?.toStringAsFixed(0) ?? '100',
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                decoration: InputDecoration(
-                  labelText: l10n.promoGetPercentField,
-                  helperText: l10n.promoFreeHint,
-                  isDense: true,
+              width: 104,
+              child: GlassTextField(
+                controller: _percent,
+                label: l10n.promoGetPercentField,
+                helperText: l10n.promoFreeHint,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
                 ),
+                textAlign: TextAlign.center,
+                fillColor: AppColors.soft,
                 onChanged: (v) => draft.discountPercent = double.tryParse(v),
               ),
             ),
           ],
-          IconButton(
-            icon: const Icon(Icons.delete_outline),
-            color: AppColors.textTertiary,
-            onPressed: onDelete,
+          Padding(
+            padding: const EdgeInsets.only(top: 22),
+            child: GlassIconButton(
+              icon: Icons.delete_outline,
+              tooltip: l10n.delete,
+              level: GlassLevel.soft,
+              size: AppLayout.touchMin,
+              color: AppColors.ink3,
+              blur: false,
+              onPressed: widget.onDelete,
+            ),
           ),
         ],
       ),
@@ -1417,14 +1536,10 @@ class _EmptyHint extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 16),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderDefault),
+        color: AppColors.solid,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
       ),
-      child: Text(
-        text,
-        style: AppStyle.b3Regular.copyWith(color: AppColors.textTertiary),
-      ),
+      child: Text(text, style: _quiet),
     );
   }
 }
@@ -1437,54 +1552,12 @@ class _InfoHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Icon(
-          Icons.info_outline,
-          size: 14,
-          color: AppColors.foregroundWarning,
-        ),
+        const GlassGlyph(GlassIcons.alert, size: 16, color: AppColors.waitInk),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(
-            text,
-            style: AppStyle.b3Regular.copyWith(color: AppColors.textSecondary),
-          ),
+          child: Text(text, style: _quiet.copyWith(color: AppColors.ink2)),
         ),
       ],
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.text});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundErrorSoft,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderError),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.error_outline,
-            size: 18,
-            color: AppColors.foregroundError,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: AppStyle.b3Regular.copyWith(color: AppColors.textError),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1501,19 +1574,12 @@ class _PickerButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon, size: 18),
-      label: Text(label, overflow: TextOverflow.ellipsis),
-      style: OutlinedButton.styleFrom(
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        foregroundColor: AppColors.textPrimary,
-        backgroundColor: AppColors.backgroundSecondary,
-        side: const BorderSide(color: AppColors.borderDefault),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => GlassPill(
+    label: label,
+    icon: icon,
+    tone: GlassPillTone.strong,
+    expand: true,
+    blur: false,
+    onPressed: onPressed,
+  );
 }

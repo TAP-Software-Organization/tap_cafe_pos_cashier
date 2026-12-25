@@ -6,6 +6,7 @@ import 'package:tap_console/screens/promotions_control/promotion_pick_entity.dar
 import 'package:tap_console/screens/promotions_control/promotion_target_picker.dart';
 import 'package:tap_console/services/promotions_api_service.dart';
 import 'package:flutter/material.dart';
+import 'package:tap_console/widgets/glass_text_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -309,7 +310,7 @@ void main() {
     await tester.tap(find.text('Fixed discount'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Discount amount *'),
+      find.widgetWithText(GlassTextField, 'Discount amount *'),
       '7',
     );
     await tester.pumpAndSettle();
@@ -338,5 +339,27 @@ void main() {
     expect(payload['endsAt'], isNull);
     // Order-scope promotions must send an empty target list, not omit it.
     expect(payload['targets'], isEmpty);
+  });
+
+  testWidgets('money and percent fields get a decimal point on the pad; '
+      'counts and priority stay whole', (tester) async {
+    await _pumpEditor(tester);
+    TextInputType? typeOf(String label) => tester
+        .widget<GlassTextField>(find.widgetWithText(GlassTextField, label))
+        .keyboardType;
+
+    expect(typeOf('Discount percent *')?.decimal, isTrue);
+    expect(typeOf('Max discount amount (optional)')?.decimal, isTrue);
+    await tester.tap(find.text('Fixed discount'));
+    await tester.pumpAndSettle();
+    expect(typeOf('Discount amount *')?.decimal, isTrue);
+
+    await _scrollTo(tester, find.text('Advanced'));
+    await tester.tap(find.text('Advanced'));
+    await tester.pumpAndSettle();
+    await _scrollTo(tester, find.text('Priority'));
+    expect(typeOf('Min order amount')?.decimal, isTrue);
+    expect(typeOf('Usage limit')?.decimal, isFalse);
+    expect(typeOf('Priority')?.decimal, isFalse);
   });
 }

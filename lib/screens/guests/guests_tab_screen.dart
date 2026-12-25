@@ -8,11 +8,14 @@ import '../../models/guest.dart';
 import '../../services/customers_api_service.dart';
 import '../../utils/api_error_message.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/money.dart';
 import '../../utils/phone_input_formatter.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_text_field.dart';
+import '../../widgets/pay_glass_kit.dart';
 
 /// «Гости»: справочник филиала.
 ///
@@ -74,87 +77,157 @@ class _GuestsTabScreenState extends State<GuestsTabScreen> {
     }
   }
 
-  Future<void> _edit(Guest? guest) async {
-    final saved = await showDsDrawer<bool>(
-      context: context,
-      builder: (_) => _GuestSheet(guest: guest, api: _api),
-    );
-    if (saved ?? false) await _load();
+  /// Что открыто в панели справа: гость из списка, новый гость или ничего.
+  Guest? _editing;
+  bool _adding = false;
+
+  /// Состояние открытой панели: идёт ли запись и есть ли несохранённое.
+  /// Новый ключ на каждое открытие — панель начинается с чистого листа.
+  GlobalKey<_GuestPanelState> _panelKey = GlobalKey<_GuestPanelState>();
+
+  /// Сколько раз пытались уйти от несохранённой правки: панель в ответ
+  /// подсвечивает «Сохранить».
+  int _nudge = 0;
+
+  void _edit(Guest? guest) {
+    final panel = _panelKey.currentState;
+    // Пока гость записывается, выбор не меняется: ответ бокса (и его
+    // ошибка) должен вернуться в ту же панель.
+    if (panel != null && panel.busy) return;
+    final same = guest == null ? _adding : guest.id == _editing?.id;
+    if (same) return;
+    // Несохранённые правки молча не выбрасываем: остаёмся на месте и
+    // показываем, что с ними делать — сохранить или закрыть «×».
+    if (panel != null && panel.dirty) {
+      setState(() => _nudge++);
+      return;
+    }
+    _open(guest, adding: guest == null);
+  }
+
+  void _open(Guest? guest, {required bool adding}) => setState(() {
+    _editing = guest;
+    _adding = adding;
+    _nudge = 0;
+    _panelKey = GlobalKey<_GuestPanelState>();
+  });
+
+  /// «×»: закрыть панель, правки отброшены. Пока идёт запись — ждёт.
+  void _closePanel() {
+    if (_panelKey.currentState?.busy ?? false) return;
+    _open(null, adding: false);
+  }
+
+  /// Гость записан: панель закрывается, список перечитывается.
+  Future<void> _saved() async {
+    if (!mounted) return;
+    _open(null, adding: false);
+    await _load();
+  }
+
+  void _onSearch(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), _load);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final g = GlassLayout.of(context);
+    final pad = g.screenPad;
+
+    final Widget list;
+    if (_loading) {
+      list = const Center(child: CircularProgressIndicator());
+    } else if (_guests.isEmpty) {
+      list = Center(
+        child: Text(
+          _search.text.trim().isEmpty
+              ? l10n.guestsEmpty
+              : l10n.guestsNothingFound,
+          textAlign: TextAlign.center,
+          style: AppStyle.body.copyWith(color: AppColors.ink3),
+        ),
+      );
+    } else {
+      list = RefreshIndicator(
+        onRefresh: _load,
+        // Гостей у кафе тысячи: строим только видимые.
+        child: ListView.separated(
+          padding: EdgeInsets.zero,
+          itemCount: _guests.length,
+          separatorBuilder: (_, _) => const GlassHair(),
+          itemBuilder: (_, i) => _GuestRow(
+            guest: _guests[i],
+            selected: _guests[i].id == _editing?.id,
+            onTap: () => _edit(_guests[i]),
+          ),
+        ),
+      );
+    }
+
     return Padding(
-      padding: const EdgeInsets.all(AppSpace.s5),
-      child: Column(
+      padding: EdgeInsets.fromLTRB(pad, 0, pad, pad),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  width: 320,
-                  child: DsField(
-                    label: '',
+          Expanded(
+            child: GlassCard(
+              padding: const EdgeInsets.all(AppSpace.g6),
+              clip: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GlassTextField.search(
                     controller: _search,
                     hintText: l10n.guestsSearchHint,
-                    onChanged: (_) {
-                      _debounce?.cancel();
-                      _debounce = Timer(
-                        const Duration(milliseconds: 300),
-                        _load,
-                      );
-                    },
+                    onChanged: _onSearch,
                   ),
-                ),
-              ),
-              const SizedBox(width: AppSpace.s4),
-              DsButton.primary(
-                label: l10n.guestsAdd,
-                icon: Icons.person_add_alt_1_outlined,
-                onPressed: () => _edit(null),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.s4),
-          Text(
-            l10n.guestsCount(_total),
-            style: AppStyle.b2Regular.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: AppSpace.s3),
-          if (_error != null)
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
-            ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _guests.isEmpty
-                ? Center(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
                     child: Text(
-                      _search.text.trim().isEmpty
-                          ? l10n.guestsEmpty
-                          : l10n.guestsNothingFound,
-                      style: AppStyle.b2Regular.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
-                    ),
-                  )
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    // Гостей у кафе тысячи: строим только видимые.
-                    child: ListView.separated(
-                      itemCount: _guests.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: AppSpace.s2),
-                      itemBuilder: (_, i) => _GuestRow(
-                        guest: _guests[i],
-                        onTap: () => _edit(_guests[i]),
-                      ),
+                      l10n.guestsCount(_total),
+                      style: AppStyle.caption.copyWith(color: AppColors.ink3),
                     ),
                   ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpace.g3),
+                      child: PayGlassNote(message: _error!),
+                    ),
+                  Expanded(child: list),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(width: pad),
+          // Правка гостя — панелью справа, а не шторкой поверх списка.
+          SizedBox(
+            width: g.narrow ? g.checkWidth : 500,
+            child: _GuestPanel(
+              key: _panelKey,
+              guest: _editing,
+              adding: _adding,
+              nudge: _nudge,
+              api: _api,
+              onSaved: _saved,
+              onClose: _closePanel,
+            ),
+          ),
+          SizedBox(width: pad),
+          // Действия раздела — правой колонкой; главное здесь одно.
+          SizedBox(
+            width: g.actionTileWideWidth,
+            child: GlassActionColumn(
+              children: [
+                GlassActionTile.wide(
+                  label: l10n.guestsAdd,
+                  icon: Icons.add,
+                  tone: GlassTileTone.primary,
+                  onPressed: () => _edit(null),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -163,9 +236,14 @@ class _GuestsTabScreenState extends State<GuestsTabScreen> {
 }
 
 class _GuestRow extends StatelessWidget {
-  const _GuestRow({required this.guest, required this.onTap});
+  const _GuestRow({
+    required this.guest,
+    required this.onTap,
+    this.selected = false,
+  });
 
   final Guest guest;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
@@ -179,42 +257,79 @@ class _GuestRow extends StatelessWidget {
       if (guest.address != null) guest.address!,
       if (guest.notes != null) guest.notes!,
     ].join(' · ');
+    final name = guest.fullName.trim();
+    final initial = name.isEmpty ? '' : name.characters.first.toUpperCase();
+
     return Material(
-      color: AppColors.backgroundSecondary,
-      borderRadius: BorderRadius.circular(AppRadius.r12),
+      type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.s4),
+        borderRadius: BorderRadius.circular(AppRadius.inner),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          // Выбранная строка обведена чёрным.
+          foregroundDecoration: selected
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.r14),
+                  border: Border.all(color: AppColors.selected, width: 2),
+                )
+              : null,
           child: Row(
             children: [
-              const Icon(Icons.person_outline, color: AppColors.textSecondary),
-              const SizedBox(width: AppSpace.s3),
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.soft2,
+                  shape: BoxShape.circle,
+                ),
+                child: initial.isEmpty
+                    ? const GlassGlyph.of(
+                        Icons.person_outline,
+                        size: 22,
+                        color: AppColors.ink2,
+                      )
+                    : Text(
+                        initial,
+                        style: AppStyle.body.copyWith(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: AppSpace.g5),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(guest.fullName, style: AppStyle.b1Medium),
+                    Text(
+                      guest.fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.body.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     if (under.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
                         under,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppStyle.paraXs.copyWith(
-                          color: AppColors.textTertiary,
-                        ),
+                        style: AppStyle.caption.copyWith(color: AppColors.ink3),
                       ),
                     ],
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpace.s3),
+              const SizedBox(width: AppSpace.g5),
               if (guest.totalSpent > 0)
                 Text(
                   Money.format(guest.totalSpent),
-                  style: AppStyle.b1Semibold,
+                  maxLines: 1,
+                  style: AppStyle.sum.copyWith(color: AppColors.ink),
                 ),
             ],
           ),
@@ -224,18 +339,33 @@ class _GuestRow extends StatelessWidget {
   }
 }
 
-/// Заводим гостя или правим записанного.
-class _GuestSheet extends StatefulWidget {
-  const _GuestSheet({required this.guest, required this.api});
+/// Заводим гостя или правим записанного — в панели справа от списка.
+class _GuestPanel extends StatefulWidget {
+  const _GuestPanel({
+    super.key,
+    required this.guest,
+    required this.adding,
+    required this.api,
+    required this.onSaved,
+    required this.onClose,
+    this.nudge = 0,
+  });
 
+  /// Растёт, когда от несохранённой правки пытались уйти.
+  final int nudge;
+
+  /// Кого правим; null вместе с [adding] — заводим нового.
   final Guest? guest;
+  final bool adding;
   final CustomersApiService api;
+  final Future<void> Function() onSaved;
+  final VoidCallback onClose;
 
   @override
-  State<_GuestSheet> createState() => _GuestSheetState();
+  State<_GuestPanel> createState() => _GuestPanelState();
 }
 
-class _GuestSheetState extends State<_GuestSheet> {
+class _GuestPanelState extends State<_GuestPanel> {
   late final TextEditingController _name = TextEditingController(
     text: widget.guest?.fullName ?? '',
   );
@@ -254,6 +384,35 @@ class _GuestSheetState extends State<_GuestSheet> {
   bool _busy = false;
   String? _error;
 
+  /// Идёт запись гостя.
+  bool get busy => _busy;
+
+  /// Что стояло в полях при открытии — с чем сравнивать.
+  late final List<String> _initial;
+
+  List<String> get _texts => [
+    _name.text,
+    _phone.text,
+    _address.text,
+    _birthday.text,
+    _notes.text,
+  ];
+
+  /// В полях не то, что было при открытии.
+  bool get dirty {
+    final now = _texts;
+    for (var i = 0; i < now.length; i++) {
+      if (now[i] != _initial[i]) return true;
+    }
+    return false;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _initial = _texts;
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -271,10 +430,10 @@ class _GuestSheetState extends State<_GuestSheet> {
   bool get _ok => !_busy && _name.text.trim().isNotEmpty && _birthdayOk;
 
   Future<void> _save() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+    // Флаг — до первого await: два касания одного кадра записали бы дважды.
+    if (!_ok) return;
+    _busy = true;
+    setState(() => _error = null);
     try {
       final guest = widget.guest;
       if (guest == null) {
@@ -295,8 +454,9 @@ class _GuestSheetState extends State<_GuestSheet> {
           notes: _notes.text,
         );
       }
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
+      // До проверки mounted: гость записан, список надо перечитать, что бы
+      // ни стало с панелью.
+      await widget.onSaved();
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -310,61 +470,217 @@ class _GuestSheetState extends State<_GuestSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    return DsDrawerSheet(
-      title: widget.guest == null ? l10n.guestsAdd : l10n.guestEditTitle,
-      subtitle: l10n.guestSheetSubtitle,
-      onClose: () => Navigator.of(context).pop(false),
-      footer: DsButton.primary(
-        label: l10n.save,
-        expand: true,
-        busy: _busy,
-        onPressed: _ok ? _save : null,
-      ),
+    final guest = widget.guest;
+    final quiet = AppStyle.caption.copyWith(
+      color: AppColors.ink3,
+      fontWeight: FontWeight.w600,
+    );
+
+    // Никого не выбрали: панель говорит, что с ней делать.
+    if (guest == null && !widget.adding) {
+      return GlassCard(
+        padding: const EdgeInsets.all(22),
+        child: Center(
+          child: Text(
+            l10n.guestSheetSubtitle,
+            textAlign: TextAlign.center,
+            style: AppStyle.body.copyWith(color: AppColors.ink3),
+          ),
+        ),
+      );
+    }
+
+    final nudged = widget.nudge > 0 && dirty;
+    final name = guest?.fullName.trim() ?? '';
+    final under = guest == null
+        ? l10n.guestSheetSubtitle
+        : [
+            if (guest.visitsCount > 0) l10n.guestVisits(guest.visitsCount),
+            if (guest.totalSpent > 0) Money.format(guest.totalSpent),
+          ].join(' · ');
+
+    final phoneField = GlassTextField(
+      key: const ValueKey('guest-phone'),
+      label: l10n.phone,
+      controller: _phone,
+      keyboardType: TextInputType.phone,
+      inputFormatters: [TurkmenLocalPhoneFormatter()],
+      fillColor: AppColors.soft,
+    );
+    final birthdayField = GlassTextField(
+      key: const ValueKey('guest-birthday'),
+      label: l10n.guestBirthdayLabel,
+      controller: _birthday,
+      hintText: 'ДД.ММ.ГГГГ',
+      keyboardType: TextInputType.number,
+      inputFormatters: [BirthdayInputFormatter()],
+      fillColor: AppColors.soft,
+      onChanged: (_) => setState(() {}),
+      errorText: _birthdayOk ? null : l10n.guestBirthdayBad,
+    );
+
+    return GlassCard(
+      key: const ValueKey('guest-panel'),
+      padding: const EdgeInsets.all(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DsField(
-            label: l10n.guestFullNameLabel,
-            controller: _name,
-            onChanged: (_) => setState(() {}),
+          Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.soft2,
+                  shape: BoxShape.circle,
+                ),
+                child: name.isEmpty
+                    ? const GlassGlyph(
+                        GlassIcons.user,
+                        size: 24,
+                        color: AppColors.ink2,
+                      )
+                    : Text(
+                        name.characters.first.toUpperCase(),
+                        style: AppStyle.sum.copyWith(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: AppSpace.g6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      guest == null ? l10n.guestsAdd : guest.fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.title.copyWith(
+                        fontSize: 20,
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (under.isNotEmpty)
+                      Text(
+                        under,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: quiet.copyWith(color: AppColors.ink2),
+                      ),
+                  ],
+                ),
+              ),
+              GlassIconButton(
+                icon: Icons.close,
+                tooltip: l10n.cancel,
+                level: GlassLevel.strong,
+                size: AppLayout.touchMin,
+                onPressed: widget.onClose,
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpace.s4),
-          DsField(
-            label: l10n.phone,
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            inputFormatters: [TurkmenLocalPhoneFormatter()],
-          ),
-          const SizedBox(height: AppSpace.s4),
-          DsField(
-            label: l10n.guestAddressLabel,
-            controller: _address,
-            hintText: l10n.guestAddressHint,
-          ),
-          const SizedBox(height: AppSpace.s4),
-          DsField(
-            label: l10n.guestBirthdayLabel,
-            controller: _birthday,
-            hintText: 'ДД.ММ.ГГГГ',
-            keyboardType: TextInputType.number,
-            inputFormatters: [BirthdayInputFormatter()],
-            onChanged: (_) => setState(() {}),
-            errorText: _birthdayOk ? null : l10n.guestBirthdayBad,
-          ),
-          const SizedBox(height: AppSpace.s4),
-          DsField(
-            label: l10n.guestNotesLabel,
-            controller: _notes,
-            hintText: l10n.guestNotesHint,
-            maxLines: 3,
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpace.s3),
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
+          const SizedBox(height: AppSpace.g6),
+          // Поля листаются, если не вошли; «Сохранить» остаётся на месте.
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GlassTextField(
+                    key: const ValueKey('guest-name'),
+                    label: l10n.guestFullNameLabel,
+                    controller: _name,
+                    capitalizeFirst: true,
+                    fillColor: AppColors.soft,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: AppSpace.g6),
+                  // Телефон и день рождения рядом, как на макете; на узком
+                  // экране номер в половину панели не входит — друг под другом.
+                  if (GlassLayout.of(context).narrow) ...[
+                    phoneField,
+                    const SizedBox(height: AppSpace.g6),
+                    birthdayField,
+                  ] else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: phoneField),
+                        const SizedBox(width: AppSpace.g5),
+                        Expanded(child: birthdayField),
+                      ],
+                    ),
+                  const SizedBox(height: AppSpace.g6),
+                  GlassTextField(
+                    key: const ValueKey('guest-address'),
+                    label: l10n.guestAddressLabel,
+                    controller: _address,
+                    hintText: l10n.guestAddressHint,
+                    fillColor: AppColors.soft,
+                  ),
+                  const SizedBox(height: AppSpace.g6),
+                  GlassTextField(
+                    key: const ValueKey('guest-notes'),
+                    label: l10n.guestNotesLabel,
+                    controller: _notes,
+                    hintText: l10n.guestNotesHint,
+                    minLines: 3,
+                    maxLines: 5,
+                    fillColor: AppColors.soft,
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: AppSpace.g5),
+                    PayGlassNote(message: _error!),
+                  ],
+                ],
+              ),
             ),
+          ),
+          const SizedBox(height: AppSpace.g5),
+          if (guest != null) ...[
+            Text(l10n.guestSheetSubtitle, maxLines: 2, style: quiet),
+            const SizedBox(height: AppSpace.g4),
           ],
+          // Чёрная, а не красная: красная на этом экране — «Новый гость».
+          // От несохранённой правки пытались уйти к другому гостю: говорим,
+          // что делать, и обводим «Сохранить».
+          if (nudged) ...[
+            PayGlassNote(
+              key: const ValueKey('guest-unsaved'),
+              message: l10n.payGlassGuestUnsaved,
+              danger: false,
+              maxLines: 2,
+            ),
+            const SizedBox(height: AppSpace.g4),
+          ],
+          DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: StadiumBorder(
+                side: nudged
+                    ? const BorderSide(color: AppColors.waitInk, width: 3)
+                    : BorderSide.none,
+              ),
+            ),
+            child: Padding(
+              padding: EdgeInsets.all(nudged ? 4 : 0),
+              child: PayGlassBusy(
+                busy: _busy,
+                dark: true,
+                child: GlassPill(
+                  label: l10n.save,
+                  icon: Icons.check,
+                  tone: GlassPillTone.selected,
+                  height: 56,
+                  expand: true,
+                  onPressed: _ok ? _save : null,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

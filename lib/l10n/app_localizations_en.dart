@@ -7310,4 +7310,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get orderWinGlassFeeToCourier =>
       'Delivery fee the courier takes from the guest';
+
+  @override
+  String get payGlassToOrder => 'To order';
+
+  @override
+  String payGlassBillCaption(int number, int count) {
+    return 'Order #$number · items: $count';
+  }
+
+  @override
+  String get payGlassPin => 'PIN';
+
+  @override
+  String get payGlassAlreadyPaid => 'Already paid';
+
+  @override
+  String get payGlassDebtsTapHint => 'Tap a row to pick the debt';
+
+  @override
+  String get payGlassDebtPartHint =>
+      'A part can be taken — the rest stays a debt';
+
+  @override
+  String get payGlassDebtPick => 'Pick a debt from the list';
+
+  @override
+  String get payGlassPromoEveryDay => 'Every day';
+
+  @override
+  String payGlassPromoMinOrder(String amount) {
+    return 'Order from $amount';
+  }
+
+  @override
+  String payGlassPromoPrice(String amount) {
+    return 'Price $amount';
+  }
+
+  @override
+  String payGlassDebtTaken(String amount) {
+    return 'Taken: $amount';
+  }
+
+  @override
+  String get payGlassGuestUnsaved =>
+      'Changes are not saved. Save them, or close with × to discard.';
+
+  @override
+  String get payGlassShowPassword => 'Show password';
+
+  @override
+  String get payGlassHidePassword => 'Hide password';
 }

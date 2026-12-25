@@ -6,9 +6,11 @@ import '../../models/promotion.dart';
 import '../../services/auth_service.dart';
 import '../../services/promotions_api_service.dart';
 import '../../utils/colors.dart';
+import '../../utils/money.dart';
 import 'promotion_editor_drawer.dart';
 import 'promotion_pick_entity.dart';
 import '../../utils/tokens.dart';
+import '../../utils/glass_layout.dart';
 import '../../widgets/ds/ds.dart';
 import '../../utils/style.dart';
 
@@ -16,7 +18,12 @@ import '../../utils/style.dart';
 /// order engine auto-applies eligible promotions; here they are created,
 /// edited, toggled active, and deleted.
 class PromotionsControlTabScreen extends StatefulWidget {
-  const PromotionsControlTabScreen({super.key});
+  const PromotionsControlTabScreen({super.key, this.api, this.loadEntities});
+
+  /// Для тестов и снимков: откуда брать акции и что можно выбрать целью.
+  /// В кассе оба пусты — работает бокс.
+  final PromotionsApiService? api;
+  final Future<List<PickEntity>> Function()? loadEntities;
 
   @override
   State<PromotionsControlTabScreen> createState() =>
@@ -25,7 +32,7 @@ class PromotionsControlTabScreen extends StatefulWidget {
 
 class _PromotionsControlTabScreenState
     extends State<PromotionsControlTabScreen> {
-  final PromotionsApiService _api = PromotionsApiService();
+  late final PromotionsApiService _api = widget.api ?? PromotionsApiService();
 
   List<Promotion> _promotions = const [];
   List<PickEntity> _entities = const [];
@@ -53,7 +60,8 @@ class _PromotionsControlTabScreenState
     });
     try {
       final promotions = await _api.list();
-      final entities = await _loadCatalogEntities();
+      final entities =
+          await (widget.loadEntities?.call() ?? _loadCatalogEntities());
       if (!mounted) return;
       setState(() {
         _promotions = promotions;
@@ -189,43 +197,49 @@ class _PromotionsControlTabScreenState
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final g = GlassLayout.of(context);
+    final pad = g.screenPad;
     return Stack(
       children: [
-        Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.s6,
-                AppSpace.s4,
-                AppSpace.s6,
-                0,
+        Padding(
+          padding: EdgeInsets.fromLTRB(pad, 0, pad, pad),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: GlassCard(
+                  padding: const EdgeInsets.all(AppSpace.g5),
+                  clip: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: RefreshIndicator(
+                          onRefresh: _load,
+                          child: _buildBody(l10n),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              child: Row(
-                children: [
-                  Text(
-                    l10n.promotions,
-                    style: AppStyle.labelMd.copyWith(
-                      color: AppColors.textPrimary,
+              SizedBox(width: pad),
+              // Действия раздела — правой колонкой; главное здесь одно.
+              SizedBox(
+                width: g.actionTileWideWidth,
+                child: GlassActionColumn(
+                  children: [
+                    GlassActionTile.wide(
+                      label: l10n.newPromotion,
+                      icon: Icons.add,
+                      tone: GlassTileTone.primary,
+                      onPressed: () => _openEditor(),
                     ),
-                  ),
-                  const SizedBox(width: AppSpace.s2),
-                  DsPill(label: '${_promotions.length}', tone: DsTone.neutral),
-                  const Spacer(),
-                  DsButton.primary(
-                    label: l10n.newPromotion,
-                    icon: Icons.add,
-                    onPressed: () => _openEditor(),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: _load,
-                child: _buildBody(l10n),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
         // Scrim + editor drawer, both in this tab's tree — no overlay route.
         // Positioned.fill, because a bare Container in a Stack is given loose
@@ -280,7 +294,7 @@ class _PromotionsControlTabScreenState
           SizedBox(
             height: 320,
             child: DsEmptyState(
-              icon: Icons.cloud_off_outlined,
+              icon: Icons.wifi,
               title: '$_error',
               action: DsButton(label: l10n.retry, onPressed: _load),
             ),
@@ -297,7 +311,9 @@ class _PromotionsControlTabScreenState
             child: DsEmptyState(
               icon: Icons.sell_outlined,
               title: l10n.noPromotions,
-              action: DsButton.primary(
+              // Красная «Новая акция» уже стоит справа; здесь — её тихая
+              // копия под рукой.
+              action: DsButton(
                 label: l10n.newPromotion,
                 icon: Icons.add,
                 onPressed: () => _openEditor(),
@@ -308,69 +324,139 @@ class _PromotionsControlTabScreenState
       );
     }
 
+    final narrow = GlassLayout.of(context).narrow;
     return ListView.separated(
-      padding: const EdgeInsets.all(AppSpace.s6),
+      padding: EdgeInsets.zero,
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: _promotions.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
+      separatorBuilder: (_, _) => const GlassHair(),
       itemBuilder: (_, i) {
         final promo = _promotions[i];
-        return DsRow(
-          onTap: () => _openEditor(promo),
+        final on = promo.isActive;
+        final cond = promotionCondition(l10n, promo);
+        // Когда действует — своей колонкой, как на макете.
+        final when = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _TypeMark(type: promo.type, label: _typeShort(promo.type)),
-            const SizedBox(width: AppSpace.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+            Text(
+              promotionSchedule(l10n, promo),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppStyle.label.copyWith(
+                color: on ? AppColors.ink2 : AppColors.ink3,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (cond != null)
+              Text(
+                cond,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppStyle.caption.copyWith(
+                  color: AppColors.ink3,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+          ],
+        );
+        final Widget? chip = promo.isExclusive
+            ? GlassChip(label: l10n.promoExclusiveTag, kind: GlassChipKind.book)
+            : (on
+                  ? null
+                  : GlassChip(
+                      label: l10n.promoOffTag,
+                      kind: GlassChipKind.soft,
+                    ));
+        return Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: () => _openEditor(promo),
+            borderRadius: BorderRadius.circular(AppRadius.inner),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 82),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
                 children: [
-                  Text(
-                    promo.displayName,
-                    style: AppStyle.labelSm.copyWith(
-                      color: AppColors.textPrimary,
+                  _TypeMark(label: _typeShort(promo.type), muted: !on),
+                  const SizedBox(width: AppSpace.g6),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          promo.displayName,
+                          style: AppStyle.body.copyWith(
+                            color: on ? AppColors.ink : AppColors.ink3,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          promotionSummary(l10n, promo),
+                          style: AppStyle.caption.copyWith(
+                            color: AppColors.ink3,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    promotionSummary(l10n, promo),
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textTertiary,
+                  const SizedBox(width: AppSpace.g6),
+                  // Колонки одной ширины во всех строках, иначе расписание
+                  // «прыгает» от строки к строке.
+                  SizedBox(width: narrow ? 150 : 230, child: when),
+                  const SizedBox(width: AppSpace.g6),
+                  SizedBox(
+                    width: narrow ? 92 : 104,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: chip == null
+                          ? null
+                          : FittedBox(fit: BoxFit.scaleDown, child: chip),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(width: AppSpace.g6),
+                  DsSwitch(
+                    value: promo.isActive,
+                    semanticLabel: promo.displayName,
+                    onChanged: (v) => _toggleActive(promo, v),
+                  ),
+                  const SizedBox(width: AppSpace.g6),
+                  if (narrow)
+                    GlassIconButton(
+                      icon: Icons.edit_outlined,
+                      tooltip: l10n.edit,
+                      level: GlassLevel.strong,
+                      onPressed: () => _openEditor(promo),
+                    )
+                  else
+                    GlassPill(
+                      label: l10n.edit,
+                      icon: Icons.edit_outlined,
+                      tone: GlassPillTone.strong,
+                      blur: false,
+                      onPressed: () => _openEditor(promo),
+                    ),
+                  const SizedBox(width: AppSpace.g6),
+                  // Опасное — красный значок на светлом, не заливка.
+                  GlassIconButton(
+                    icon: Icons.delete_outline,
+                    tooltip: l10n.delete,
+                    level: GlassLevel.strong,
+                    size: AppLayout.touchMin,
+                    color: AppColors.tintInk,
+                    onPressed: () => _delete(promo),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: AppSpace.s3),
-            DsBadge(
-              label: promo.scope == 'ORDER'
-                  ? l10n.promoOnOrder
-                  : l10n.promoOnItems,
-              tone: promo.scope == 'ORDER' ? DsTone.info : DsTone.neutral,
-            ),
-            const SizedBox(width: AppSpace.s3),
-            DsSwitch(
-              value: promo.isActive,
-              semanticLabel: promo.displayName,
-              onChanged: (v) => _toggleActive(promo, v),
-            ),
-            const SizedBox(width: AppSpace.s2),
-            DsIconButton(
-              icon: Icons.edit_outlined,
-              tooltip: l10n.edit,
-              onPressed: () => _openEditor(promo),
-            ),
-            DsIconButton(
-              icon: Icons.delete_outline,
-              tooltip: l10n.delete,
-              color: AppColors.textError,
-              onPressed: () => _delete(promo),
-            ),
-          ],
+          ),
         );
       },
     );
@@ -394,62 +480,115 @@ class _PromotionsControlTabScreenState
 
 /// The short mark that stands in for a promotion type in a list.
 class _TypeMark extends StatelessWidget {
-  const _TypeMark({required this.type, required this.label});
+  const _TypeMark({required this.label, this.muted = false});
 
-  final String type;
   final String label;
-
-  DsTone get _tone => switch (type) {
-    'PERCENT_OFF' => DsTone.brand,
-    'FIXED_OFF' => DsTone.warning,
-    'FIXED_PRICE' => DsTone.info,
-    'BUY_X_GET_Y' => DsTone.feature,
-    _ => DsTone.neutral,
-  };
+  final bool muted;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 40,
-      height: 40,
+      width: 44,
+      height: 44,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: _tone.fill,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
+        color: AppColors.soft2,
+        borderRadius: BorderRadius.circular(AppRadius.chip),
       ),
       child: Text(
         label,
-        style: AppStyle.labelSm.copyWith(color: _tone.foreground),
+        style: AppStyle.body.copyWith(
+          fontSize: 16,
+          color: muted ? AppColors.ink3 : AppColors.ink,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }
 }
 
+/// Что даёт акция и на что: «−10 % · на заказ», «Цена 65.00 m · на позиции».
+/// «Выкл» и «эксклюзив» в строке списка стоят своими метками.
 String promotionSummary(AppLocalizations l10n, Promotion p) {
   final buf = StringBuffer();
   switch (p.type) {
     case 'PERCENT_OFF':
-      buf.write('−${_num(p.percent)}%');
+      buf.write('−${_num(p.percent)} %');
       if (p.maxDiscountAmount != null) {
-        buf.write(' (${l10n.promoMaxTag} ${_num(p.maxDiscountAmount)})');
+        buf.write(
+          ' (${l10n.promoMaxTag} ${Money.format(p.maxDiscountAmount!)})',
+        );
       }
       break;
     case 'FIXED_OFF':
-      buf.write('−${_num(p.amount)}');
+      buf.write('−${Money.format(p.amount ?? 0)}');
       break;
     case 'FIXED_PRICE':
-      buf.write(_num(p.amount));
+      buf.write(l10n.payGlassPromoPrice(Money.format(p.amount ?? 0)));
       break;
     case 'BUY_X_GET_Y':
       buf.write(l10n.promoTypeBuyGet);
       break;
   }
   buf.write(
-    p.scope == 'ORDER' ? ' • ${l10n.promoOnOrder}' : ' • ${l10n.promoOnItems}',
+    p.scope == 'ORDER' ? ' · ${l10n.promoOnOrder}' : ' · ${l10n.promoOnItems}',
   );
-  if (!p.isActive) buf.write(' • ${l10n.promoOffTag}');
-  if (p.isExclusive) buf.write(' • ${l10n.promoExclusiveTag}');
   return buf.toString();
+}
+
+/// Когда действует: «Пн–Пт · 14:00–17:00», «25.12 — 31.12», «Каждый день».
+/// Дни — ISO, 1 = понедельник, как их пишет редактор.
+String promotionSchedule(AppLocalizations l10n, Promotion p) {
+  final names = [
+    l10n.weekdayMonShort,
+    l10n.weekdayTueShort,
+    l10n.weekdayWedShort,
+    l10n.weekdayThuShort,
+    l10n.weekdayFriShort,
+    l10n.weekdaySatShort,
+    l10n.weekdaySunShort,
+  ];
+  final days = p.daysOfWeek.where((d) => d >= 1 && d <= 7).toSet().toList()
+    ..sort();
+  String? daysText;
+  if (days.isNotEmpty && days.length < 7) {
+    final run = days.last - days.first == days.length - 1;
+    daysText = run && days.length > 2
+        ? '${names[days.first - 1]}–${names[days.last - 1]}'
+        : days.map((d) => names[d - 1]).join(', ');
+  }
+  String clock(int m) =>
+      '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+  final from = p.timeFromMinutes;
+  final to = p.timeToMinutes;
+  final timeText = from != null && to != null
+      ? '${clock(from)}–${clock(to)}'
+      : null;
+  String date(DateTime d) {
+    final local = d.toLocal();
+    return '${local.day.toString().padLeft(2, '0')}.${local.month.toString().padLeft(2, '0')}';
+  }
+
+  final datesText = p.startsAt == null && p.endsAt == null
+      ? null
+      : '${p.startsAt == null ? '' : date(p.startsAt!)} — ${p.endsAt == null ? '' : date(p.endsAt!)}'
+            .trim();
+  final parts = [
+    ?datesText,
+    if (daysText != null)
+      daysText
+    else if (datesText == null)
+      l10n.payGlassPromoEveryDay,
+    ?timeText,
+  ];
+  return parts.join(' · ');
+}
+
+/// Условие акции под расписанием: «Заказ от 500.00 m». Нет условия — null.
+String? promotionCondition(AppLocalizations l10n, Promotion p) {
+  final min = p.minOrderAmount;
+  if (min == null || min <= 0) return null;
+  return l10n.payGlassPromoMinOrder(Money.format(min));
 }
 
 String _num(double? v) {

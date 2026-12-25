@@ -1,6 +1,8 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
+import '../config/api_config.dart';
 
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
@@ -10,13 +12,21 @@ import '../providers/providers.dart';
 import '../screens/table_time/table_time_billing.dart';
 import '../utils/api_error_message.dart';
 import '../utils/colors.dart';
+import '../utils/glass_layout.dart';
 import '../utils/money.dart';
+import '../utils/photo_decode.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'debt_close_sheet.dart';
+import 'dish_photo_placeholder.dart';
 import 'ds/ds.dart';
+import 'pay_glass_kit.dart';
+import 'glass_text_field.dart';
 
 enum _Method { cash, card }
+
+/// В какое поле пишет цифровая панель экрана.
+enum _Target { received, lastFour }
 
 /// Takes money against a bill, one payment at a time.
 ///
@@ -63,7 +73,8 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
   @override
   void initState() {
     super.initState();
-    _receivedController.text = Money.amount(_suggested);
+    // В поле — два знака как есть: это ввод, а не показ суммы.
+    _receivedController.text = _suggested.toStringAsFixed(2);
     _loadPayments();
   }
 
@@ -118,7 +129,67 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
   bool get _canWriteOff => !_busy && _writeOff.text.trim().length >= 3;
 
   void _setReceived(double value) {
-    _receivedController.text = Money.amount(value);
+    _receivedController.text = value.toStringAsFixed(2);
+    // Подставленную сумму первая же цифра панели заменяет целиком.
+    _fresh = true;
+    _target = _Target.received;
+    setState(() {});
+  }
+
+  // ------------------------------------------------- цифровая панель экрана
+  //
+  // Панель только набирает текст в то же поле, в которое пишет и настоящая
+  // клавиатура; что из набранного получается (сколько пойдёт в счёт, сдача),
+  // считают те же геттеры выше.
+
+  _Target _target = _Target.received;
+
+  /// В поле стоит сумма, которую подставила касса (остаток, «Половина»), а
+  /// не набрал кассир: первая цифра начинает её заново.
+  bool _fresh = true;
+
+  static final RegExp _separator = RegExp('[.,]');
+
+  void _numKey(String key) {
+    if (_target == _Target.lastFour) {
+      if (key == '.' || _lastFour.text.length >= 4) return;
+      _lastFour.text = _lastFour.text + key;
+      setState(() {});
+      return;
+    }
+    var text = _fresh ? '' : _receivedController.text;
+    if (key == '.') {
+      if (text.contains(_separator)) return;
+      text = text.isEmpty ? '0.' : '$text.';
+    } else {
+      final dot = text.indexOf(_separator);
+      if (dot >= 0 && text.length - dot > 2) return;
+      if (text.length >= 10) return;
+      text += key;
+    }
+    _fresh = false;
+    _receivedController.text = text;
+    setState(() {});
+  }
+
+  /// Клавиша настоящей клавиатуры (USB-блок, сканер) — та же клавиша панели.
+  void _hardwareKey(String ch) {
+    final key = amountKeyOf(ch);
+    if (key != null) _numKey(key);
+  }
+
+  void _numBackspace() {
+    final c = _target == _Target.lastFour ? _lastFour : _receivedController;
+    if (c.text.isNotEmpty) {
+      c.text = c.text.characters.skipLast(1).toString();
+    }
+    if (_target == _Target.received) _fresh = false;
+    setState(() {});
+  }
+
+  void _numClear() {
+    (_target == _Target.lastFour ? _lastFour : _receivedController).clear();
+    if (_target == _Target.received) _fresh = false;
     setState(() {});
   }
 
@@ -180,11 +251,17 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
       _busy = false;
       _lastFour.clear();
       _receivedController.clear();
+      _fresh = false;
+      _target = _Target.received;
     });
     await _loadPayments();
   }
 
   Future<void> _writeOffRest() async {
+    // Как в [_take]: флаг — до первого await, иначе два нажатия одного
+    // кадра спишут дважды.
+    if (!_canWriteOff) return;
+    _busy = true;
     final provider = context.read<OrderProvider>();
     final navigator = Navigator.of(context);
     setState(() {
@@ -197,6 +274,9 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
         _order.id,
         writeOffReason: _writeOff.text.trim(),
       );
+      // Экран уже закрыт — закрывать нечего: второй pop снял бы экран под
+      // ним.
+      if (!mounted) return;
       navigator.pop();
     } catch (e) {
       if (!mounted) return;
@@ -248,195 +328,693 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
     );
     if (!done) return;
     await provider.fetchOrders();
+    if (!mounted) return;
     navigator.pop();
+  }
+
+  /// Круглые суммы, которыми гость обычно платит наличными: ближайшие сверху
+  /// к остатку. Это только кнопки, подставляющие число в поле.
+  List<double> _roundSums(int count) {
+    final sums = <double>[];
+    for (final step in const [10, 50, 100, 500, 1000]) {
+      final up = (_due / step).ceil() * step.toDouble();
+      if (up > _due + 0.001 && !sums.contains(up)) sums.add(up);
+      if (sums.length == count) break;
+    }
+    sums.sort();
+    return sums;
+  }
+
+  String get _subtitle {
+    final table = _order.tableName;
+    final number = '#${_order.publicNumber}';
+    return table == null || table.trim().isEmpty ? number : '$number · $table';
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final g = GlassLayout.of(context);
+    final gap = g.screenPad;
+    // Правая колонка: три клавиши шириной с плитку действия.
+    final padWidth = g.narrow
+        ? g.actionTileWidth * 3 + AppSpace.g4 * 2
+        : g.checkWidth;
 
-    return DsDrawerSheet(
-      title: l10n.paymentTitle,
-      subtitle: '#${_order.publicNumber}',
-      footer: _closingShort
-          ? DsButton(
-              label: l10n.writeOffConfirm(Money.format(_due)),
-              variant: DsButtonVariant.danger,
-              expand: true,
-              busy: _busy,
-              onPressed: _canWriteOff ? _writeOffRest : null,
-            )
-          : DsButton.primary(
-              label: l10n.paymentTake(Money.format(_applied)),
-              expand: true,
-              busy: _busy,
-              onPressed: _canTake ? _take : null,
+    return PopScope(
+      // И системное «назад» (Esc, жест) ждёт ответа бокса.
+      canPop: !_busy,
+      child: _screen(l10n, g, gap, padWidth),
+    );
+  }
+
+  void _back() {
+    if (_busy) return;
+    Navigator.of(context).maybePop();
+  }
+
+  Widget _screen(
+    AppLocalizations l10n,
+    GlassLayout g,
+    double gap,
+    double padWidth,
+  ) {
+    return GlassBackground(
+      child: Material(
+        type: MaterialType.transparency,
+        child: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(gap, 0, gap, gap),
+            child: Column(
+              children: [
+                GlassTopBar(
+                  title: l10n.paymentTitle,
+                  subtitle: _subtitle,
+                  backLabel: l10n.payGlassToOrder,
+                  // Пока идёт запрос, уйти нельзя: ответ вернулся бы в
+                  // закрытый экран, и оплата осталась бы без подтверждения.
+                  onBack: _back,
+                  // Справа — только часы: связь этот экран не опрашивает.
+                  actions: const [GlassClock()],
+                ),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: g.checkWidth,
+                        child: _BillCard(order: _order),
+                      ),
+                      SizedBox(width: gap),
+                      Expanded(child: _middle(l10n, g)),
+                      SizedBox(width: gap),
+                      SizedBox(width: padWidth, child: _right(l10n, g)),
+                    ],
+                  ),
+                ),
+              ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --------------------------------------------------------------- середина
+
+  Widget _middle(AppLocalizations l10n, GlassLayout g) {
+    final blocks = <Widget>[
+      _DueCard(order: _order, payments: _payments),
+      if (_error != null) _ErrorNote(message: _error!),
+      _methods(l10n, g),
+      if (_closingShort) _writeOffCard(l10n) else _receivedCard(l10n, g),
+      if (!_closingShort) _resultSlot(l10n),
+    ];
+    // Блоки разнесены по высоте, как на макете. Если их вдруг больше, чем
+    // места (длинная ошибка на самом низком экране), середина листается, а
+    // не ломается.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        clipBehavior: Clip.none,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            // Причину списания набирают клавиатурой, которая займёт низ
+            // экрана, — её карточка держится наверху.
+            mainAxisAlignment: _closingShort
+                ? MainAxisAlignment.start
+                : MainAxisAlignment.spaceBetween,
+            children: [
+              for (var i = 0; i < blocks.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpace.g4),
+                blocks[i],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _methods(AppLocalizations l10n, GlassLayout g) {
+    void pick(_Method m) => setState(() {
+      _method = m;
+      // Плитка способа выводит и из списания — как «Назад»: с тем же
+      // сбросом сообщения об ошибке.
+      if (_closingShort) _error = null;
+      _closingShort = false;
+      _target = _Target.received;
+    });
+
+    final tiles = <Widget>[
+      _MethodTile(
+        glyph: GlassIcons.cash,
+        label: l10n.paymentCash,
+        selected: !_closingShort && _method == _Method.cash,
+        onTap: () => pick(_Method.cash),
+      ),
+      _MethodTile(
+        glyph: GlassIcons.card,
+        label: l10n.paymentCard,
+        selected: !_closingShort && _method == _Method.card,
+        onTap: () => pick(_Method.card),
+      ),
+      if (_mayPutOnTab)
+        _MethodTile(
+          glyph: GlassIcons.file,
+          label: l10n.putOnTab,
+          onTap: _busy ? null : _putOnTab,
+        ),
+      // Выход для счёта, который не оплатят. Редкий случай, и стоит кафе
+      // денег, поэтому последним.
+      _MethodTile(
+        glyph: GlassIcons.ban,
+        label: l10n.writeOffOpen,
+        selected: _closingShort,
+        onTap: () => setState(() {
+          _closingShort = true;
+          _error = null;
+        }),
+      ),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < tiles.length; i++) ...[
+          if (i > 0) const SizedBox(width: AppSpace.g4),
+          Expanded(child: tiles[i]),
+        ],
+      ],
+    );
+  }
+
+  Widget _receivedCard(AppLocalizations l10n, GlassLayout g) {
+    final card = _method == _Method.card;
+    final hint = _cardOverpaid
+        ? l10n.paymentCardTooBig
+        : (card ? l10n.paymentReceivedHintCard : l10n.paymentReceivedHintCash);
+    final half = double.parse((_due / 2).toStringAsFixed(2));
+    final sums = card ? const <double>[] : _roundSums(g.narrow ? 2 : 3);
+    bool on(double v) => !_closingShort && (_received - v).abs() < 0.005;
+
+    final quick = <Widget>[
+      Expanded(
+        flex: 13,
+        child: _QuickPill(
+          label: l10n.paymentAll,
+          selected: on(_due),
+          onTap: () => _setReceived(_due),
+        ),
+      ),
+      for (final sum in sums)
+        Expanded(
+          flex: 10,
+          child: _QuickPill(
+            label: sum.toStringAsFixed(0),
+            selected: on(sum),
+            onTap: () => _setReceived(sum),
+          ),
+        ),
+      Expanded(
+        flex: 13,
+        child: _QuickPill(
+          label: l10n.paymentHalf,
+          selected: on(half) && !on(_due),
+          onTap: () => _setReceived(half),
+        ),
+      ),
+    ];
+
+    return GlassCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _DueSummary(order: _order, payments: _payments),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpace.s3),
-            _ErrorNote(message: _error!),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.paymentReceived,
+                style: AppStyle.body.copyWith(
+                  color: AppColors.ink2,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: AppSpace.g5),
+              // Уступают слова подсказки, а не подпись поля.
+              Expanded(
+                child: Text(
+                  hint,
+                  textAlign: TextAlign.right,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.caption.copyWith(
+                    color: _cardOverpaid ? AppColors.tintInk : AppColors.ink3,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.g5),
+          // Одно число, а не два: кассир знает только, сколько ему дали.
+          Row(
+            children: [
+              Expanded(
+                child: GlassTextField(
+                  controller: _receivedController,
+                  keyboard: GlassFieldKeyboard.inline,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  hintText: Money.amount(_due),
+                  textAlign: TextAlign.right,
+                  style: AppStyle.total.copyWith(
+                    fontSize: 36,
+                    height: 44 / 36,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 14,
+                  ),
+                  radius: AppRadius.tile,
+                  fillColor: AppColors.soft,
+                  highlighted: _target == _Target.received,
+                  onTouch: () => setState(() => _target = _Target.received),
+                  onChanged: (_) => setState(() => _fresh = false),
+                  // Настоящая клавиатура пишет так же, как панель экрана.
+                  onInlineKey: _hardwareKey,
+                  onInlineBackspace: _numBackspace,
+                ),
+              ),
+              if (card) ...[
+                const SizedBox(width: AppSpace.g4),
+                SizedBox(
+                  width: 132,
+                  child: GlassTextField(
+                    controller: _lastFour,
+                    keyboard: GlassFieldKeyboard.inline,
+                    keyboardType: TextInputType.number,
+                    hintText: '4242',
+                    keyboardLabel: l10n.paymentCardLastFour,
+                    maxLength: 4,
+                    textAlign: TextAlign.center,
+                    style: AppStyle.total.copyWith(
+                      fontSize: 24,
+                      height: 44 / 24,
+                      color: AppColors.ink,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 14,
+                    ),
+                    radius: AppRadius.tile,
+                    fillColor: AppColors.soft,
+                    highlighted: _target == _Target.lastFour,
+                    onTouch: () => setState(() => _target = _Target.lastFour),
+                    onChanged: (_) => setState(() {}),
+                    onInlineKey: _hardwareKey,
+                    onInlineBackspace: _numBackspace,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (card) ...[
+            const SizedBox(height: AppSpace.g2),
+            Text(
+              l10n.paymentCardLastFour,
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppStyle.caption.copyWith(color: AppColors.ink3),
+            ),
           ],
-          const SizedBox(height: AppSpace.s5),
-          if (_closingShort)
-            ..._writeOffFields(l10n)
-          else
-            ..._paymentFields(l10n),
+          const SizedBox(height: AppSpace.g5),
+          Row(
+            children: [
+              for (var i = 0; i < quick.length; i++) ...[
+                if (i > 0) const SizedBox(width: AppSpace.g3),
+                quick[i],
+              ],
+            ],
+          ),
         ],
       ),
     );
   }
 
-  List<Widget> _paymentFields(AppLocalizations l10n) => [
-    _MethodPicker(
-      value: _method,
-      onChanged: (m) => setState(() => _method = m),
-    ),
-    const SizedBox(height: AppSpace.s5),
-    // One number, not two. It used to ask for a "payment amount" and then,
-    // for cash, a separate "given by the guest" — two fields for the one
-    // thing the cashier actually knows: what was handed over.
-    DsField(
-      label: l10n.paymentReceived,
-      controller: _receivedController,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      onChanged: (_) => setState(() {}),
-      errorText: _cardOverpaid ? l10n.paymentCardTooBig : null,
-      hintText: Money.amount(_due),
-    ),
-    const SizedBox(height: AppSpace.s2),
-    Row(
-      children: [
-        DsButton(
-          label: l10n.paymentHalf,
-          size: DsButtonSize.sm,
-          onPressed: () =>
-              _setReceived(double.parse((_due / 2).toStringAsFixed(2))),
-        ),
-        const SizedBox(width: AppSpace.s2),
-        DsButton(
-          label: l10n.paymentAll,
-          size: DsButtonSize.sm,
-          onPressed: () => _setReceived(_due),
-        ),
-        const SizedBox(width: AppSpace.s3),
-        Expanded(
-          child: Text(
-            _method == _Method.cash
-                ? l10n.paymentReceivedHintCash
-                : l10n.paymentReceivedHintCard,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-          ),
-        ),
-      ],
-    ),
-    // What the bill will actually take, whenever that is not the whole of
-    // what was handed over — otherwise the cashier has to do the subtraction.
-    if (_change > 0) ...[
-      const SizedBox(height: AppSpace.s3),
-      _ChangeRow(amount: _change, label: l10n.paymentChange),
-    ] else if (_received > 0 && _received < _due) ...[
-      const SizedBox(height: AppSpace.s3),
-      _AppliedNote(
+  /// Что счёт возьмёт на самом деле, когда это не всё, что дали: сдача или
+  /// остаток после части. Место под блок держится всегда, чтобы экран не
+  /// прыгал от набора цифр.
+  Widget _resultSlot(AppLocalizations l10n) {
+    final Widget child;
+    if (_change > 0) {
+      child = _ChangeRow(amount: _change, label: l10n.paymentChange);
+    } else if (_received > 0 && _received < _due) {
+      child = _AppliedNote(
         applied: _applied,
         left: _due - _applied,
         appliedLabel: l10n.paymentApplied,
         leftLabel: l10n.paymentDue,
-      ),
-    ],
-    if (_method == _Method.card) ...[
-      const SizedBox(height: AppSpace.s5),
-      DsField(
-        label: l10n.paymentCardLastFour,
-        controller: _lastFour,
-        hintText: '4242',
-        keyboardType: TextInputType.number,
-        maxLength: 4,
-        onChanged: (_) => setState(() {}),
-      ),
-    ],
-    const SizedBox(height: AppSpace.s5),
-    // The way out for a bill that will not be paid. Deliberately plain and at
-    // the bottom: it is the rare case, and it costs the branch money.
-    Wrap(
-      spacing: AppSpace.s2,
-      runSpacing: AppSpace.s2,
+      );
+    } else {
+      child = const SizedBox.shrink();
+    }
+    return SizedBox(height: 74, child: child);
+  }
+
+  Widget _writeOffCard(AppLocalizations l10n) => GlassCard(
+    padding: const EdgeInsets.all(18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        DsButton(
-          label: l10n.writeOffOpen,
-          size: DsButtonSize.sm,
-          icon: Icons.money_off,
-          onPressed: () => setState(() {
-            _closingShort = true;
-            _error = null;
-          }),
-        ),
-        if (_mayPutOnTab)
-          DsButton(
-            label: l10n.putOnTab,
-            size: DsButtonSize.sm,
-            icon: Icons.assignment_ind_outlined,
-            onPressed: _busy ? null : _putOnTab,
+        Container(
+          padding: const EdgeInsets.all(AppSpace.g5),
+          decoration: BoxDecoration(
+            color: AppColors.waitSoft,
+            borderRadius: BorderRadius.circular(AppRadius.inner),
           ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const GlassGlyph.of(
+                Icons.error_outline,
+                size: 20,
+                color: AppColors.waitInk,
+              ),
+              const SizedBox(width: AppSpace.g3),
+              Expanded(
+                child: Text(
+                  l10n.writeOffExplain(Money.format(_due)),
+                  style: AppStyle.label.copyWith(color: AppColors.waitInk),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpace.g6),
+        GlassTextField(
+          label: l10n.writeOffReason,
+          controller: _writeOff,
+          hintText: l10n.writeOffReasonHint,
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: AppSpace.g5),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: GlassPill(
+            label: l10n.back,
+            icon: Icons.arrow_back,
+            tone: GlassPillTone.strong,
+            onPressed: () => setState(() {
+              _closingShort = false;
+              _error = null;
+            }),
+          ),
+        ),
       ],
     ),
-  ];
+  );
 
-  List<Widget> _writeOffFields(AppLocalizations l10n) => [
-    Container(
-      padding: const EdgeInsets.all(AppSpace.s3),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundWarningSoft,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.info_outline,
-            size: 18,
-            color: AppColors.textWarning,
+  // ----------------------------------------------------------- правая колонка
+
+  Widget _right(AppLocalizations l10n, GlassLayout g) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Пока счёт списывают, суммы не набирают: панель видна, но молчит.
+        IgnorePointer(
+          ignoring: _closingShort,
+          child: Opacity(
+            opacity: _closingShort ? 0.35 : 1,
+            child: GlassNumpad(
+              leftKey: '.',
+              keyHeight: g.actionTileHeight,
+              backspaceLabel: l10n.kbBackspace,
+              onKey: _numKey,
+              onBackspace: _numBackspace,
+              onClear: _numClear,
+            ),
           ),
-          const SizedBox(width: AppSpace.s2),
-          Expanded(
+        ),
+        const Spacer(),
+        const SizedBox(height: AppSpace.g4),
+        SizedBox(
+          height: 96,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GlassActionTile(
+                label: l10n.payGlassToOrder,
+                icon: Icons.arrow_back,
+                height: 96,
+                onPressed: _busy ? null : _back,
+              ),
+              const SizedBox(width: AppSpace.g4),
+              Expanded(
+                child: _closingShort
+                    ? _DangerButton(
+                        label: l10n.writeOffConfirm(Money.format(_due)),
+                        busy: _busy,
+                        onPressed: _canWriteOff ? _writeOffRest : null,
+                      )
+                    : GlassPrimaryButton(
+                        label: l10n.paymentTake(Money.format(_applied)),
+                        icon: Icons.check,
+                        height: 96,
+                        busy: _busy,
+                        onPressed: _canTake ? _take : null,
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Слева: что в счёте. Строки с фото, внизу — итог.
+class _BillCard extends StatelessWidget {
+  const _BillCard({required this.order});
+
+  final PosOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final items = [
+      for (final item in order.items)
+        if (!item.isCancelled) item,
+    ];
+
+    return GlassCard(
+      padding: const EdgeInsets.all(AppSpace.g6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
             child: Text(
-              l10n.writeOffExplain(Money.format(_due)),
-              style: AppStyle.paraSm.copyWith(color: AppColors.textWarning),
+              l10n.payGlassBillCaption(order.publicNumber, items.length),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppStyle.caption.copyWith(
+                color: AppColors.ink2,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: EdgeInsets.zero,
+              itemCount: items.length,
+              itemExtent: 54,
+              itemBuilder: (context, i) =>
+                  _BillLine(item: items[i], lang: lang, l10n: l10n),
+            ),
+          ),
+          const GlassHair(),
+          const SizedBox(height: AppSpace.g4),
+          if (order.subtotal > 0 &&
+              (order.subtotal - order.total).abs() > 0.001)
+            _TotalRow(
+              label: l10n.subtotal,
+              value: Money.amount(order.subtotal),
+            ),
+          if (order.serviceCharge > 0)
+            _TotalRow(
+              label: order.serviceChargePercent != null
+                  ? '${l10n.serviceCharge} ${order.serviceChargePercent!.toStringAsFixed(0)}%'
+                  : l10n.serviceCharge,
+              value: Money.amount(order.serviceCharge),
+            ),
+          if (order.discountTotal > 0)
+            _TotalRow(
+              label: l10n.discount,
+              value: '− ${Money.amount(order.discountTotal)}',
+              color: AppColors.ok,
+            ),
+          const SizedBox(height: AppSpace.g2),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.paymentTotal,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.body.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.g3),
+                Text(
+                  Money.format(order.total),
+                  maxLines: 1,
+                  style: AppStyle.total.copyWith(color: AppColors.ink),
+                ),
+              ],
             ),
           ),
         ],
       ),
-    ),
-    const SizedBox(height: AppSpace.s4),
-    DsField(
-      label: l10n.writeOffReason,
-      controller: _writeOff,
-      hintText: l10n.writeOffReasonHint,
-      onChanged: (_) => setState(() {}),
-    ),
-    const SizedBox(height: AppSpace.s3),
-    Align(
-      alignment: Alignment.centerLeft,
-      child: DsButton(
-        label: l10n.back,
-        size: DsButtonSize.sm,
-        icon: Icons.arrow_back,
-        onPressed: () => setState(() {
-          _closingShort = false;
-          _error = null;
-        }),
-      ),
-    ),
-  ];
+    );
+  }
 }
 
-/// Total, what has come in, and what is still owed — the figure the whole
-/// screen is about, set apart from the rest.
-class _DueSummary extends StatelessWidget {
-  const _DueSummary({required this.order, required this.payments});
+class _BillLine extends StatelessWidget {
+  const _BillLine({required this.item, required this.lang, required this.l10n});
+
+  final PosOrderItem item;
+  final String lang;
+  final AppLocalizations l10n;
+
+  static const _fallback = DishPhotoPlaceholder(markSize: 18);
+
+  @override
+  Widget build(BuildContext context) {
+    final url = item.imageUrl;
+    final variant = item.variantForLang(lang);
+    final pieces = l10n.reportPieces(item.quantity);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.chip),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AppColors.photoTop, AppColors.photoBottom],
+              ),
+            ),
+            child: url == null || url.isEmpty
+                ? _fallback
+                : CachedNetworkImage(
+                    imageUrl: '${ApiConfig.baseUrl}$url',
+                    memCacheWidth: photoDecodeWidth(context, 40),
+                    fit: BoxFit.cover,
+                    placeholder: (_, _) => _fallback,
+                    errorWidget: (_, _, _) => _fallback,
+                  ),
+          ),
+          const SizedBox(width: AppSpace.g4),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.nameForLang(lang),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.body.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                    height: 19 / 15,
+                  ),
+                ),
+                Text(
+                  variant == null ? pieces : '$pieces · $variant',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.caption.copyWith(
+                    color: AppColors.ink3,
+                    height: 16 / 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpace.g4),
+          Text(
+            Money.amount(item.discountedTotal),
+            maxLines: 1,
+            style: AppStyle.body.copyWith(
+              color: AppColors.ink,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TotalRow extends StatelessWidget {
+  const _TotalRow({required this.label, required this.value, this.color});
+
+  final String label;
+  final String value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppStyle.caption.copyWith(color: AppColors.ink2),
+          ),
+        ),
+        const SizedBox(width: AppSpace.g3),
+        Text(
+          value,
+          maxLines: 1,
+          style: AppStyle.caption.copyWith(
+            color: color ?? AppColors.ink,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Сколько ещё должны — число, ради которого весь экран, — и что уже
+/// пришло.
+class _DueCard extends StatelessWidget {
+  const _DueCard({required this.order, required this.payments});
 
   final PosOrder order;
   final List<Map<String, dynamic>> payments;
@@ -454,156 +1032,224 @@ class _DueSummary extends StatelessWidget {
     final cash = _sumOf('CASH');
     final card = _sumOf('CARD');
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.s4),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundDefault,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-      ),
-      child: Column(
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          _row(l10n.paymentTotal, Money.format(order.total)),
-          if (order.amountPaid > 0) ...[
-            const SizedBox(height: 6),
-            _row(
-              l10n.paymentPaid,
-              Money.format(order.amountPaid),
-              color: AppColors.textSuccess,
-            ),
-            // Which halves, not just how much: 20 in cash and 20 on a card is
-            // a different conversation with the guest than 40 on a card.
-            if (cash > 0 && card > 0) ...[
-              const SizedBox(height: 2),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '${l10n.paymentCash} ${Money.amount(cash)} · '
-                  '${l10n.paymentCard} ${Money.amount(card)}',
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.paymentDue,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.body.copyWith(
+                    color: AppColors.ink2,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
-            ],
-          ],
-          const SizedBox(height: AppSpace.s2),
-          const Divider(height: 1, color: AppColors.borderDefault),
-          const SizedBox(height: AppSpace.s2),
-          _row(l10n.paymentDue, Money.format(order.amountDue), emphasis: true),
+                // Число не обрезают: если тесно, оно ужимается целиком.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    Money.format(order.amountDue),
+                    maxLines: 1,
+                    style: AppStyle.amount.copyWith(
+                      color: AppColors.ink,
+                      height: 60 / 56,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpace.g5),
+          // «Уже оплачено» стоит всегда, как на макете: ноль — тоже ответ.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 230),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.payGlassAlreadyPaid,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.label.copyWith(
+                    color: AppColors.ink3,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  Money.format(order.amountPaid),
+                  maxLines: 1,
+                  style: AppStyle.sum.copyWith(
+                    color: AppColors.ink2,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                // Какими частями, а не только сколько: 20 наличными и 20
+                // картой — другой разговор с гостем, чем 40 картой.
+                if (order.amountPaid > 0 && cash > 0 && card > 0)
+                  Text(
+                    '${l10n.paymentCash} ${Money.amount(cash)} · '
+                    '${l10n.paymentCard} ${Money.amount(card)}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: AppStyle.caption.copyWith(
+                      color: AppColors.ink3,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
-
-  Widget _row(
-    String label,
-    String value, {
-    Color? color,
-    bool emphasis = false,
-  }) => Row(
-    children: [
-      Text(
-        label,
-        style: (emphasis ? AppStyle.labelSm : AppStyle.paraSm).copyWith(
-          color: color ?? AppColors.textSecondary,
-        ),
-      ),
-      const Spacer(),
-      Text(
-        value,
-        style: (emphasis ? AppStyle.h4Semibold : AppStyle.labelSm).copyWith(
-          color: color ?? AppColors.textPrimary,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-      ),
-    ],
-  );
 }
 
-/// Cash or card, as two things to press rather than a segmented control —
-/// this is the one choice on the screen and it deserves the room.
-class _MethodPicker extends StatelessWidget {
-  const _MethodPicker({required this.value, required this.onChanged});
+/// Способ оплаты — плитка; выбранная чёрная.
+class _MethodTile extends StatelessWidget {
+  const _MethodTile({
+    required this.glyph,
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+  });
 
-  final _Method value;
-  final ValueChanged<_Method> onChanged;
+  final GlassIcons glyph;
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = l10nOf(context);
-
-    return Row(
-      children: [
-        Expanded(
-          child: _MethodTile(
-            icon: Icons.payments_outlined,
-            label: l10n.paymentCash,
-            selected: value == _Method.cash,
-            onTap: () => onChanged(_Method.cash),
-          ),
+    final fg = selected
+        ? AppColors.onSelected
+        : (onTap == null ? AppColors.textFaint : AppColors.ink);
+    final narrow = GlassLayout.of(context).narrow;
+    return Semantics(
+      button: true,
+      selected: selected ? true : null,
+      enabled: onTap != null,
+      child: GlassSurface(
+        level: selected ? GlassLevel.selected : GlassLevel.glass,
+        radius: AppRadius.tile,
+        height: 84,
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            GlassGlyph(glyph, size: 26, color: fg),
+            SizedBox(height: narrow ? 4 : 6),
+            Text(
+              label,
+              maxLines: narrow ? 3 : 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: (narrow ? AppStyle.caption : AppStyle.body).copyWith(
+                color: fg,
+                height: narrow ? 15 / 13 : 17 / 15,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: AppSpace.s3),
-        Expanded(
-          child: _MethodTile(
-            icon: Icons.credit_card,
-            label: l10n.paymentCard,
-            selected: value == _Method.card,
-            onTap: () => onChanged(_Method.card),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
 
-class _MethodTile extends StatelessWidget {
-  const _MethodTile({
-    required this.icon,
+/// Быстрая сумма под полем: «Всё», «900», «Половина».
+class _QuickPill extends StatelessWidget {
+  const _QuickPill({
     required this.label,
-    required this.selected,
     required this.onTap,
+    this.selected = false,
   });
 
-  final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.r12),
-      child: Container(
-        height: 64,
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primary50 : AppColors.white,
-          borderRadius: BorderRadius.circular(AppRadius.r12),
-          border: Border.all(
-            color: selected ? AppColors.accentBrand : AppColors.borderDefault,
-            width: selected ? 2 : 1,
+  Widget build(BuildContext context) => GlassSurface(
+    level: selected ? GlassLevel.selected : GlassLevel.soft,
+    radius: AppRadius.pill,
+    height: 52,
+    onTap: onTap,
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child: Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: AppStyle.body.copyWith(
+            color: selected ? AppColors.onSelected : AppColors.ink,
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
           ),
         ),
+      ),
+    ),
+  );
+}
+
+/// Опасное действие — красный текст на светлом, без заливки.
+class _DangerButton extends StatelessWidget {
+  const _DangerButton({
+    required this.label,
+    required this.onPressed,
+    this.busy = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !busy;
+    final fg = enabled ? AppColors.tintInk : AppColors.textFaint;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: GlassSurface(
+        level: enabled ? GlassLevel.glass : GlassLevel.soft,
+        color: enabled ? AppColors.tint : null,
+        radius: AppRadius.tile,
+        onTap: enabled ? onPressed : null,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 22,
-              color: selected ? AppColors.accentBrand : AppColors.textTertiary,
-            ),
-            const SizedBox(width: AppSpace.s2),
+            if (busy) ...[
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2.5, color: fg),
+              ),
+              const SizedBox(width: 10),
+            ],
             Flexible(
               child: Text(
                 label,
-                style: AppStyle.labelSm.copyWith(
-                  color: selected
-                      ? AppColors.textPrimary
-                      : AppColors.textSecondary,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                ),
-                maxLines: 1,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: AppStyle.body.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
@@ -620,20 +1266,26 @@ class _ErrorNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpace.s3),
+    padding: const EdgeInsets.all(AppSpace.g5),
     decoration: BoxDecoration(
-      color: AppColors.backgroundErrorSoft,
-      borderRadius: BorderRadius.circular(AppRadius.r10),
+      color: AppColors.tint,
+      borderRadius: BorderRadius.circular(AppRadius.inner),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.error_outline, size: 18, color: AppColors.textError),
-        const SizedBox(width: AppSpace.s2),
+        const GlassGlyph.of(
+          Icons.error_outline,
+          size: 20,
+          color: AppColors.tintInk,
+        ),
+        const SizedBox(width: AppSpace.g3),
         Expanded(
           child: Text(
             message,
-            style: AppStyle.paraSm.copyWith(color: AppColors.textError),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: AppStyle.label.copyWith(color: AppColors.tintInk),
           ),
         ),
       ],
@@ -641,7 +1293,7 @@ class _ErrorNote extends StatelessWidget {
   );
 }
 
-/// A part payment: what the bill takes now and what is still owed after it.
+/// Часть оплаты: что счёт возьмёт сейчас и сколько останется после.
 class _AppliedNote extends StatelessWidget {
   const _AppliedNote({
     required this.applied,
@@ -657,36 +1309,41 @@ class _AppliedNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpace.s3),
+    padding: const EdgeInsets.symmetric(horizontal: 22),
     decoration: BoxDecoration(
-      color: AppColors.backgroundDefault,
-      borderRadius: BorderRadius.circular(AppRadius.r10),
+      color: AppColors.soft,
+      borderRadius: BorderRadius.circular(AppRadius.card),
     ),
-    child: Row(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The words give way, never the figures.
-        Flexible(
-          child: Text(
-            appliedLabel,
-            style: AppStyle.paraSm.copyWith(color: AppColors.textSecondary),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+        Row(
+          children: [
+            // Уступают слова, а не цифры.
+            Expanded(
+              child: Text(
+                appliedLabel,
+                style: AppStyle.body.copyWith(color: AppColors.ink2),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: AppSpace.g3),
+            Text(
+              Money.format(applied),
+              maxLines: 1,
+              style: AppStyle.sum.copyWith(color: AppColors.ink),
+            ),
+          ],
         ),
-        const SizedBox(width: AppSpace.s2),
+        const SizedBox(height: 2),
         Text(
-          Money.format(applied),
-          style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-        ),
-        const Spacer(),
-        Flexible(
-          child: Text(
-            '$leftLabel ${Money.format(left)}',
-            style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.right,
-          ),
+          '$leftLabel ${Money.format(left)}',
+          style: AppStyle.label.copyWith(color: AppColors.ink3),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.right,
         ),
       ],
     ),
@@ -702,29 +1359,34 @@ class _ChangeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(AppSpace.s3),
+      padding: const EdgeInsets.symmetric(horizontal: 22),
       decoration: BoxDecoration(
-        color: AppColors.backgroundWarningSoft,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
+        color: AppColors.okSoft,
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.currency_exchange,
-            size: 18,
-            color: AppColors.textWarning,
-          ),
-          const SizedBox(width: AppSpace.s2),
           Text(
             label,
-            style: AppStyle.labelSm.copyWith(color: AppColors.textWarning),
+            maxLines: 1,
+            style: AppStyle.sum.copyWith(color: AppColors.ok),
           ),
-          const Spacer(),
-          Text(
-            Money.format(amount),
-            style: AppStyle.h4Semibold.copyWith(
-              color: AppColors.textWarning,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          const SizedBox(width: AppSpace.g5),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  Money.format(amount),
+                  maxLines: 1,
+                  style: AppStyle.amount.copyWith(
+                    fontSize: 38,
+                    height: 42 / 38,
+                    color: AppColors.ok,
+                  ),
+                ),
+              ),
             ),
           ),
         ],
@@ -733,19 +1395,19 @@ class _ChangeRow extends StatelessWidget {
   }
 }
 
-/// Открывает шторку — одну.
+/// Открывает экран оплаты — один.
 ///
 /// Нажатия, накопившиеся, пока тяжёлая карточка перерисовывалась, приходили
-/// в старое дерево, и каждое открывало свою шторку поверх предыдущей. Пока
+/// в старое дерево, и каждое открывало свой экран поверх предыдущего. Пока
 /// поверх карточки уже что-то открыто, её маршрут не верхний — нажатие
-/// ничего не делает. Без общего флага: шторка, закрытая как угодно, не
+/// ничего не делает. Без общего флага: экран, закрытый как угодно, не
 /// оставит его поднятым.
 Future<void> showPaymentDrawer(
   BuildContext context, {
   required PosOrder order,
 }) async {
   if (ModalRoute.of(context)?.isCurrent == false) return;
-  await showDsDrawer<void>(
+  await showDsFullScreen<void>(
     context: context,
     builder: (_) => PaymentDrawer(order: order),
   );

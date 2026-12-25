@@ -181,14 +181,14 @@ void main() {
       });
       expect(
         debtHistoryLine(row, l10n),
-        'Перенесён: Waiter → Мерген · его заказ · Rasul',
+        'Перенесён: Waiter – Мерген · его заказ · Rasul',
       );
       final unlinked = DebtHistoryRow.fromJson({
         'action': 'debt.unlinked',
         'from': {'kind': 'STAFF', 'id': 'u9', 'name': 'Waiter'},
         'to': null,
       });
-      expect(debtHistoryLine(unlinked, l10n), 'Отвязан: Waiter → Без привязки');
+      expect(debtHistoryLine(unlinked, l10n), 'Отвязан: Waiter – Без привязки');
     });
   });
 
@@ -205,12 +205,24 @@ void main() {
         ]);
         await tester.pumpWidget(_app(DebtsTabScreen(api: api, canMove: true)));
         await tester.pumpAndSettle();
+        // Сам собой долг не выбирается: плиток нет, пока не коснулись строки.
+        expect(find.text('Перенести'), findsNothing);
+        expect(find.text('Отвязать'), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('debt-row-d1')));
+        await tester.pumpAndSettle();
+        // Действия — плитками справа, над выбранным долгом.
         expect(find.text('Перенести'), findsOneWidget);
-        expect(find.text('Привязать'), findsOneWidget);
-        // Отвязать можно только того, кто на ком-то.
         expect(find.text('Отвязать'), findsOneWidget);
+        expect(find.text('Привязать'), findsNothing);
         // Фильтр и строка отвязанного долга.
         expect(find.text('Без привязки'), findsNWidgets(2));
+
+        // Выбрали отвязанный: его можно привязать, а отвязывать не от кого.
+        await tester.tap(find.text('Без привязки').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Привязать'), findsOneWidget);
+        expect(find.text('Перенести'), findsNothing);
+        expect(find.text('Отвязать'), findsNothing);
       },
     );
 
@@ -219,9 +231,14 @@ void main() {
       final api = _FakeApi([Debt.fromJson(_json())]);
       await tester.pumpWidget(_app(DebtsTabScreen(api: api, canMove: false)));
       await tester.pumpAndSettle();
+      // Пока долг не выбран, принимать нечего.
+      expect(find.textContaining('Принять'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('debt-row-d1')));
+      await tester.pumpAndSettle();
       expect(find.text('Перенести'), findsNothing);
       expect(find.text('Отвязать'), findsNothing);
-      expect(find.text('Погасить'), findsOneWidget);
+      // Оплата — панелью справа: «Принять 15.00 m».
+      expect(find.text('Принять 15.00 m'), findsOneWidget);
     });
 
     testWidgets(
@@ -230,6 +247,8 @@ void main() {
         _bigScreen(tester);
         final api = _FakeApi([Debt.fromJson(_json())]);
         await tester.pumpWidget(_app(DebtsTabScreen(api: api, canMove: true)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('debt-row-d1')));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Отвязать'));
         await tester.pumpAndSettle();

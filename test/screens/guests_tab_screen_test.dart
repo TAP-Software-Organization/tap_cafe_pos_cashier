@@ -8,7 +8,6 @@ import 'package:tap_console/models/guest_hit.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/guests/guests_tab_screen.dart';
 import 'package:tap_console/services/customers_api_service.dart';
-import 'package:tap_console/widgets/ds/ds.dart';
 
 /// Справочник в памяти: поиск складывает регистр так же, как бокс.
 class FakeGuestBook implements CustomersApiService {
@@ -106,14 +105,23 @@ Future<void> pump(WidgetTester tester, FakeGuestBook api) async {
   await tester.pumpAndSettle();
 }
 
-/// Поле панели по порядку: имя, телефон, заметка. Метка у DsField — текст
-/// над полем, а не внутри него, искать по ней нельзя.
-Finder _sheetField(int index) => find
-    .descendant(
-      of: find.byType(DsDrawerSheet),
-      matching: find.byType(TextField),
-    )
-    .at(index);
+/// Поле панели гостя по прежнему порядку: имя, телефон, адрес, день
+/// рождения, заметка. На экране телефон и день рождения теперь стоят рядом,
+/// поэтому поля ищутся по ключам, а не по месту.
+Finder _sheetField(int index) => find.descendant(
+  of: find.byKey(
+    ValueKey(
+      const [
+        'guest-name',
+        'guest-phone',
+        'guest-address',
+        'guest-birthday',
+        'guest-notes',
+      ][index],
+    ),
+  ),
+  matching: find.byType(TextField),
+);
 
 const _merjen = Guest(
   id: 'g1',

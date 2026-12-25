@@ -7379,4 +7379,56 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get orderWinGlassFeeToCourier => 'Доставку курьер берёт с гостя';
+
+  @override
+  String get payGlassToOrder => 'К заказу';
+
+  @override
+  String payGlassBillCaption(int number, int count) {
+    return 'Заказ #$number · позиций: $count';
+  }
+
+  @override
+  String get payGlassPin => 'PIN-код';
+
+  @override
+  String get payGlassAlreadyPaid => 'Уже оплачено';
+
+  @override
+  String get payGlassDebtsTapHint => 'Касание строки выбирает долг';
+
+  @override
+  String get payGlassDebtPartHint =>
+      'Можно принять часть — остаток останется долгом';
+
+  @override
+  String get payGlassDebtPick => 'Выберите долг в списке';
+
+  @override
+  String get payGlassPromoEveryDay => 'Каждый день';
+
+  @override
+  String payGlassPromoMinOrder(String amount) {
+    return 'Заказ от $amount';
+  }
+
+  @override
+  String payGlassPromoPrice(String amount) {
+    return 'Цена $amount';
+  }
+
+  @override
+  String payGlassDebtTaken(String amount) {
+    return 'Принято: $amount';
+  }
+
+  @override
+  String get payGlassGuestUnsaved =>
+      'Правки не сохранены. Сохраните их или закройте «×», чтобы отбросить.';
+
+  @override
+  String get payGlassShowPassword => 'Показать пароль';
+
+  @override
+  String get payGlassHidePassword => 'Скрыть пароль';
 }

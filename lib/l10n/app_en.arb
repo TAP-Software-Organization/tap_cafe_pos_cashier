@@ -4086,5 +4086,50 @@
   },
   "orderWinGlassCourierPays": "Courier pays at pickup",
   "orderWinGlassFromGuest": "Collects from the guest",
-  "orderWinGlassFeeToCourier": "Delivery fee the courier takes from the guest"
+  "orderWinGlassFeeToCourier": "Delivery fee the courier takes from the guest",
+  "payGlassToOrder": "To order",
+  "payGlassBillCaption": "Order #{number} · items: {count}",
+  "@payGlassBillCaption": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payGlassPin": "PIN",
+  "payGlassAlreadyPaid": "Already paid",
+  "payGlassDebtsTapHint": "Tap a row to pick the debt",
+  "payGlassDebtPartHint": "A part can be taken — the rest stays a debt",
+  "payGlassDebtPick": "Pick a debt from the list",
+  "payGlassPromoEveryDay": "Every day",
+  "payGlassPromoMinOrder": "Order from {amount}",
+  "@payGlassPromoMinOrder": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payGlassPromoPrice": "Price {amount}",
+  "@payGlassPromoPrice": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payGlassDebtTaken": "Taken: {amount}",
+  "@payGlassDebtTaken": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payGlassGuestUnsaved": "Changes are not saved. Save them, or close with × to discard.",
+  "payGlassShowPassword": "Show password",
+  "payGlassHidePassword": "Hide password"
 }

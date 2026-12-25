@@ -2783,5 +2783,19 @@
   },
   "orderWinGlassCourierPays": "Kurýer alanda töleýär",
   "orderWinGlassFromGuest": "Myhmandan alar",
-  "orderWinGlassFeeToCourier": "Eltip bermegi kurýer myhmandan alýar"
+  "orderWinGlassFeeToCourier": "Eltip bermegi kurýer myhmandan alýar",
+  "payGlassToOrder": "Sargyda",
+  "payGlassBillCaption": "Sargyt #{number} · pozisiýa: {count}",
+  "payGlassPin": "PIN-kod",
+  "payGlassAlreadyPaid": "Eýýäm tölenen",
+  "payGlassDebtsTapHint": "Bergini saýlamak üçin setire basyň",
+  "payGlassDebtPartHint": "Bölegini alyp bolýar — galany bergi bolup galýar",
+  "payGlassDebtPick": "Sanawdan bergini saýlaň",
+  "payGlassPromoEveryDay": "Her gün",
+  "payGlassPromoMinOrder": "Sargyt {amount}-dan",
+  "payGlassPromoPrice": "Bahasy {amount}",
+  "payGlassDebtTaken": "Kabul edildi: {amount}",
+  "payGlassGuestUnsaved": "Üýtgetmeler ýatda saklanmady. Ýatda saklaň ýa-da taşlamak üçin «×» bilen ýapyň.",
+  "payGlassShowPassword": "Paroly görkez",
+  "payGlassHidePassword": "Paroly gizle"
 }
