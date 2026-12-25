@@ -1037,14 +1037,15 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
             (a) => a.markDelivered(_runMove),
           ),
         // Пакет через стойку — только «с собой». Выданный остаётся на виду
-        // погашенным: видно, что уже отдали.
+        // погашенным: видно, что уже отдали. Сначала вопрос, как в строке
+        // списка: снять «выдан» в кассе нечем.
         if (actions.offersHandOver)
           tile(
             'order-tile-hand-over',
             order.handedOver ? l10n.orderHandedOver : l10n.handOverOrder,
             Icons.check,
             (a) => a.canHandOver,
-            (a) => a.handOver(),
+            (a) => a.handOverAsked(),
           ),
         if (isDelivery)
           tile(

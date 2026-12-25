@@ -347,12 +347,28 @@ void main() {
           screen.box.order = tileOrder(type: 'TAKEAWAY', handedOver: true);
 
       await _tap(tester, 'order-tile-hand-over');
+      // Сначала вопрос с номером заказа: снять «выдан» в кассе нечем.
+      expect(find.text('Выдать заказ № 12?'), findsOneWidget);
+      expect(screen.box.said, isEmpty);
+      await _tap(tester, 'hand-over-yes');
 
       expect(screen.box.said, ['markOrderServed']);
       expect(screen.box.argsOf('markOrderServed'), {'orderId': 'o1'});
       expect(_screen, findsOneWidget);
       expect(_tile(tester, 'order-tile-hand-over').label, 'Выдан');
       expect(_enabled(tester, 'order-tile-hand-over'), isFalse);
+    });
+
+    testWidgets('передумали в вопросе «Выдать» — заказ не выдан', (
+      tester,
+    ) async {
+      final screen = await openOrderTiles(tester, tileOrder(type: 'TAKEAWAY'));
+      await _tap(tester, 'order-tile-hand-over');
+      await _tap(tester, 'hand-over-no');
+
+      expect(screen.box.said, isEmpty);
+      expect(_screen, findsOneWidget);
+      expect(_enabled(tester, 'order-tile-hand-over'), isTrue);
     });
 
     testWidgets('без права вести заказы «Выдать» нет', (tester) async {
@@ -980,6 +996,7 @@ void main() {
       screen.box.onCall = (_, _) => screen.box.order = null;
 
       await _tap(tester, 'order-tile-hand-over');
+      await _tap(tester, 'hand-over-yes');
 
       expect(_screen, findsNothing);
     });
