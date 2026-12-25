@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/screens/stock/counts_history_sheet.dart';
 import 'package:tap_console/screens/stock/receiving_sheet.dart';
+import 'package:tap_console/screens/stock/stock_move_sheet.dart';
 import 'package:tap_console/screens/stock/stocktake_sheet.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/glass_form_screen.dart';
 import 'package:tap_console/widgets/glass_section_scaffold.dart';
 
 import '../preview/glass_stock_forms_preview_test.dart'
-    show FormsStock, fillReceiving, fillStocktake, formPlaces;
+    show FormsStock, fillReceiving, fillStocktake, formBalances, formPlaces;
 import '../support/sections_preview.dart';
 
 /// Формы склада во весь экран в облике «Стекло»: раскладка в трёх окнах
@@ -63,7 +64,9 @@ void main() {
         await fillReceiving(tester);
         expect(tester.takeException(), isNull);
 
-        final card = tester.getRect(find.byType(GlassCard));
+        // Лист накладной — первая карточка, карточка строки с цифровой
+        // панелью — вторая; плитки правее обеих.
+        final card = tester.getRect(find.byType(GlassCard).last);
         var last = 0.0;
         for (final label in const [
           'Принять',
@@ -92,7 +95,8 @@ void main() {
         );
         expect(find.byType(GlassPrimaryButton), findsNothing);
 
-        // Итог прижат к низу листа и виден, сколько бы строк ни было.
+        // Итог прижат к низу карточки строки и виден, сколько бы строк ни
+        // было.
         final total = tester.getRect(find.text('Итого по накладной'));
         expect(total.bottom, lessThanOrEqualTo(card.bottom));
         expect(find.byType(GlassFormTotal), findsOneWidget);
@@ -142,6 +146,94 @@ void main() {
         expect(closed, [false, false]);
       });
 
+      for (final move in StockMove.values) {
+        testWidgets('${move.name}: экраном — склад слева, форма и цифровая '
+            'панель, красная плитка справа', (tester) async {
+          final closed = await _open(
+            tester,
+            size,
+            (_) => StockMoveSheet(
+              api: FormsStock(),
+              move: move,
+              balances: formBalances,
+              places: formPlaces,
+            ),
+          );
+          expect(tester.takeException(), isNull);
+          // Не боковая панель: свой экран с возвратом слева вверху.
+          expect(find.byType(DsDrawerSheet), findsNothing);
+          expect(find.byType(GlassBackButton), findsOneWidget);
+          expect(find.byType(GlassNumpad), findsOneWidget);
+
+          final post = move == StockMove.writeOff ? 'Списать' : 'Переместить';
+          expect(_tile(tester, post).tone, GlassTileTone.primary);
+          expect(
+            tester
+                .widgetList<GlassSectionAction>(find.byType(GlassSectionAction))
+                .where((t) => t.tone == GlassTileTone.primary),
+            hasLength(1),
+          );
+
+          // Выбранная позиция — чёрная строка слева; цифровая панель пишет
+          // в «Сколько».
+          await tester.tap(find.text('Баранина корейка'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(
+            tester
+                .widget<GlassMasterRow>(
+                  find.widgetWithText(GlassMasterRow, 'Баранина корейка'),
+                )
+                .selected,
+            isTrue,
+          );
+          await tester.tap(
+            find.descendant(
+              of: find.byType(GlassNumpad),
+              matching: find.text('7'),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.widgetWithText(TextField, '7'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+
+          await tester.tap(find.text('К складу'));
+          await tester.pumpAndSettle();
+          expect(closed, [false]);
+        });
+      }
+
+      testWidgets('приход: цифровая панель пишет в выбранную ячейку', (
+        tester,
+      ) async {
+        await _open(tester, size, (_) => ReceivingSheet(api: FormsStock()));
+        await tester.tap(find.text('Говядина вырезка'));
+        await tester.pumpAndSettle();
+
+        Future<void> key(String label) async {
+          await tester.tap(
+            find.descendant(
+              of: find.byType(GlassNumpad),
+              matching: find.text(label),
+            ),
+          );
+          await tester.pump();
+        }
+
+        await key('8');
+        // В таблице — с единицей, в карточке строки — в поле.
+        expect(find.text('8 кг'), findsOneWidget);
+        // Касание ячейки цены переводит панель на неё.
+        await tester.tap(find.byType(GlassFormCell).at(1));
+        await tester.pump();
+        await key('1');
+        await key('0');
+        await key('0');
+        await tester.pumpAndSettle();
+        expect(find.text('800.00 m'), findsWidgets);
+        expect(tester.takeException(), isNull);
+      });
+
       testWidgets('пересчёт: плитки справа, расхождения внизу, причина '
           'чёрной таблеткой', (tester) async {
         final closed = await _open(
@@ -153,7 +245,7 @@ void main() {
         await fillStocktake(tester);
         expect(tester.takeException(), isNull);
 
-        final card = tester.getRect(find.byType(GlassCard));
+        final card = tester.getRect(find.byType(GlassCard).last);
         for (final label in const [
           'Провести',
           'Печать ведомости',

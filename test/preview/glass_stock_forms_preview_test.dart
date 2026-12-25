@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/receiving.dart';
 import 'package:tap_console/models/stock_catalog.dart';
 import 'package:tap_console/screens/stock/receiving_sheet.dart';
+import 'package:tap_console/screens/stock/stock_move_sheet.dart';
 import 'package:tap_console/screens/stock/stocktake_sheet.dart';
 import 'package:tap_console/services/stock_api_service.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
@@ -13,6 +14,7 @@ import 'package:tap_console/widgets/glass_section_scaffold.dart';
 
 import '../support/preview_fonts.dart';
 import '../support/sections_preview.dart';
+import '../support/sections_stock_forms.dart';
 
 /// Формы склада во весь экран в облике «Стекло»: приход (макет
 /// `GlassReceiving.png`) и пересчёт (`GlassStocktake.png`). Лист в карточке,
@@ -141,24 +143,35 @@ const formPlaces = [
   StoragePlaceOption(id: 'pl2', nameEn: 'Bar', nameRu: 'Бар', isDefault: false),
 ];
 
+/// Остатки для списания и перемещения.
+final formBalances = [
+  for (final (i, (name, onHand, _)) in _names.indexed)
+    StockBalance(
+      id: 'p$i',
+      nameEn: name,
+      nameRu: name,
+      unit: 'G',
+      onHand: onHand,
+      value: 0,
+      low: false,
+    ),
+];
+
 /// Накладная с тремя набранными строками и выбранным поставщиком.
 Future<void> fillReceiving(WidgetTester tester) async {
   await tester.tap(find.text('Мясной двор'));
-  final fields = find.byType(TextField);
-  // 0 — номер накладной, 1 — поиск, дальше по два поля на строку.
-  await tester.enterText(fields.at(0), '418');
-  await tester.enterText(fields.at(2), '8');
-  await tester.enterText(fields.at(3), '100');
-  await tester.enterText(fields.at(4), '12');
+  await tester.enterText(find.byKey(const ValueKey('rcv_number')), '418');
+  await typeReceiving(tester, 'Говядина вырезка', qty: '8', price: '100');
+  await typeReceiving(tester, 'Куриные крылья', qty: '20', price: '28');
+  await typeReceiving(tester, 'Баранина корейка', qty: '12');
+  await tester.tap(find.byKey(const ValueKey('rcv_price')));
   await tester.pumpAndSettle();
 }
 
 /// Пересчёт с одной строкой, которая сошлась, и одной — с недостачей.
 Future<void> fillStocktake(WidgetTester tester) async {
-  final fields = find.byType(TextField);
-  // 0 — поиск, дальше по полю на строку.
-  await tester.enterText(fields.at(1), '14300');
-  await tester.enterText(fields.at(2), '5900');
+  await typeCount(tester, 'Говядина вырезка', '14300');
+  await typeCount(tester, 'Баранина корейка', '5900');
   await tester.pumpAndSettle();
 }
 
@@ -181,6 +194,32 @@ void main() {
       expect(find.byType(GlassSectionAction), findsNWidgets(4));
       expect(find.byType(GlassBackButton), findsOneWidget);
       await snapSection('glass_receiving_$tag.png');
+    });
+
+    testWidgets('списание, $tag', (tester) async {
+      await pumpBare(
+        tester,
+        size: size,
+        home: StockMoveSheet(
+          api: FormsStock(),
+          move: StockMove.writeOff,
+          balances: formBalances,
+          places: formPlaces,
+        ),
+        soft: true,
+      );
+      await tester.tap(find.text('Баранина корейка'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const ValueKey('move_qty')),
+          matching: find.byType(TextField),
+        ),
+        '800',
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await snapSection('glass_stock_writeoff_$tag.png');
     });
 
     testWidgets('пересчёт, $tag', (tester) async {

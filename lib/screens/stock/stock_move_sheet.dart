@@ -8,9 +8,12 @@ import '../../models/receiving.dart';
 import '../../providers/language_provider.dart';
 import '../../services/stock_api_service.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_form_screen.dart';
+import '../../widgets/glass_section_scaffold.dart';
 import 'receiving_sheet.dart' show unitLabelOf;
 import 'write_offs_sheet.dart';
 
@@ -23,7 +26,7 @@ enum StockMove {
   transfer,
 }
 
-/// One sheet for both, because they ask almost the same questions: which
+/// One screen for both, because they ask almost the same questions: which
 /// product, how much, and then one thing each — why, or where to.
 ///
 /// Keeping them apart would mean two screens that look identical and drift
@@ -140,145 +143,206 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final lang = context.watch<LanguageProvider>().lang;
+    final g = GlassLayout.of(context);
     final needle = _search.text.trim();
     // Весь склад, а не первые строки: у кафе полторы сотни позиций, и
     // обрезанный список прятал всё, что ниже восьмой (Расул, 15 дек 2026).
     // Список крутится сам и строит только видимые строки, как в приёмке.
-    final shown = _product == null
-        ? widget.balances
-              .where((b) => searchHit(needle, [b.nameEn, b.nameRu, b.nameTm]))
-              .toList()
-        : const <StockBalance>[];
+    final shown = widget.balances
+        .where((b) => searchHit(needle, [b.nameEn, b.nameRu, b.nameTm]))
+        .toList();
+    final product = _product;
+    final unit = product == null ? '' : unitLabelOf(l10n, product.unit);
 
-    // Pinned, like the other two stock sheets. A write-off grows a reason
-    // picker and a note under the quantity, a transfer grows two place
-    // pickers, and on a short drawer either is enough to push the button
-    // under the fold.
-    final footer = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_error != null) ...[
-          Text(
-            _error!,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textError),
-          ),
-          const SizedBox(height: AppSpace.s3),
-        ],
-        DsButton.primary(
-          label: _isWriteOff ? l10n.stockWriteOffPost : l10n.stockTransferPost,
-          expand: true,
-          busy: _busy,
-          onPressed: _busy ? null : _save,
-        ),
-      ],
-    );
-
-    return DsDrawerSheet(
+    // Раскладка макета GlassWriteOff: экраном, а не боковой панелью. Слева
+    // склад с поиском, посередине — что списывают и почему (или откуда и
+    // куда переносят), рядом поле «Сколько» с цифровой панелью; провести —
+    // красной плиткой справа.
+    return GlassFormScreen(
       title: _isWriteOff ? l10n.stockWriteOffTitle : l10n.stockTransferTitle,
       subtitle: _isWriteOff
           ? l10n.stockWriteOffSubtitle
           : l10n.stockTransferSubtitle,
+      backLabel: l10n.stockTab,
+      backTileLabel: l10n.secGlassBackToStock,
       onClose: () => Navigator.of(context).pop(false),
-      // Прошлые списания — здесь, в шапке самого списания, как прошлые
-      // приходы у прихода и прошлые пересчёты у инвентаризации (Расул,
-      // 21 дек 2026). Списывая, смотрят, не списали ли это уже вчера.
-      // Перемещению такая кнопка ни к чему: это не списание.
-      headTrailing: _isWriteOff
-          ? DsButton(
-              size: DsButtonSize.sm,
-              label: l10n.stockWriteOffsOpen,
-              icon: Icons.history,
-              onPressed: _busy ? null : _history,
+      maxContentWidth: double.infinity,
+      bodyPadding: const EdgeInsets.all(AppSpace.g7),
+      scrollable: false,
+      headTrailing: _busy
+          ? const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
             )
           : null,
-      footer: footer,
-      // На шаге выбора список во весь склад и крутит себя сам — строятся
-      // только видимые строки. Дальше это короткая форма, её крутит панель.
-      scrollable: _product != null,
-      child: Column(
+      actions: [
+        // Единственное красное на экране. Пока документ уходит на бокс,
+        // плитка не нажимается — второй раз его не отправить.
+        GlassSectionAction(
+          label: _isWriteOff ? l10n.stockWriteOffPost : l10n.stockTransferPost,
+          icon: _isWriteOff ? Icons.delete_outline : Icons.sync_alt,
+          tone: GlassTileTone.primary,
+          onPressed: _busy ? null : _save,
+        ),
+        // Прошлые списания — рядом с самим списанием, как прошлые приходы у
+        // прихода и прошлые пересчёты у инвентаризации (Расул, 21 дек 2026).
+        // Списывая, смотрят, не списали ли это уже вчера. Перемещению такая
+        // плитка ни к чему: это не списание.
+        if (_isWriteOff)
+          GlassSectionAction(
+            label: l10n.stockWriteOffsOpen,
+            icon: Icons.format_list_bulleted,
+            onPressed: _busy ? null : _history,
+          ),
+      ],
+      masterWidth: g.narrow ? 240 : 320,
+      master: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
         children: [
-          if (_product == null) ...[
-            DsSearchField(
-              controller: _search,
-              hintText: l10n.receivingSearch,
-              width: double.infinity,
-              onChanged: (_) => setState(() {}),
+          DsSearchField(
+            controller: _search,
+            hintText: l10n.receivingSearch,
+            width: double.infinity,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: AppSpace.g3),
+          Expanded(
+            child: ListView.builder(
+              padding: EdgeInsets.zero,
+              itemCount: shown.length,
+              itemBuilder: (_, i) {
+                final b = shown[i];
+                final selected = b.id == product?.id;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: GlassMasterRow(
+                    label: b.name(lang),
+                    selected: selected,
+                    count: '${_short(b.onHand)} ${unitLabelOf(l10n, b.unit)}',
+                    // Второе касание снимает выбор: кто выбрал не то, не
+                    // должен закрывать экран.
+                    onTap: () {
+                      if (_busy) return;
+                      setState(() => _product = selected ? null : b);
+                    },
+                  ),
+                );
+              },
             ),
-            const SizedBox(height: AppSpace.s3),
-            Expanded(
-              child: ListView.builder(
-                padding: EdgeInsets.zero,
-                itemCount: shown.length,
-                itemBuilder: (_, i) {
-                  final b = shown[i];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpace.s2),
-                    child: DsRow(
-                      onTap: () => setState(() => _product = b),
-                      padding: const EdgeInsets.all(AppSpace.s3),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: product == null
+                ? _formHint(l10n)
+                : SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: Text(b.name(lang), style: AppStyle.labelSm),
-                        ),
                         Text(
-                          '${_short(b.onHand)} ${unitLabelOf(l10n, b.unit)}',
-                          style: AppStyle.paraXs.copyWith(
-                            color: AppColors.textTertiary,
+                          product.name(lang),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppStyle.title.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.ink,
                           ),
                         ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${l10n.stockOnHand}: '
+                          '${_short(product.onHand)} $unit',
+                          style: AppStyle.label.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink2,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.g7),
+                        if (_isWriteOff)
+                          ..._reasonPicker(l10n)
+                        else
+                          ..._placePicker(l10n, lang),
+                        if (_error != null) ...[
+                          const SizedBox(height: AppSpace.g5),
+                          _errorText(),
+                        ],
                       ],
                     ),
-                  );
-                },
-              ),
-            ),
-          ] else ...[
-            DsRow(
-              // Tapping the chosen product puts the list back: a cashier who
-              // picked the wrong one should not have to close the sheet.
-              onTap: _busy ? null : () => setState(() => _product = null),
-              padding: const EdgeInsets.all(AppSpace.s3),
-              children: [
-                Expanded(
-                  child: Text(_product!.name(lang), style: AppStyle.labelMd),
-                ),
-                Text(
-                  '${_short(_product!.onHand)} ${unitLabelOf(l10n, _product!.unit)}',
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
                   ),
+          ),
+          const SizedBox(width: AppSpace.g7),
+          SizedBox(
+            width: g.narrow ? 264 : 348,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GlassFormNumberField(
+                  key: const ValueKey('move_qty'),
+                  label: product == null
+                      ? l10n.stockMoveQty
+                      : '${l10n.stockMoveQty}, $unit',
+                  controller: _qty,
+                  active: product != null,
+                  enabled: !_busy && product != null,
                 ),
-                const SizedBox(width: AppSpace.s2),
-                const Icon(
-                  Icons.close,
-                  size: 18,
-                  color: AppColors.textTertiary,
+                const SizedBox(height: AppSpace.g4),
+                Expanded(
+                  child: GlassFormNumpad(
+                    controller: product == null ? null : _qty,
+                    enabled: !_busy,
+                    backspaceLabel: l10n.kbBackspace,
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: AppSpace.s4),
-            DsField(
-              label:
-                  '${l10n.stockMoveQty}, ${unitLabelOf(l10n, _product!.unit)}',
-              controller: _qty,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              enabled: !_busy,
-            ),
-            const SizedBox(height: AppSpace.s4),
-            if (_isWriteOff)
-              ..._reasonPicker(l10n)
-            else
-              ..._placePicker(l10n, lang),
-          ],
+          ),
         ],
       ),
     );
   }
+
+  Widget _errorText() => Text(
+    _error!,
+    style: AppStyle.label.copyWith(
+      fontWeight: FontWeight.w700,
+      color: AppColors.tintInk,
+    ),
+  );
+
+  /// Пока продукт не выбран: подсказка, а если «провести» уже нажимали —
+  /// что именно не так.
+  Widget _formHint(AppLocalizations l10n) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        l10n.secGlassPickRow,
+        style: AppStyle.body.copyWith(
+          fontWeight: FontWeight.w600,
+          color: AppColors.ink3,
+        ),
+      ),
+      if (_error != null) ...[
+        const SizedBox(height: AppSpace.g5),
+        _errorText(),
+      ],
+    ],
+  );
+
+  Widget _label(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpace.g3),
+    child: Text(
+      text,
+      style: AppStyle.caption.copyWith(
+        fontWeight: FontWeight.w700,
+        color: AppColors.ink2,
+      ),
+    ),
+  );
 
   /// Why it went. Required: a write-off without one explains nothing.
   List<Widget> _reasonPicker(AppLocalizations l10n) {
@@ -287,31 +351,51 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
       'EXPIRED': l10n.wasteExpired,
       'BROKEN': l10n.wasteBroken,
       'OTHER': l10n.wasteOther,
-    };
+    }.entries.toList();
+    // Крупные плитки два на два; выбранная — чёрная.
+    Widget tile(MapEntry<String, String> entry) => Expanded(
+      child: GlassSurface(
+        level: _reason == entry.key ? GlassLevel.selected : GlassLevel.strong,
+        radius: AppRadius.tile,
+        height: 72,
+        blur: false,
+        alignment: Alignment.center,
+        onTap: _busy ? null : () => setState(() => _reason = entry.key),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Text(
+            entry.value,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: AppStyle.body.copyWith(
+              fontWeight: FontWeight.w700,
+              color: _reason == entry.key
+                  ? AppColors.onSelected
+                  : AppColors.ink,
+            ),
+          ),
+        ),
+      ),
+    );
     return [
-      Text(l10n.stockWriteOffReason, style: AppStyle.labelSm),
-      const SizedBox(height: AppSpace.s2),
-      Wrap(
-        spacing: AppSpace.s2,
-        runSpacing: AppSpace.s2,
+      _label(l10n.stockWriteOffReason),
+      Row(
         children: [
-          for (final entry in reasons.entries)
-            _reason == entry.key
-                ? DsButton.primary(
-                    label: entry.value,
-                    onPressed: _busy
-                        ? null
-                        : () => setState(() => _reason = entry.key),
-                  )
-                : DsButton(
-                    label: entry.value,
-                    onPressed: _busy
-                        ? null
-                        : () => setState(() => _reason = entry.key),
-                  ),
+          tile(reasons[0]),
+          const SizedBox(width: AppSpace.g4),
+          tile(reasons[1]),
         ],
       ),
-      const SizedBox(height: AppSpace.s4),
+      const SizedBox(height: AppSpace.g4),
+      Row(
+        children: [
+          tile(reasons[2]),
+          const SizedBox(width: AppSpace.g4),
+          tile(reasons[3]),
+        ],
+      ),
+      const SizedBox(height: AppSpace.g7),
       DsField(
         label: l10n.stockWriteOffNote,
         controller: _note,
@@ -323,30 +407,25 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
 
   /// From where, to where. Both within this branch.
   List<Widget> _placePicker(AppLocalizations l10n, String lang) => [
-    Text(l10n.stockTransferFrom, style: AppStyle.labelSm),
-    const SizedBox(height: AppSpace.s2),
+    _label(l10n.stockTransferFrom),
     _places(lang, _fromId, (id) => setState(() => _fromId = id)),
-    const SizedBox(height: AppSpace.s4),
-    Text(l10n.stockTransferTo, style: AppStyle.labelSm),
-    const SizedBox(height: AppSpace.s2),
+    const SizedBox(height: AppSpace.g7),
+    _label(l10n.stockTransferTo),
     _places(lang, _toId, (id) => setState(() => _toId = id)),
   ];
 
+  // Выбранное место — чёрное: красное на экране одно, и это «Переместить».
   Widget _places(String lang, String? selected, void Function(String) onPick) =>
       Wrap(
-        spacing: AppSpace.s2,
-        runSpacing: AppSpace.s2,
+        spacing: AppSpace.g3,
+        runSpacing: AppSpace.g3,
         children: [
           for (final p in widget.places)
-            selected == p.id
-                ? DsButton.primary(
-                    label: p.name(lang),
-                    onPressed: _busy ? null : () => onPick(p.id),
-                  )
-                : DsButton(
-                    label: p.name(lang),
-                    onPressed: _busy ? null : () => onPick(p.id),
-                  ),
+            GlassChoicePill(
+              label: p.name(lang),
+              selected: selected == p.id,
+              onPressed: _busy ? null : () => onPick(p.id),
+            ),
         ],
       );
 
