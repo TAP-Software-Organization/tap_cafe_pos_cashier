@@ -10,6 +10,7 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'glass_order_window_parts.dart';
 
 /// Read-only look at one order: what was eaten, the sums and what was paid.
 ///
@@ -21,7 +22,7 @@ Future<void> showOrderViewSheet(
   required String orderId,
   OrdersApiService? api,
 }) {
-  return showDsDrawer<void>(
+  return showGlassOrderWindow<void>(
     context: context,
     builder: (_) => OrderViewSheet(orderId: orderId, api: api),
   );
@@ -76,7 +77,7 @@ class _OrderViewSheetState extends State<OrderViewSheet> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final o = _order;
-    return DsDrawerSheet(
+    return GlassOrderWindow(
       title: o == null
           ? l10n.orderViewTitle
           : '${l10n.orderViewTitle} #${o.orderNumber}',
@@ -87,26 +88,22 @@ class _OrderViewSheetState extends State<OrderViewSheet> {
               _when(o.createdAt),
               if (o.closedByName != null) o.closedByName!,
             ].where((s) => s.isNotEmpty).join(' · '),
-      onClose: () => Navigator.of(context).pop(),
+      backTileLabel: l10n.back,
       child: _error != null
           ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l10n.orderViewFailed,
-                  style: AppStyle.b2Regular.copyWith(
-                    color: AppColors.textError,
-                  ),
-                ),
+                GlassWindowNote(text: l10n.orderViewFailed),
                 const SizedBox(height: AppSpace.s3),
-                DsButton(label: l10n.retry, onPressed: _load),
+                GlassWindowSoftPill(
+                  label: l10n.retry,
+                  height: 48,
+                  onPressed: _load,
+                ),
               ],
             )
           : o == null
-          ? const Padding(
-              padding: EdgeInsets.all(AppSpace.s6),
-              child: Center(child: CircularProgressIndicator()),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : _body(o),
     );
   }
@@ -119,99 +116,181 @@ class _OrderViewSheetState extends State<OrderViewSheet> {
       double value, {
       bool strong = false,
       bool minus = false,
-    }) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+    }) => SizedBox(
+      height: strong ? 44 : 36,
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
-              style: strong ? AppStyle.b1Semibold : AppStyle.b2Regular,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: strong
+                  ? const TextStyle(
+                      fontFamily: AppStyle.fontFamily,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    )
+                  : AppStyle.body.copyWith(
+                      color: AppColors.ink2,
+                      fontWeight: FontWeight.w600,
+                    ),
             ),
           ),
+          const SizedBox(width: 8),
           Text(
             '${minus ? '−' : ''}${Money.format(value)}',
-            style: strong ? AppStyle.b1Semibold : AppStyle.b2Regular,
+            maxLines: 1,
+            softWrap: false,
+            style: (strong ? AppStyle.total : AppStyle.body).copyWith(
+              color: minus ? AppColors.ok : AppColors.ink,
+            ),
           ),
         ],
       ),
     );
-    return Column(
+
+    // Слева — что ели, справа — из чего сумма и чем платили.
+    final dishes = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final item in o.items)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpace.s1),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        GlassWindowLabel(l10n.billPickerDishes(o.items.length)),
+        const SizedBox(height: 4),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  width: 36,
-                  child: Text('${item.quantity}×', style: AppStyle.b2Regular),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(item.nameForLang(lang), style: AppStyle.b2Regular),
-                      if (item.note != null && item.note!.isNotEmpty)
-                        Text(
-                          item.note!,
-                          style: AppStyle.paraXs.copyWith(
-                            color: AppColors.textTertiary,
+                for (final (index, item) in o.items.indexed) ...[
+                  if (index > 0) const GlassHair(),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 40,
+                            child: Text(
+                              '${item.quantity}×',
+                              maxLines: 1,
+                              softWrap: false,
+                              style: AppStyle.body.copyWith(
+                                color: AppColors.ink2,
+                              ),
+                            ),
                           ),
-                        ),
-                    ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  item.nameForLang(lang),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppStyle.body.copyWith(
+                                    color: AppColors.ink,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                if (item.note != null && item.note!.isNotEmpty)
+                                  Text(
+                                    item.note!,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppStyle.caption.copyWith(
+                                      color: AppColors.ink3,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            Money.format(item.totalPrice),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: AppStyle.body.copyWith(color: AppColors.ink),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-                Text(Money.format(item.totalPrice), style: AppStyle.b2Regular),
+                ],
               ],
             ),
           ),
-        const Divider(height: AppSpace.s6),
-        line(l10n.subtotal, o.subtotal),
-        if (o.discountTotal > 0)
-          line(l10n.discount, o.discountTotal, minus: true),
-        if (o.serviceCharge > 0) line(l10n.serviceCharge, o.serviceCharge),
-        if (o.deliveryFee > 0) line(l10n.orderViewDelivery, o.deliveryFee),
-        line(l10n.total, o.total, strong: true),
-        if (o.note != null && o.note!.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s3),
-          Text(
-            o.note!,
-            style: AppStyle.b2Regular.copyWith(color: AppColors.textSecondary),
-          ),
-        ],
-        if (_payments.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s4),
-          Text(l10n.orderViewPayments, style: AppStyle.b1Semibold),
-          const SizedBox(height: AppSpace.s1),
-          for (final p in _payments)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      [
-                        switch ('${p['type'] ?? ''}'.toUpperCase()) {
-                          'CASH' => l10n.paymentCash,
-                          'CARD' => l10n.paymentCard,
-                          final other => other,
-                        },
-                        _when(DateTime.tryParse('${p['createdAt'] ?? ''}')),
-                      ].where((s) => s.isNotEmpty).join(' · '),
-                      style: AppStyle.b2Regular,
+        ),
+      ],
+    );
+
+    final money = SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          line(l10n.subtotal, o.subtotal),
+          if (o.discountTotal > 0)
+            line(l10n.discount, o.discountTotal, minus: true),
+          if (o.serviceCharge > 0) line(l10n.serviceCharge, o.serviceCharge),
+          if (o.deliveryFee > 0) line(l10n.orderViewDelivery, o.deliveryFee),
+          const GlassHair(),
+          line(l10n.total, o.total, strong: true),
+          if (o.note != null && o.note!.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.s3),
+            GlassInfoRow(icon: Icons.chat_bubble_outline, title: o.note!),
+          ],
+          if (_payments.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.s4),
+            GlassWindowLabel(l10n.orderViewPayments),
+            const SizedBox(height: 4),
+            for (final p in _payments)
+              SizedBox(
+                height: 36,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        [
+                          switch ('${p['type'] ?? ''}'.toUpperCase()) {
+                            'CASH' => l10n.paymentCash,
+                            'CARD' => l10n.paymentCard,
+                            final other => other,
+                          },
+                          _when(DateTime.tryParse('${p['createdAt'] ?? ''}')),
+                        ].where((s) => s.isNotEmpty).join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppStyle.body.copyWith(
+                          color: AppColors.ink2,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                  ),
-                  Text(
-                    Money.format(double.tryParse('${p['amount']}') ?? 0),
-                    style: AppStyle.b2Regular,
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Text(
+                      Money.format(double.tryParse('${p['amount']}') ?? 0),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: AppStyle.body.copyWith(color: AppColors.ink),
+                    ),
+                  ],
+                ),
               ),
-            ),
+          ],
         ],
+      ),
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(flex: 13, child: dishes),
+        const SizedBox(width: 20),
+        Container(width: 1, color: AppColors.hair),
+        const SizedBox(width: 20),
+        Expanded(flex: 10, child: money),
       ],
     );
   }

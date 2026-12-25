@@ -13,6 +13,7 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'glass_order_window_parts.dart';
 
 /// Услуги заказа: весь список филиала, с птичками на тех, что стоят.
 ///
@@ -21,7 +22,7 @@ import 'ds/ds.dart';
 /// заказе, и переставляет птички. Обслуживание, встающее само, тоже тут —
 /// с птичкой, и снять её можно, если позволено.
 ///
-/// Панель, а не выпадающий список: услуг может быть десяток, у каждой своя
+/// Окно, а не выпадающий список: услуг может быть десяток, у каждой своя
 /// цена и знак, и выбирать из них надо глядя на цены, а не на одни названия.
 ///
 /// Список тянется с коробки при открытии, а не держится в состоянии экрана:
@@ -33,7 +34,13 @@ class OrderServicePicker extends StatefulWidget {
     required this.applied,
     this.note,
     this.tableId,
+    this.settings,
+    this.orders,
   });
+
+  /// Откуда брать справочник услуг и куда сохранять; подменяют в тестах.
+  final SettingsApiService? settings;
+  final OrdersApiService? orders;
 
   final String orderId;
 
@@ -52,8 +59,9 @@ class OrderServicePicker extends StatefulWidget {
 }
 
 class _OrderServicePickerState extends State<OrderServicePicker> {
-  final SettingsApiService _settings = SettingsApiService();
-  final OrdersApiService _orders = OrdersApiService();
+  late final SettingsApiService _settings =
+      widget.settings ?? SettingsApiService();
+  late final OrdersApiService _orders = widget.orders ?? OrdersApiService();
 
   List<ServiceChargeRow> _rows = const [];
   late final Set<String> _ticked = {...widget.applied};
@@ -145,75 +153,115 @@ class _OrderServicePickerState extends State<OrderServicePicker> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
 
-    return DsDrawerSheet(
+    return GlassOrderWindow(
       title: l10n.orderServices,
-      subtitle: l10n.orderServicesHint,
-      onClose: () => Navigator.of(context).pop(),
-      child: _loading
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: CircularProgressIndicator(),
-              ),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_rows.isEmpty)
-                  Text(
-                    l10n.noServiceCharges,
-                    style: AppStyle.b2Regular.copyWith(
-                      color: AppColors.textTertiary,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GlassWindowHead(
+            title: l10n.orderServices,
+            subtitle: l10n.orderServicesHint,
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_rows.isEmpty)
+                          Text(
+                            l10n.noServiceCharges,
+                            style: AppStyle.body.copyWith(
+                              color: AppColors.ink3,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        // Услуги плитками в два столбца: отметка, название,
+                        // цена.
+                        for (var i = 0; i < _rows.length; i += 2) ...[
+                          if (i > 0) const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(child: _row(_rows[i])),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: i + 1 < _rows.length
+                                    ? _row(_rows[i + 1])
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        // Заметка внизу, под птичками: её пишут после того,
+                        // как сняли, а не до.
+                        GlassWindowLabel(
+                          l10n.orderServiceWaiveNote,
+                          color: AppColors.ink2,
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: _note,
+                          maxLength: 400,
+                          maxLines: 2,
+                          minLines: 2,
+                          textInputAction: TextInputAction.done,
+                          style: const TextStyle(
+                            fontFamily: AppStyle.fontFamily,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: l10n.orderServiceWaiveNoteHint,
+                            hintStyle: const TextStyle(
+                              fontFamily: AppStyle.fontFamily,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.ink3,
+                            ),
+                            counterText: '',
+                            filled: true,
+                            fillColor: AppColors.soft,
+                            contentPadding: const EdgeInsets.all(16),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.r14,
+                              ),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.r14,
+                              ),
+                              borderSide: const BorderSide(
+                                color: AppColors.ink,
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ],
                     ),
                   ),
-                for (final row in _rows) _row(row),
-                const SizedBox(height: AppSpace.s4),
-                // Заметка внизу, под птичками: её пишут после того, как сняли,
-                // а не до.
-                Text(
-                  l10n.orderServiceWaiveNote,
-                  style: AppStyle.b3Medium.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppSpace.s2),
-                TextField(
-                  controller: _note,
-                  maxLength: 400,
-                  maxLines: 2,
-                  minLines: 2,
-                  textInputAction: TextInputAction.done,
-                  style: AppStyle.b2Regular,
-                  decoration: InputDecoration(
-                    hintText: l10n.orderServiceWaiveNoteHint,
-                    counterText: '',
-                    filled: true,
-                    fillColor: AppColors.backgroundSecondary,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.r12),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: AppSpace.s3),
-                  Text(
-                    _error!,
-                    style: AppStyle.b2Regular.copyWith(
-                      color: AppColors.textError,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpace.s4),
-                DsButton.primary(
-                  label: l10n.save,
-                  expand: true,
-                  busy: _saving,
-                  onPressed: _changed ? _save : null,
-                ),
-              ],
-            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            GlassWindowNote(text: _error!),
+          ],
+          const SizedBox(height: 14),
+          GlassPrimaryButton(
+            key: const ValueKey('order-services-save'),
+            label: l10n.save,
+            icon: Icons.check,
+            busy: _saving,
+            onPressed: _changed && !_loading ? _save : null,
+          ),
+        ],
+      ),
     );
   }
 
@@ -226,9 +274,18 @@ class _OrderServicePickerState extends State<OrderServicePicker> {
         : '$sign${Money.format(row.amount)}';
     final ticked = _ticked.contains(row.id);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s2),
+    return Material(
+      color: ticked ? AppColors.soft : AppColors.glassStrong,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.r14),
+        side: BorderSide(
+          color: ticked ? AppColors.ink : Colors.transparent,
+          width: 2,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
+        key: ValueKey('order-service-${row.id}'),
         onTap: _saving
             ? null
             : () => setState(() {
@@ -238,44 +295,45 @@ class _OrderServicePickerState extends State<OrderServicePicker> {
                   _ticked.add(row.id);
                 }
               }),
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        child: Container(
-          padding: const EdgeInsets.all(AppSpace.s4),
-          decoration: BoxDecoration(
-            color: AppColors.backgroundSecondary,
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            border: Border.all(
-              color: ticked ? AppColors.borderBrand : Colors.transparent,
+        child: SizedBox(
+          height: 60,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                // Птичка, а не переключатель: это выбор из списка, а не
+                // настройка.
+                GlassWindowTick(on: ticked),
+                const SizedBox(width: 12),
+                Expanded(
+                  // На языке кассы, как и строка услуги на карточке заказа:
+                  // «Обслуживание», а не «Service».
+                  child: Text(
+                    row.nameForLang(LanguageProvider.instance.lang),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: AppStyle.fontFamily,
+                      fontSize: 16,
+                      fontWeight: ticked ? FontWeight.w800 : FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  price,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontFamily: AppStyle.fontFamily,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: row.isDiscount ? AppColors.ok : AppColors.ink,
+                  ),
+                ),
+              ],
             ),
-          ),
-          child: Row(
-            children: [
-              // Птичка, а не переключатель: это выбор из списка, а не
-              // настройка.
-              Icon(
-                ticked ? Icons.check_box : Icons.check_box_outline_blank,
-                size: 22,
-                color: ticked ? AppColors.textBrand : AppColors.textTertiary,
-              ),
-              const SizedBox(width: AppSpace.s3),
-              Expanded(
-                // На языке кассы, как и строка услуги на карточке заказа:
-                // «Обслуживание», а не «Service».
-                child: Text(
-                  row.nameForLang(LanguageProvider.instance.lang),
-                  style: AppStyle.b1Medium,
-                ),
-              ),
-              const SizedBox(width: AppSpace.s3),
-              Text(
-                price,
-                style: AppStyle.b1Semibold.copyWith(
-                  color: row.isDiscount
-                      ? AppColors.textSuccess
-                      : AppColors.textPrimary,
-                ),
-              ),
-            ],
           ),
         ),
       ),
@@ -341,7 +399,7 @@ Future<bool> showOrderServicePicker(
   String? note,
   String? tableId,
 }) async {
-  final changed = await showDsDrawer<bool>(
+  final changed = await showGlassOrderWindow<bool>(
     context: context,
     builder: (_) => OrderServicePicker(
       orderId: orderId,
