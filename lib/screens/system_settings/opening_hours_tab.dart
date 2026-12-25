@@ -5,7 +5,9 @@ import '../../l10n/app_l10n.dart';
 import '../../services/settings_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
-import '../../widgets/buttons.dart';
+import '../../utils/glass_layout.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/glass_section_scaffold.dart';
 import 'shared/system_settings_section.dart';
 import 'shared/system_settings_section_switcher.dart';
 import 'shared/settings_card.dart';
@@ -165,104 +167,100 @@ class _OpeningHoursTabState extends State<OpeningHoursTab> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final state = _state;
+    final loading = _loading || state == null;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SystemSettingsTabHead(
           selected: SystemSettingsSection.openingHours,
           onSelected: widget.onSectionSelected,
           visibleSections: widget.visibleSections,
         ),
-        if (_loading || state == null)
-          const Expanded(child: Center(child: CircularProgressIndicator()))
-        else
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 620),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SettingsCard(
+        Expanded(
+          child: SettingsTabBody(
+            loading: loading,
+            actions: [
+              if (!loading)
+                GlassSectionAction(
+                  label: _saving ? '…' : l10n.save,
+                  icon: Icons.check,
+                  // Единственное красное на экране.
+                  tone: GlassTileTone.primary,
+                  onPressed: _saving ? null : _save,
+                ),
+            ],
+            children: loading
+                ? const []
+                : [
+                    SettingsGroupHead(
                       title: l10n.openingHoursTab,
                       hint: l10n.hoursHint,
-                      children: [
-                        // What the server itself makes of the week, so a
-                        // manager can see the answer rather than work it out
-                        // from seven rows of times.
-                        Text(
-                          _week.isEmpty
+                    ),
+                    // What the server itself makes of the week, so a manager
+                    // can see the answer rather than work it out from seven
+                    // rows of times.
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: GlassChip(
+                          label: _week.isEmpty
                               ? l10n.hoursNotSet
                               : state.isOpen
                               ? l10n.hoursOpenNow(state.closesAt ?? '—')
                               : l10n.hoursClosedNow(state.opensAt ?? '—'),
-                          style: AppStyle.b2Semibold.copyWith(
-                            color: state.isOpen
-                                ? AppColors.textSuccess
-                                : AppColors.textTertiary,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        for (var weekday = 1; weekday <= 7; weekday++)
-                          _DayRow(
-                            weekday: weekday % 7,
-                            name: _weekdayName(context, weekday % 7),
-                            rows: _week[weekday % 7] ?? const [],
-                            closed: _isClosed(weekday % 7),
-                            closedLabel: l10n.hoursClosedDay,
-                            addLabel: l10n.hoursAddRange,
-                            onClosedChanged: (v) => _setClosed(weekday % 7, v),
-                            onPick: (index, opening) =>
-                                _pickTime(weekday % 7, index, opening),
-                            onAdd: () => setState(() {
-                              _week
-                                  .putIfAbsent(weekday % 7, () => [])
-                                  .add(
-                                    BranchHoursRow(
-                                      weekday: weekday % 7,
-                                      opensAt: '18:00',
-                                      closesAt: '23:00',
-                                    ),
-                                  );
-                            }),
-                            onRemove: (index) => setState(() {
-                              _week[weekday % 7]!.removeAt(index);
-                              if (_week[weekday % 7]!.isEmpty) {
-                                _week.remove(weekday % 7);
-                              }
-                            }),
-                          ),
-                      ],
-                    ),
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(
-                          _error!,
-                          style: AppStyle.b2Regular.copyWith(
-                            color: AppColors.textError,
-                          ),
+                          kind: state.isOpen
+                              ? GlassChipKind.ok
+                              : GlassChipKind.soft,
                         ),
                       ),
-                    AppButton.primary(
-                      onPressed: _saving ? () {} : _save,
-                      text: _saving ? '…' : l10n.save,
-                      style: AppStyle.b1Semibold,
-                      boxShadow: const [],
-                      padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
+                    for (var weekday = 1; weekday <= 7; weekday++)
+                      _DayRow(
+                        weekday: weekday % 7,
+                        name: _weekdayName(context, weekday % 7),
+                        rows: _week[weekday % 7] ?? const [],
+                        closed: _isClosed(weekday % 7),
+                        closedLabel: l10n.hoursClosedDay,
+                        addLabel: l10n.hoursAddRange,
+                        last: weekday == 7,
+                        onClosedChanged: (v) => _setClosed(weekday % 7, v),
+                        onPick: (index, opening) =>
+                            _pickTime(weekday % 7, index, opening),
+                        onAdd: () => setState(() {
+                          _week
+                              .putIfAbsent(weekday % 7, () => [])
+                              .add(
+                                BranchHoursRow(
+                                  weekday: weekday % 7,
+                                  opensAt: '18:00',
+                                  closesAt: '23:00',
+                                ),
+                              );
+                        }),
+                        onRemove: (index) => setState(() {
+                          _week[weekday % 7]!.removeAt(index);
+                          if (_week[weekday % 7]!.isEmpty) {
+                            _week.remove(weekday % 7);
+                          }
+                        }),
+                      ),
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+                        child: SettingsNote(_error!, color: AppColors.tintInk),
+                      ),
                   ],
-                ),
-              ),
-            ),
           ),
+        ),
       ],
     );
   }
 }
 
+/// День недели одной строкой: название, «Выходной», интервалы и «Ещё
+/// интервал». Строки делит волосок.
 class _DayRow extends StatelessWidget {
   const _DayRow({
     required this.weekday,
@@ -275,6 +273,7 @@ class _DayRow extends StatelessWidget {
     required this.onPick,
     required this.onAdd,
     required this.onRemove,
+    this.last = false,
   });
 
   final int weekday;
@@ -287,71 +286,116 @@ class _DayRow extends StatelessWidget {
   final void Function(int index, bool opening) onPick;
   final VoidCallback onAdd;
   final ValueChanged<int> onRemove;
+  final bool last;
 
   @override
   Widget build(BuildContext context) {
     final open = rows.where((r) => !r.isClosed).toList();
+    final narrow = GlassLayout.of(context).narrow;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+    return Container(
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      decoration: BoxDecoration(
+        border: last
+            ? null
+            : const Border(bottom: BorderSide(color: AppColors.hair)),
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 130,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(name, style: AppStyle.b1Semibold),
+            width: narrow ? 104 : 130,
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppStyle.body.copyWith(
+                fontWeight: FontWeight.w700,
+                color: closed ? AppColors.ink3 : AppColors.ink,
+              ),
             ),
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Checkbox(
-                      value: closed,
-                      onChanged: (v) => onClosedChanged(v ?? false),
+          // Галочка «Выходной»: зона нажатия — вся подпись.
+          InkWell(
+            onTap: () => onClosedChanged(!closed),
+            borderRadius: BorderRadius.circular(AppRadius.inner),
+            child: SizedBox(
+              height: AppLayout.touchMin,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Checkbox(
+                    value: closed,
+                    activeColor: AppColors.selected,
+                    onChanged: (v) => onClosedChanged(v ?? false),
+                  ),
+                  Text(
+                    closedLabel,
+                    style: AppStyle.label.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink2,
                     ),
-                    Text(closedLabel, style: AppStyle.b2Regular),
-                  ],
-                ),
-                if (!closed) ...[
-                  for (var i = 0; i < open.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        children: [
-                          _TimeBox(
-                            text: open[i].opensAt,
-                            onTap: () => onPick(i, true),
-                          ),
-                          const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 8),
-                            child: Text('—'),
-                          ),
-                          _TimeBox(
-                            text: open[i].closesAt,
-                            onTap: () => onPick(i, false),
-                          ),
-                          IconButton(
-                            onPressed: () => onRemove(i),
-                            icon: const GlassGlyph.of(Icons.close, size: 18),
-                            tooltip: null,
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (open.length < 3)
-                    TextButton.icon(
-                      onPressed: onAdd,
-                      icon: const GlassGlyph.of(Icons.add, size: 18),
-                      label: Text(addLabel),
-                    ),
+                  ),
+                  const SizedBox(width: 8),
                 ],
-              ],
+              ),
             ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: closed
+                ? const SizedBox.shrink()
+                : Wrap(
+                    spacing: 10,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      for (var i = 0; i < open.length; i++)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _TimeBox(
+                              text: open[i].opensAt,
+                              onTap: () => onPick(i, true),
+                            ),
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 6),
+                              child: Text(
+                                '—',
+                                style: TextStyle(color: AppColors.ink3),
+                              ),
+                            ),
+                            _TimeBox(
+                              text: open[i].closesAt,
+                              onTap: () => onPick(i, false),
+                            ),
+                            IconButton(
+                              onPressed: () => onRemove(i),
+                              constraints: const BoxConstraints(
+                                minWidth: AppLayout.touchMin,
+                                minHeight: AppLayout.touchMin,
+                              ),
+                              icon: const GlassGlyph.of(
+                                Icons.close,
+                                size: 18,
+                                color: AppColors.ink3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      if (open.length < 3)
+                        GlassPill(
+                          label: addLabel,
+                          icon: Icons.add,
+                          tone: GlassPillTone.strong,
+                          height: AppLayout.touchMin,
+                          horizontalPadding: 14,
+                          blur: false,
+                          onPressed: onAdd,
+                        ),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -359,6 +403,7 @@ class _DayRow extends StatelessWidget {
   }
 }
 
+/// Время интервала: мягкая коробка, по касанию — выбор времени.
 class _TimeBox extends StatelessWidget {
   const _TimeBox({required this.text, required this.onTap});
 
@@ -367,17 +412,24 @@ class _TimeBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.backgroundSecondary,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.borderDefault),
+    return Material(
+      color: AppColors.soft,
+      borderRadius: BorderRadius.circular(AppRadius.inner),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
+        child: Container(
+          height: AppLayout.touchMin,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          child: Text(
+            text,
+            style: AppStyle.body.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
+          ),
         ),
-        child: Text(text, style: AppStyle.b1Regular),
       ),
     );
   }
