@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass_icons.dart';
 
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
@@ -81,7 +82,7 @@ class DsPickerField<T> extends StatelessWidget {
                 child: DsRow(
                   onTap: () => Navigator.of(sheetContext).pop(option.value),
                   children: [
-                    Icon(
+                    GlassGlyph.of(
                       option.value == selected
                           ? Icons.radio_button_checked
                           : Icons.radio_button_unchecked,
@@ -175,7 +176,7 @@ class DsPickerField<T> extends StatelessWidget {
                     current!.badge!,
                     const SizedBox(width: AppSpace.s2),
                   ],
-                  const Icon(
+                  const GlassGlyph.of(
                     Icons.expand_more,
                     size: 20,
                     color: AppColors.textTertiary,
