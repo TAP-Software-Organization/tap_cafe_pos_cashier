@@ -454,6 +454,12 @@ void main() {
   group('«Прибыль»', () {
     Finder sign(String s) => _in('acc-profit-flow', find.text(s));
 
+    /// Прибыль месяца с такой разницей в кассе; остальное — из общего набора.
+    Map<String, dynamic> withDiff(double diff) => {
+      ...profit,
+      'totals': line(25000, 9200, 9580, cashDiff: diff),
+    };
+
     testWidgets('два главных числа, равенство и две карточки внизу', (
       tester,
     ) async {
@@ -461,9 +467,10 @@ void main() {
         tester,
         size: _wide,
         section: AccSection.profit,
+        box: _Box(answers: {'/accounting/profit': withDiff(20)}),
       );
-      // 25 000 − 9 200 = 15 800; − 0 − 0 − 9 580 + (−20) = 6 200.
-      expect(_in('acc-profit-total', find.text('6200.00 m')), findsOneWidget);
+      // 25 000 − 9 200 = 15 800; − 0 − 0 − 9 580 + 20 = 6 240.
+      expect(_in('acc-profit-total', find.text('6240.00 m')), findsOneWidget);
       expect(find.text('с 01.12.2026 по 09.12.2026'), findsOneWidget);
       for (final v in ['25000.00 m', '9200.00 m', '15800.00 m', '9580.00 m']) {
         expect(sign(v), findsOneWidget, reason: v);
@@ -471,11 +478,8 @@ void main() {
       expect(sign('='), findsNWidgets(2));
       expect(sign('−'), findsNWidgets(4));
       expect(sign('+'), findsOneWidget);
-      // Недостача — красным, со своим минусом.
-      expect(
-        tester.widget<Text>(sign('-20.00 m')).style!.color,
-        AppColors.tintInk,
-      );
+      // Излишек — обычным цветом.
+      expect(tester.widget<Text>(sign('20.00 m')).style!.color, AppColors.ink);
       // Дни — слева, расходы по статьям — справа, обе карточки до низа.
       final days = find.byKey(const ValueKey('acc-profit-rows'));
       final cats = find.byKey(const ValueKey('acc-profit-categories'));
@@ -507,12 +511,59 @@ void main() {
       }
     });
 
+    testWidgets('отрицательное слагаемое — ряд чисел без знаков', (
+      tester,
+    ) async {
+      // Недостача −20: со знаками читалось бы «+ −20.00 m».
+      await pumpGlassAccounting(
+        tester,
+        size: _wide,
+        section: AccSection.profit,
+      );
+      // Числа те же: 25 000 − 9 200 − 9 580 − 20 = 6 200.
+      expect(_in('acc-profit-total', find.text('6200.00 m')), findsOneWidget);
+      for (final v in [
+        '25000.00 m',
+        '9200.00 m',
+        '15800.00 m',
+        '9580.00 m',
+        '6200.00 m',
+      ]) {
+        expect(sign(v), findsOneWidget, reason: v);
+      }
+      for (final s in ['=', '−', '+']) {
+        expect(sign(s), findsNothing, reason: s);
+      }
+      // Недостача — красным, со своим минусом.
+      expect(
+        tester.widget<Text>(sign('-20.00 m')).style!.color,
+        AppColors.tintInk,
+      );
+    });
+
+    testWidgets('отрицательная прибыль знаков не убирает', (tester) async {
+      // Итог может быть в минусе: 1 000 − 9 200 = −8 200; … = −17 780.
+      await pumpGlassAccounting(
+        tester,
+        size: _wide,
+        section: AccSection.profit,
+        box: _Box(
+          answers: {
+            '/accounting/profit': {...profit, 'totals': line(1000, 9200, 9580)},
+          },
+        ),
+      );
+      expect(sign('-17780.00 m'), findsOneWidget);
+      expect(sign('='), findsNWidgets(2));
+      expect(sign('−'), findsNWidgets(4));
+      expect(sign('+'), findsOneWidget);
+    });
+
     testWidgets('числа бокса не складываются — знаков между ними нет', (
       tester,
     ) async {
-      final totals = Map<String, dynamic>.of(
-        profit['totals']! as Map<String, dynamic>,
-      )..['profit'] = 7000;
+      // Слагаемые все неотрицательные — знаков нет только из-за итога.
+      final totals = line(25000, 9200, 9580, cashDiff: 20)..['profit'] = 7000;
       await pumpGlassAccounting(
         tester,
         size: _wide,

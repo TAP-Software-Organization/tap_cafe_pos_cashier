@@ -81,7 +81,19 @@ class _ProfitSectionState extends State<ProfitSection> {
         // Знаки между числами — только когда числа бокса и правда так
         // складываются; иначе это восемь чисел в ряд, без равенства.
         bool same(num a, num b) => (a - b).abs() < 0.005;
+        // Отрицательное слагаемое со знаком перед ним читалось бы как
+        // «+ −120.00 m» — тогда знаков тоже нет, как в «Общем отчёте».
+        // Итоги (валовая и чистая прибыль) отрицательными быть могут.
+        final negative = [
+          moneyIn,
+          cogs,
+          waste,
+          stocktake,
+          expenses,
+          diff,
+        ].any((v) => v < 0);
         final adds =
+            !negative &&
             same(moneyIn - cogs, gross) &&
             same(gross - waste - stocktake - expenses + diff, profit);
         String? op(String sign) => adds ? sign : null;
