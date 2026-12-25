@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/setup_status.dart';
 import 'package:tap_console/providers/auth_provider.dart';
@@ -136,5 +137,91 @@ void main() {
     expect(auth.phone, '+99365123456');
     expect(auth.credential, '12');
     expect(auth.method, LoginMethod.password);
+  });
+
+  // Самые тесные окна кассы: буквенная клавиатура закрывает больше половины
+  // экрана, и поле пароля без подъёма оказалось бы под ней.
+  for (final size in const [glassNarrow, glassWindows]) {
+    final tag = sizeTag(size);
+
+    Future<void> expectPasswordVisible(
+      WidgetTester tester, {
+      bool returns = true,
+    }) async {
+      final field = find.byType(GlassTextField).last;
+      final home = tester.getRect(field);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(find.byType(GlassKeyboard), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Поле целиком над клавиатурой и не ушло за верх экрана.
+      final shown = tester.getRect(field);
+      final keyboardTop = size.height - GlassKeyboardController.instance.height;
+      expect(shown.bottom, lessThanOrEqualTo(keyboardTop));
+      expect(shown.top, greaterThanOrEqualTo(0));
+
+      // Набранное видно и над клавишами: точками, а по «глазу» — буквами.
+      Finder key(String ch) => find
+          .descendant(of: find.byType(GlassKeyboard), matching: find.text(ch))
+          .last;
+      await tester.tap(key('1'));
+      await tester.tap(key('2'));
+      await tester.pump();
+      final strip = find.byKey(const ValueKey('glass-keyboard-secret'));
+      expect(tester.widget<Text>(strip).data, '••');
+      expect(
+        tester.getRect(strip).bottom,
+        lessThan(tester.getRect(find.byType(GlassKeyboard)).top),
+      );
+      await tester.tap(find.byTooltip('Показать пароль'));
+      await tester.pump();
+      expect(tester.widget<Text>(strip).data, '12');
+
+      // Клавиатура ушла — карточка вернулась на место.
+      GlassKeyboardController.instance.hide();
+      await tester.pumpAndSettle();
+      if (returns) expect(tester.getRect(field), home);
+    }
+
+    testWidgets('вход: поле пароля видно при открытой клавиатуре, $tag', (
+      tester,
+    ) async {
+      addTearDown(GlassKeyboardController.instance.hide);
+      await pumpLogin(tester, size);
+      await tester.tap(find.text('Войти по паролю'));
+      await tester.pumpAndSettle();
+      await expectPasswordVisible(tester);
+    });
+
+    testWidgets('первый запуск: поле пароля видно при открытой клавиатуре, '
+        '$tag', (tester) async {
+      addTearDown(GlassKeyboardController.instance.hide);
+      await pumpFirstRun(tester, size);
+      // Здесь карточка ещё и листается — на место после клавиатуры она
+      // возвращаться не обязана.
+      await expectPasswordVisible(tester, returns: false);
+    });
+  }
+
+  testWidgets('настоящая клавиатура после касания поля телефона пишет как '
+      'панель: телефон, а за ним PIN', (tester) async {
+    addTearDown(GlassKeyboardController.instance.hide);
+    final auth = await pumpLogin(tester, glassWide);
+    await tester.tap(find.byType(GlassTextField).first);
+    await tester.pumpAndSettle();
+    expect(GlassKeyboardController.instance.isShown, isFalse);
+    for (final d in '651234561234'.split('')) {
+      await tester.sendKeyEvent(
+        LogicalKeyboardKey(0x30 + int.parse(d)),
+        character: d,
+      );
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Войти'));
+    await tester.pumpAndSettle();
+    expect(auth.phone, '+99365123456');
+    expect(auth.credential, '1234');
+    expect(auth.method, LoginMethod.pin);
   });
 }

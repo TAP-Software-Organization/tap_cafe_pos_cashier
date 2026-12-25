@@ -267,6 +267,12 @@ class _LoginScreenState extends State<LoginScreen> {
           fillColor: AppColors.soft,
           highlighted: phoneActive,
           onTouch: () => setState(() => _typingPhone = true),
+          // Настоящая клавиатура пишет так же, как панель экрана: телефон,
+          // а за ним PIN.
+          onInlineKey: (ch) {
+            if (ch.length == 1 && RegExp(r'[0-9]').hasMatch(ch)) _pressPad(ch);
+          },
+          onInlineBackspace: () => _pressPad('back'),
           onSubmitted: (_) {
             if (!isPinLogin) _passwordFocusNode.requestFocus();
           },
@@ -418,7 +424,11 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-        body: PayGlassTwoPane(backdrop: false, left: left, right: right),
+        // Карточка поднимается, если поле пароля оказалось бы под своей
+        // клавиатурой.
+        body: GlassKeyboardLift(
+          child: PayGlassTwoPane(backdrop: false, left: left, right: right),
+        ),
       ),
     );
   }

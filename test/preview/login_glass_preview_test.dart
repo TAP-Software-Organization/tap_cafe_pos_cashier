@@ -4,6 +4,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
+import 'package:tap_console/widgets/glass_text_field.dart';
 
 import '../support/login_glass_support.dart';
 import '../support/pay_glass_support.dart';
@@ -59,5 +61,28 @@ void main() {
     await tester.pumpAndSettle();
     FocusManager.instance.primaryFocus?.unfocus();
     await glassSnap(tester, 'login_glass_password_1366.png');
+  });
+
+  testWidgets('вход по паролю: клавиатура открыта, 1024', (tester) async {
+    addTearDown(GlassKeyboardController.instance.hide);
+    await pumpLogin(tester, glassNarrow, softShadows: true);
+    await tester.tap(find.text('Войти по паролю'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '65123456');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(GlassTextField).last);
+    await tester.pumpAndSettle();
+    for (final ch in ['п', 'а', 'р', 'о']) {
+      await tester.tap(
+        find
+            .descendant(of: find.byType(GlassKeyboard), matching: find.text(ch))
+            .last,
+      );
+    }
+    await tester.pumpAndSettle();
+    await glassSnap(tester, 'login_glass_password_keyboard_1024.png');
+    GlassKeyboardController.instance.hide();
+    await tester.pumpAndSettle();
   });
 }

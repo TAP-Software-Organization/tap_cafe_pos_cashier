@@ -92,22 +92,24 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
             ),
           ),
         ),
-        body: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppLayout.screenPad),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 580),
-              // Та же стеклянная карточка, что у входа.
-              child: GlassCard(
-                padding: const EdgeInsets.all(36),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: switch (setup.stage) {
-                    SetupStage.needsBranch => _branchStep(context, setup),
-                    SetupStage.done => _doneStep(context, setup),
-                    _ => _ownerStep(context, setup, l10n),
-                  },
+        body: GlassKeyboardLift(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppLayout.screenPad),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 580),
+                // Та же стеклянная карточка, что у входа.
+                child: GlassCard(
+                  padding: const EdgeInsets.all(36),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: switch (setup.stage) {
+                      SetupStage.needsBranch => _branchStep(context, setup),
+                      SetupStage.done => _doneStep(context, setup),
+                      _ => _ownerStep(context, setup, l10n),
+                    },
+                  ),
                 ),
               ),
             ),
