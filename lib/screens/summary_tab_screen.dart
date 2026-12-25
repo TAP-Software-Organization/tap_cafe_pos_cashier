@@ -12,7 +12,7 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
-import 'reports/report_kit.dart';
+import 'reports/report_glass.dart';
 
 /// What an owner opens the console for: what came in, when the room filled up,
 /// what sold, and how long the kitchen took.
@@ -26,10 +26,15 @@ class SummaryTabScreen extends StatefulWidget {
   State<SummaryTabScreen> createState() => _SummaryTabScreenState();
 }
 
+/// Что показывает карточка «Когда заполняется зал»: заказы или выручка, по
+/// часам или по дням недели.
+enum _Load { hours, weekdays, hoursMoney, weekdaysMoney }
+
 class _SummaryTabScreenState extends State<SummaryTabScreen> {
   /// Whether the load chart is read by hour of the day or by day of the week.
   /// Both are the same window; they answer different questions about it.
-  bool _byWeekday = false;
+  /// Выручка по тем же часам и дням — под «Ещё»: на макете её графика нет.
+  _Load _load = _Load.hours;
 
   @override
   void initState() {
@@ -58,67 +63,76 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
               children: [
                 Row(
                   children: [
-                    GlassTabs<String>(
-                      value: provider.period,
-                      onChanged: (period) => provider.load(period: period),
-                      moreLabel: l10n.glassMore,
-                      tabs: [
-                        GlassTab(value: 'today', label: l10n.periodToday),
-                        GlassTab(value: 'week', label: l10n.periodWeek),
-                        GlassTab(value: 'month', label: l10n.periodMonth),
-                        // Everything there has ever been — the window starts
-                        // at the first bill the branch ever closed, not at a
-                        // round number of days back, so the dates beside it
-                        // say how far that is.
-                        GlassTab(value: 'all', label: l10n.periodAll),
-                      ],
+                    // Период — сегментом, как на макете GlassSummary.
+                    Flexible(
+                      child: RgSegment<String>(
+                        key: const ValueKey('summary-period'),
+                        value: provider.period,
+                        onChanged: (period) => provider.load(period: period),
+                        items: [
+                          RgPill('today', l10n.periodToday),
+                          RgPill('week', l10n.periodWeek),
+                          RgPill('month', l10n.periodMonth),
+                          // Everything there has ever been — the window
+                          // starts at the first bill the branch ever closed,
+                          // not at a round number of days back, so the dates
+                          // beside it say how far that is.
+                          RgPill('all', l10n.periodAll),
+                        ],
+                      ),
                     ),
-                    Expanded(
-                      child: report == null
-                          ? const SizedBox.shrink()
-                          : Padding(
-                              padding: const EdgeInsets.only(left: AppSpace.g6),
-                              child: Text(
-                                _windowLabel(report),
-                                style: AppStyle.label.copyWith(
-                                  color: AppColors.ink2,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                    ),
+                    if (report != null) ...[
+                      const SizedBox(width: 14),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 190),
+                        child: RgText(
+                          _windowLabel(report),
+                          size: 14,
+                          weight: rgW6,
+                          color: AppColors.ink3,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: AppSpace.g4),
                 Expanded(
                   child: provider.isLoading && report == null
                       ? const Center(child: CircularProgressIndicator())
-                      : RefreshIndicator(
-                          onRefresh: () => provider.load(),
-                          child: ListView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            // Запас снизу: «Кухня» на 768 px уходит под край,
-                            // и по отступу видно, где страница кончается.
-                            padding: const EdgeInsets.only(bottom: AppSpace.g8),
-                            children: [
-                              if (provider.error != null)
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    AppSpace.g5,
-                                    0,
-                                    AppSpace.g5,
-                                    AppSpace.g5,
-                                  ),
-                                  child: Text(
-                                    provider.error!,
-                                    style: AppStyle.label.copyWith(
-                                      color: AppColors.tintInk,
-                                    ),
-                                  ),
+                      : LayoutBuilder(
+                          builder: (context, box) => RgViewport(
+                            height: box.maxHeight,
+                            child: RefreshIndicator(
+                              onRefresh: () => provider.load(),
+                              child: SingleChildScrollView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                child: RgFill(
+                                  minFill: 330,
+                                  children: [
+                                    if (provider.error != null)
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: AppSpace.g5,
+                                        ),
+                                        child: Text(
+                                          provider.error!,
+                                          style: AppStyle.label.copyWith(
+                                            color: AppColors.tintInk,
+                                          ),
+                                        ),
+                                      ),
+                                    if (report != null)
+                                      ..._body(
+                                        context,
+                                        report,
+                                        provider.dashboard,
+                                      )
+                                    else
+                                      const SizedBox.shrink(),
+                                  ],
                                 ),
-                              if (report != null)
-                                ..._body(context, report, provider.dashboard),
-                            ],
+                              ),
+                            ),
                           ),
                         ),
                 ),
@@ -197,6 +211,8 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
     return report.period == 'today' ? to : '${d(report.from)} — $to';
   }
 
+  /// Карточки сводки сверху вниз; последняя — график с блюдами и строка
+  /// кухни под ними — тянется до низа экрана ([RgFill]).
   List<Widget> _body(
     BuildContext context,
     SummaryReport report,
@@ -209,88 +225,195 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
     // an older one leaves the figure out rather than showing a nought.
     final received = dashboard?.o('kpis').o('revenue');
 
-    final chart = _Section(
-      title: l10n.reportByHour,
-      trailing: GlassTabs<bool>(
-        height: AppLayout.touchMin,
-        blur: false,
-        value: _byWeekday,
-        onChanged: (value) => setState(() => _byWeekday = value),
-        tabs: [
-          GlassTab(value: false, label: l10n.reportGroupHours),
-          GlassTab(value: true, label: l10n.reportGroupWeekdays),
-        ],
-      ),
-      child: _LoadChart(
-        slots: _byWeekday
-            ? _weekdaySlots(context, report.byWeekday)
-            : _hourSlots(report.byHour),
-      ),
+    final byWeekday = _load == _Load.weekdays || _load == _Load.weekdaysMoney;
+    final byMoney = _load == _Load.hoursMoney || _load == _Load.weekdaysMoney;
+    final slots = byWeekday
+        ? _weekdaySlots(context, report.byWeekday)
+        : _hourSlots(report.byHour);
+
+    final narrowChart = GlassLayout.of(context).narrow;
+    final Widget titleRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Flexible(
+          child: RgText(l10n.reportByHour, size: 16, weight: rgW8, lh: 20),
+        ),
+        const SizedBox(width: 10),
+        RgText(
+          // The currency goes in the title, not over every bar.
+          byMoney
+              ? '${l10n.reportTurnover}, ${Money.currency}'
+              : l10n.reportOrders,
+          size: 13,
+          weight: rgW6,
+          color: AppColors.ink3,
+        ),
+      ],
     );
-    final top = _Section(
-      title: l10n.reportTopDishes,
-      child: _TopDishes(dishes: report.topDishes),
+    final Widget loadTabs = RgPills<_Load>(
+      key: const ValueKey('summary-load-tabs'),
+      flat: true,
+      height: 40,
+      padding: 16,
+      gap: 4,
+      value: _load,
+      onChanged: (v) => setState(() => _load = v),
+      pills: [
+        RgPill(_Load.hours, l10n.reportGroupHours),
+        RgPill(_Load.weekdays, l10n.reportGroupWeekdays),
+      ],
+      // Графика выручки на макете нет; данные остались — под
+      // «Ещё».
+      extra: [
+        RgPill(_Load.hoursMoney, l10n.repGlassRevenueByHour),
+        RgPill(_Load.weekdaysMoney, l10n.repGlassRevenueByWeekday),
+      ],
     );
 
-    return [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final chart = RgCard(
+      key: const ValueKey('summary-load'),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: RpHero(
-              label: l10n.reportTurnover,
-              value: Money.format(money.turnover),
-              // Что начислено по счетам, а не что пришло деньгами: рядом
-              // стоит «Получено денег», и без подписи две цифры читаются как
-              // одна ошибка. На Сводке в выручку входит и поездка —
-              // владельцу тут нужен весь оборот, в отчёте «Продажи» она
-              // вычтена.
-              hint: l10n.summaryTurnoverHint,
-            ),
-          ),
-          if (received != null && received.has('value')) ...[
-            const SizedBox(width: AppSpace.g4),
-            Expanded(
-              child: RpHero(
-                label: l10n.rpMoneyReceived,
-                value: Money.format(received.n('value')),
-                color: AppColors.ok,
-                hint: received.n('debts') > 0
-                    ? '${l10n.rpInclDebtsRepaid}: ${Money.format(received.n('debts'))}'
-                    : null,
+          // Широкий экран — название и вкладки одной строкой, как на макете;
+          // на узком вкладки уходят под название.
+          if (narrowChart) ...[
+            titleRow,
+            const SizedBox(height: 6),
+            Align(alignment: Alignment.centerLeft, child: loadTabs),
+          ] else
+            LayoutBuilder(
+              builder: (context, box) => Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(child: titleRow),
+                  const SizedBox(width: AppSpace.g3),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth * 0.6),
+                    child: loadTabs,
+                  ),
+                ],
               ),
             ),
-          ],
+          const SizedBox(height: 8),
+          Expanded(
+            child: RgColumns(
+              empty: l10n.reportNothingYet,
+              data: [
+                for (final s in slots)
+                  byMoney
+                      ? RgColumn(
+                          s.label,
+                          s.orders == null ? 0 : s.turnover,
+                          text: s.orders == null
+                              ? null
+                              : Money.amount(s.turnover),
+                        )
+                      : RgColumn(
+                          s.label,
+                          (s.orders ?? 0).toDouble(),
+                          text: s.orders == null ? null : '${s.orders}',
+                        ),
+              ],
+            ),
+          ),
         ],
       ),
-      const SizedBox(height: AppSpace.g4),
-      RpStrip(
-        cells: [
-          RpStripCell(label: l10n.reportOrders, value: '${money.orders}'),
-          RpStripCell(
+    );
+    final top = RgCard(
+      key: const ValueKey('summary-top'),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 40,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: RgText(
+                l10n.reportTopDishes,
+                size: 16,
+                weight: rgW8,
+                lh: 20,
+              ),
+            ),
+          ),
+          // Строки делят высоту карточки поровну, как на макете; не входят —
+          // листаются.
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  child: _TopDishes(dishes: report.topDishes),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    final narrow = GlassLayout.of(context).narrow;
+
+    return [
+      // Первая пара крупных чисел — «Выручка» и «Получено денег».
+      RgHeroes(
+        height: 150,
+        children: [
+          RgHero(
+            label: l10n.reportTurnover,
+            value: Money.format(money.turnover),
+            // Что начислено по счетам, а не что пришло деньгами: рядом
+            // стоит «Получено денег», и без подписи две цифры читаются как
+            // одна ошибка. На Сводке в выручку входит и поездка —
+            // владельцу тут нужен весь оборот, в отчёте «Продажи» она
+            // вычтена.
+            note: TextSpan(text: l10n.summaryTurnoverHint),
+          ),
+          if (received != null && received.has('value'))
+            RgHero(
+              label: l10n.rpMoneyReceived,
+              value: Money.format(received.n('value')),
+              color: AppColors.ok,
+              note: received.n('debts') > 0
+                  ? TextSpan(
+                      text:
+                          '${l10n.rpInclDebtsRepaid}: '
+                          '${Money.format(received.n('debts'))}',
+                    )
+                  : null,
+            ),
+        ],
+      ),
+      RgStats(
+        key: const ValueKey('summary-stats'),
+        children: [
+          RgStat(label: l10n.reportOrders, value: '${money.orders}'),
+          RgStat(
             label: l10n.reportAverageCheck,
             // Nothing sold is no average, not an average of nothing.
             value: money.averageCheck == null
                 ? '—'
                 : Money.format(money.averageCheck!),
           ),
-          RpStripCell(
+          RgStat(
             label: l10n.reportServiceCharge,
             value: Money.format(money.serviceCharge),
           ),
           if (money.discounts > 0)
-            RpStripCell(
+            RgStat(
               label: l10n.reportDiscounts,
               value: Money.format(money.discounts),
             ),
           if (money.writeOff > 0)
-            RpStripCell(
+            RgStat(
               label: l10n.reportWriteOff,
               value: Money.format(money.writeOff),
               color: AppColors.tintInk,
             ),
           if (money.cancelledOrders > 0)
-            RpStripCell(
+            RgStat(
               label: l10n.reportCancelled,
               value: '${money.cancelledOrders}',
               color: AppColors.tintInk,
@@ -299,125 +422,32 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
       ),
       if (money.orders == 0)
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.g5,
-            AppSpace.g5,
-            AppSpace.g5,
-            0,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.g5),
           child: Text(
             l10n.reportNothingYet,
             style: AppStyle.label.copyWith(color: AppColors.ink2),
           ),
         ),
-      const SizedBox(height: AppSpace.g4),
-      // Широкий экран: загрузка зала слева, блюда справа, как на макете.
-      // В узком окне блюда уходят под график.
-      LayoutBuilder(
-        builder: (context, c) => c.maxWidth < 700
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  chart,
-                  const SizedBox(height: AppSpace.g4),
-                  top,
-                ],
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 16, child: chart),
-                  const SizedBox(width: AppSpace.g4),
-                  Expanded(flex: 9, child: top),
-                ],
-              ),
-      ),
-      const SizedBox(height: AppSpace.g4),
-      _Section(
-        title: l10n.reportKitchen,
-        child: _Kitchen(kitchen: report.kitchen),
-      ),
-    ];
-  }
-}
-
-class _Figure extends StatelessWidget {
-  const _Figure({
-    required this.label,
-    required this.value,
-    this.tone = DsTone.neutral,
-  });
-
-  final String label;
-  final String value;
-  final DsTone tone;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(label, style: AppStyle.caption.copyWith(color: AppColors.ink2)),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: AppStyle.sum.copyWith(
-            color: tone == DsTone.error ? AppColors.tintInk : AppColors.ink,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child, this.trailing});
-
-  final String title;
-  final Widget child;
-
-  /// Sits on the title's line — a switch that changes how the section is read,
-  /// not what window it is about.
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassSurface(
-      blur: false,
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
-      child: Column(
+      // Загрузка зала слева, блюда справа, под ними «Кухня» одной строкой —
+      // всё до низа экрана, как на макете.
+      Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
         children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppLayout.touchMin),
+          Expanded(
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppStyle.body.copyWith(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-                if (trailing != null) ...[
-                  const SizedBox(width: AppSpace.g3),
-                  trailing!,
-                ],
+                Expanded(child: chart),
+                const SizedBox(width: AppSpace.g4),
+                SizedBox(width: narrow ? 290 : 392, child: top),
               ],
             ),
           ),
-          const SizedBox(height: AppSpace.g2),
-          child,
+          const SizedBox(height: AppSpace.g4),
+          _Kitchen(kitchen: report.kitchen),
         ],
       ),
-    );
+    ];
   }
 }
 
@@ -436,227 +466,6 @@ class _Slot {
   /// a weekday the window never reached.
   final int? orders;
   final double turnover;
-}
-
-/// The window as two bands sharing one axis: how many orders each slot took
-/// above the hours, and what they came to below them.
-///
-/// Both questions used to be answered in one field — bars for orders, a line
-/// for money drawn over them. Each had its own scale, so the line's height
-/// meant nothing next to a bar's, and with no scale printed on either side
-/// there was nothing to read it against: the line looked like marks scratched
-/// across the bars. They are two charts now, one above the axis and one below,
-/// and each prints its own figure over every bar. The comparison the single
-/// field was for — a busy hour that took little, a quiet one that paid well —
-/// is still there, read as two bars in the same column instead of a gap
-/// between a bar and a line.
-class _LoadChart extends StatelessWidget {
-  const _LoadChart({required this.slots});
-
-  final List<_Slot> slots;
-
-  /// Orders get the taller band: it is the one read first, and it carries the
-  /// shape of the day. Money only has to be comparable with itself.
-  static const double _ordersBar = 96;
-  static const double _moneyBar = 52;
-
-  /// Room for the figure over a bar. Fixed, so the bars of both bands start
-  /// from the axis at the same place in every column.
-  static const double _figureBand = 18;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = l10nOf(context);
-    if (slots.every((s) => s.orders == null)) {
-      return Text(
-        l10n.reportNothingYet,
-        style: AppStyle.label.copyWith(color: AppColors.ink3),
-      );
-    }
-
-    var maxOrders = 0;
-    var maxMoney = 0.0;
-    for (final s in slots) {
-      if ((s.orders ?? 0) > maxOrders) maxOrders = s.orders!;
-      if (s.turnover > maxMoney) maxMoney = s.turnover;
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _BandTitle(l10n.reportOrders),
-        SizedBox(
-          height: _figureBand + _ordersBar,
-          child: Row(
-            children: [
-              for (final s in slots)
-                Expanded(
-                  child: _Bar(
-                    figure: s.orders == null ? null : '${s.orders}',
-                    height: _barHeight(
-                      s.orders?.toDouble(),
-                      maxOrders,
-                      _ordersBar,
-                    ),
-                    // Самый занятый час — чёрным, остальные бирюзовые.
-                    color: s.orders != null && s.orders == maxOrders
-                        ? AppColors.ink
-                        : AppColors.time,
-                    figureBand: _figureBand,
-                    downwards: false,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        Container(height: 1, color: AppColors.hair),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            for (final s in slots)
-              Expanded(
-                child: Text(
-                  s.label,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.clip,
-                  style: AppStyle.caption.copyWith(color: AppColors.ink2),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpace.g4),
-        // The currency goes in the title, not over every bar: at twenty-four
-        // hours a column is about fifty pixels wide and the figure has to fit.
-        _BandTitle('${l10n.reportTurnover}, ${Money.currency}'),
-        SizedBox(
-          height: _figureBand + _moneyBar,
-          child: Row(
-            children: [
-              for (final s in slots)
-                Expanded(
-                  child: _Bar(
-                    figure: s.orders == null
-                        ? null
-                        : s.turnover.round().toString(),
-                    height: _barHeight(
-                      s.orders == null ? null : s.turnover,
-                      maxMoney,
-                      _moneyBar,
-                    ),
-                    color: AppColors.grayscale400,
-                    figureBand: _figureBand,
-                    downwards: true,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// A slot with something in it never draws as nothing: the shortest bar is
-  /// still a bar, or a quiet hour reads as a closed one. A slot with nothing
-  /// gets the 2px stub `_Bar` draws for a null figure.
-  static double _barHeight(double? value, num max, double maxBar) {
-    if (value == null) return 0;
-    if (max <= 0) return 4;
-    final h = (value / max) * maxBar;
-    return h < 4 ? 4 : h;
-  }
-}
-
-/// Which band is which. Without it a dark bar under the axis is just a dark
-/// bar.
-class _BandTitle extends StatelessWidget {
-  const _BandTitle(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.g1),
-      child: Text(
-        label,
-        style: AppStyle.caption.copyWith(color: AppColors.ink2),
-      ),
-    );
-  }
-}
-
-/// One column of one band: the bar, and its own figure on the far side of it
-/// from the axis.
-///
-/// `downwards` hangs the bar below the axis instead of standing it on top,
-/// which is the whole trick of the two bands — the same column, read up for
-/// how many and down for how much.
-class _Bar extends StatelessWidget {
-  const _Bar({
-    required this.figure,
-    required this.height,
-    required this.color,
-    required this.figureBand,
-    required this.downwards,
-  });
-
-  /// Null for a slot nothing was closed in: no figure, and the bar is a stub.
-  final String? figure;
-  final double height;
-  final Color color;
-  final double figureBand;
-  final bool downwards;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.vertical(
-      top: Radius.circular(downwards ? 0 : 8),
-      bottom: Radius.circular(downwards ? 8 : 0),
-    );
-
-    final bar = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: Container(
-        height: figure == null ? 2 : height,
-        decoration: BoxDecoration(
-          color: figure == null ? AppColors.soft2 : color,
-          borderRadius: radius,
-        ),
-      ),
-    );
-
-    final caption = SizedBox(
-      height: figureBand,
-      child: figure == null
-          ? null
-          : Center(
-              // Long takings in a narrow column shrink rather than clip:
-              // a figure cut in half is worse than a small one.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  figure!,
-                  maxLines: 1,
-                  style: AppStyle.caption.copyWith(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisAlignment: downwards
-          ? MainAxisAlignment.start
-          : MainAxisAlignment.end,
-      children: downwards ? [bar, caption] : [caption, bar],
-    );
-  }
 }
 
 class _TopDishes extends StatelessWidget {
@@ -678,10 +487,11 @@ class _TopDishes extends StatelessWidget {
     final best = dishes.first.quantity;
 
     return Column(
+      mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: [
         for (final dish in dishes)
           Padding(
-            padding: const EdgeInsets.only(bottom: AppSpace.g5),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.g2),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -739,66 +549,106 @@ class _Kitchen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    Widget inline(String label, String value, {Color? color}) => Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Wrap(
-          spacing: AppSpace.g8 + AppSpace.g5,
-          runSpacing: AppSpace.g4,
+        Flexible(
+          child: RgText(label, size: 13, weight: rgW6, color: AppColors.ink3),
+        ),
+        const SizedBox(width: 8),
+        RgText(value, size: 16, weight: rgW8, color: color ?? AppColors.ink),
+      ],
+    );
+    final hint = kitchen.cooked == 0
+        ? l10n.reportNoScreenKitchen
+        : kitchen.forgotten > 0
+        ? l10n.reportForgottenHint
+        : null;
+
+    // Макет: «Кухня» одной строкой 56 px — слово, три числа в строку и
+    // причины отказов метками справа. Пояснение, когда оно есть, — второй
+    // строкой той же карточки.
+    return RgCard(
+      key: const ValueKey('summary-kitchen'),
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 40),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _Figure(
-              label: l10n.reportCookTime,
-              // A kitchen that only prints never answers, and a zero here
-              // would claim it cooked instantly.
-              value: kitchen.cookMinutes == null
-                  ? '—'
-                  : l10n.reportMinutes(kitchen.cookMinutes!),
+            Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 26,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      RgText(l10n.reportKitchen, size: 16, weight: rgW8),
+                      inline(
+                        l10n.reportCookTime,
+                        // A kitchen that only prints never answers, and a
+                        // zero here would claim it cooked instantly.
+                        kitchen.cookMinutes == null
+                            ? '—'
+                            : l10n.reportMinutes(kitchen.cookMinutes!),
+                      ),
+                      inline(l10n.reportCooked, '${kitchen.cooked}'),
+                      // Only when it happened. A nought here every day
+                      // teaches the eye to skip the row, and this figure is
+                      // worth looking at.
+                      if (kitchen.forgotten > 0)
+                        inline(
+                          l10n.reportForgottenTickets,
+                          '${kitchen.forgotten}',
+                          color: AppColors.tintInk,
+                        ),
+                      inline(
+                        l10n.reportRefusals,
+                        '${kitchen.refusals}',
+                        color: kitchen.refusals > 0 ? AppColors.tintInk : null,
+                      ),
+                    ],
+                  ),
+                ),
+                if (kitchen.refusalsByReason.isNotEmpty) ...[
+                  const SizedBox(width: AppSpace.g4),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: GlassLayout.of(context).narrow ? 280 : 440,
+                    ),
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        for (final refusal in kitchen.refusalsByReason)
+                          GlassChip(
+                            label:
+                                '${_reasonLabel(context, refusal.reason)} · ${refusal.count}',
+                            kind: GlassChipKind.wait,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
-            _Figure(label: l10n.reportCooked, value: '${kitchen.cooked}'),
-            // Only when it happened. A nought here every day teaches the eye
-            // to skip the row, and this figure is worth looking at.
-            if (kitchen.forgotten > 0)
-              _Figure(
-                label: l10n.reportForgottenTickets,
-                value: '${kitchen.forgotten}',
-                tone: DsTone.error,
+            if (hint != null) ...[
+              const SizedBox(height: 4),
+              RgText(
+                hint,
+                size: 13,
+                weight: rgW6,
+                color: AppColors.ink3,
+                maxLines: 2,
               ),
-            _Figure(
-              label: l10n.reportRefusals,
-              value: '${kitchen.refusals}',
-              tone: kitchen.refusals > 0 ? DsTone.error : DsTone.neutral,
-            ),
+            ],
           ],
         ),
-        if (kitchen.cooked == 0) ...[
-          const SizedBox(height: AppSpace.s3),
-          Text(
-            l10n.reportNoScreenKitchen,
-            style: AppStyle.caption.copyWith(color: AppColors.ink3),
-          ),
-        ] else if (kitchen.forgotten > 0) ...[
-          const SizedBox(height: AppSpace.s3),
-          Text(
-            l10n.reportForgottenHint,
-            style: AppStyle.caption.copyWith(color: AppColors.ink3),
-          ),
-        ],
-        if (kitchen.refusalsByReason.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s3),
-          Wrap(
-            spacing: AppSpace.s2,
-            runSpacing: AppSpace.s2,
-            children: [
-              for (final refusal in kitchen.refusalsByReason)
-                DsBadge(
-                  label:
-                      '${_reasonLabel(context, refusal.reason)} · ${refusal.count}',
-                  tone: DsTone.warning,
-                ),
-            ],
-          ),
-        ],
-      ],
+      ),
     );
   }
 

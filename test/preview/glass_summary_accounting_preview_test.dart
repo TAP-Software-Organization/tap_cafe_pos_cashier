@@ -44,20 +44,6 @@ void main() {
       await _snap('glass_summary_$tag.png');
     });
 
-    testWidgets('сводка, пролистана до кухни, $tag', (tester) async {
-      debugDisableShadows = false;
-      await pumpGlassSummary(tester, size: size);
-      await tester.drag(
-        find.descendant(
-          of: find.byType(SummaryTabScreen),
-          matching: find.byType(ListView),
-        ),
-        const Offset(0, -600),
-      );
-      await tester.pumpAndSettle();
-      await _snap('glass_summary_scrolled_$tag.png');
-    });
-
     for (final section in AccSection.values) {
       testWidgets('бухгалтерия ${section.name}, $tag', (tester) async {
         debugDisableShadows = false;

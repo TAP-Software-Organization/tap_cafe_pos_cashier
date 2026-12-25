@@ -53,23 +53,38 @@ void main() {
       await pumpGlassSummary(tester, size: size);
       expect(find.text('Получено денег'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('По дням недели'));
+      final tabs = find.byKey(const ValueKey('summary-load-tabs'));
+      final byDay = find.descendant(
+        of: tabs,
+        matching: find.text('По дням недели'),
+      );
+      if (byDay.hitTestable().evaluate().isEmpty) {
+        await tester.tap(
+          find.descendant(of: tabs, matching: find.byType(GlassPill)).last,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('По дням недели').last);
+      } else {
+        await tester.tap(byDay.hitTestable().first);
+      }
       await tester.pumpAndSettle();
       expect(find.text('Вс'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('сводка листается до «Кухни», $tag', (tester) async {
+    testWidgets('сводка: «Кухня» строкой под графиком, $tag', (tester) async {
       await pumpGlassSummary(tester, size: size);
-      await tester.drag(
-        find.descendant(
-          of: find.byType(SummaryTabScreen),
-          matching: find.byType(ListView),
-        ),
-        const Offset(0, -600),
-      );
+      final kitchen = find.byKey(const ValueKey('summary-kitchen'));
+      await tester.ensureVisible(kitchen);
       await tester.pumpAndSettle();
       expect(find.text('Отказов кухни').hitTestable(), findsOneWidget);
+      // Под карточкой графика, а не сбоку и не над ней.
+      expect(
+        tester.getTopLeft(kitchen).dy,
+        greaterThan(
+          tester.getBottomLeft(find.byKey(const ValueKey('summary-load'))).dy,
+        ),
+      );
       expect(tester.takeException(), isNull);
     });
 

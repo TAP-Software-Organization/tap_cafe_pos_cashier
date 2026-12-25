@@ -8,6 +8,7 @@ import 'package:tap_console/services/reports_api_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:provider/provider.dart';
 
 /// A server that answers with one prepared summary and remembers what it was
@@ -109,6 +110,23 @@ Map<String, dynamic> full() => {
   },
 };
 
+/// Таблетка ряда: если не вошла по ширине (тестовый шрифт шире настоящего),
+/// лежит в списке под последней таблеткой ряда.
+Future<void> tapPill(WidgetTester tester, String group, String label) async {
+  final row = find.byKey(ValueKey(group));
+  final pill = find.descendant(of: row, matching: find.text(label));
+  if (pill.hitTestable().evaluate().isEmpty) {
+    await tester.tap(
+      find.descendant(of: row, matching: find.byType(GlassPill)).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label).last);
+  } else {
+    await tester.tap(pill.hitTestable().first);
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('opens on today and asks for it', (tester) async {
     final api = await pump(tester, full());
@@ -118,6 +136,10 @@ void main() {
     // линии больше нет: деньги стали отдельной полосой со своей подписью,
     // и подпись несёт валюту, потому что это уже не ключ, а ось.
     expect(find.text('Выручка'), findsOneWidget);
+    // График выручки по часам — под «Ещё» той же карточки: на макете его
+    // нет, данные остались.
+    expect(find.text('Выручка, m'), findsNothing);
+    await tapPill(tester, 'summary-load-tabs', 'Выручка по часам');
     expect(find.text('Выручка, m'), findsOneWidget);
   });
 
@@ -144,7 +166,7 @@ void main() {
   testWidgets('a switch of period asks the server again', (tester) async {
     final api = await pump(tester, full());
 
-    await tester.tap(find.text('Неделя'));
+    await tapPill(tester, 'summary-period', 'Неделя');
     await tester.pumpAndSettle();
 
     expect(api.asked, ['today', 'week']);
@@ -178,8 +200,7 @@ void main() {
   testWidgets('the same window can be read by day of the week', (tester) async {
     final api = await pump(tester, full());
 
-    await tester.tap(find.text('По дням недели'));
-    await tester.pumpAndSettle();
+    await tapPill(tester, 'summary-load-tabs', 'По дням недели');
 
     // All seven days, whatever the window holds — a dead Monday is an answer.
     expect(find.text('Пн'), findsOneWidget);
@@ -256,9 +277,9 @@ void main() {
   ) async {
     final api = await pump(tester, full());
 
-    await tester.tap(find.text('Неделя'));
+    await tapPill(tester, 'summary-period', 'Неделя');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Всё время'));
+    await tapPill(tester, 'summary-period', 'Всё время');
     await tester.pumpAndSettle();
 
     // «Всё время» has no window on the cabinet's Сводка, so it is not asked.
