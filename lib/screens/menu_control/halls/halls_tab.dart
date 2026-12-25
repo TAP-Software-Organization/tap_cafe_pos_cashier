@@ -6,7 +6,7 @@ import '../../../l10n/app_l10n.dart';
 import '../../../models/restaurant_hall.dart';
 import '../../../models/restaurant_table.dart';
 import '../../../utils/colors.dart';
-import '../../../utils/style.dart';
+import '../../../utils/glass_layout.dart';
 import '../../../widgets/ds/ds.dart';
 import '../../../widgets/glass_section_scaffold.dart';
 import '../shared/menu_control_section.dart';
@@ -47,8 +47,19 @@ class _HallsTabState extends State<HallsTab> {
     return state.halls;
   }
 
+  /// Зал, открытый в карточке справа. Null — первый в списке.
+  String? _selectedId;
+
+  /// Карточка зала держит своё состояние (поле названия, новая строка
+  /// стола), а плитка «Добавить стол» зовёт её действие — по ключу.
+  final _sections = <String, GlobalKey<HallSectionState>>{};
+
+  GlobalKey<HallSectionState> _sectionKey(String id) =>
+      _sections.putIfAbsent(id, GlobalKey<HallSectionState>.new);
+
   @override
   Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
     return BlocConsumer<TablesControlBloc, TablesControlState>(
       listener: (context, state) {
         if (state.error != null) {
@@ -64,11 +75,61 @@ class _HallsTabState extends State<HallsTab> {
             : state.tables
                   .where((table) => table.id == _assignWaitersTable!.id)
                   .firstOrNull;
+        // Справа — зал, который сейчас называют (новый встаёт сюда сам),
+        // иначе выбранный, иначе первый.
+        RestaurantHall? byId(String? id) =>
+            id == null ? null : halls.where((h) => h.id == id).firstOrNull;
+        final selected =
+            byId(state.editingHallId) ?? byId(_selectedId) ?? halls.firstOrNull;
+        final section = selected == null ? null : _sectionKey(selected.id);
+
+        final Widget body;
+        if (state.isLoading && halls.isEmpty) {
+          body = const Center(child: CircularProgressIndicator());
+        } else if (halls.isEmpty) {
+          body = GlassSectionEmpty(l10n.noHallsYet);
+        } else {
+          // Макет GlassHalls: слева залы с числом столов, справа — столы
+          // выбранного зала.
+          body = GlassMasterDetail(
+            masterWidth: GlassLayout.of(context).narrow ? 200 : 248,
+            master: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                for (final hall in halls)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: GlassMasterRow(
+                      label: hall.id == kNewHallId ? l10n.addHall : hall.name,
+                      selected: hall.id == selected?.id,
+                      count: '${state.tablesForHall(hall.id).length}',
+                      onTap: () => setState(() => _selectedId = hall.id),
+                    ),
+                  ),
+              ],
+            ),
+            detail: selected == null
+                ? const SizedBox.shrink()
+                : HallSection(
+                    key: section,
+                    hall: selected,
+                    tables: state.tablesForHall(selected.id),
+                    isEditing:
+                        state.editingHallId == selected.id ||
+                        (selected.id == kNewHallId &&
+                            state.editingHallId == kNewHallId),
+                    isDraft: selected.id == kNewHallId,
+                    onAssignWaiters: (table) {
+                      setState(() => _assignWaitersTable = table);
+                    },
+                  ),
+          );
+        }
 
         return Stack(
           children: [
-            // Раскладка макета GlassHalls: вкладки раздела над списком залов,
-            // «Добавить зал» — плиткой в правой колонке.
+            // Раскладка макета GlassHalls: вкладки раздела над карточками,
+            // «Добавить стол» и «Добавить зал» — плитками в правой колонке.
             GlassSectionScaffold(
               tabs:
                   widget.tabs ??
@@ -78,10 +139,20 @@ class _HallsTabState extends State<HallsTab> {
                     visibleSections: widget.visibleSections,
                   ),
               actions: [
+                // Единственное красное на экране. Стол добавляют в зал,
+                // открытый справа; пока зала нет или его только называют,
+                // добавлять некуда.
                 GlassSectionAction(
-                  label: l10nOf(context).addHall,
+                  label: l10n.addTable,
                   icon: Icons.add,
                   tone: GlassTileTone.primary,
+                  onPressed: selected == null || selected.id == kNewHallId
+                      ? null
+                      : () => section!.currentState?.startAddingTable(),
+                ),
+                GlassSectionAction(
+                  label: l10n.addHall,
+                  icon: Icons.folder_outlined,
                   onPressed: () {
                     context.read<TablesControlBloc>().add(
                       const TablesControlAddHall(),
@@ -89,44 +160,7 @@ class _HallsTabState extends State<HallsTab> {
                   },
                 ),
               ],
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: state.isLoading && halls.isEmpty
-                        ? const Center(child: CircularProgressIndicator())
-                        : halls.isEmpty
-                        ? Center(
-                            child: Text(
-                              l10nOf(context).noHallsYet,
-                              style: AppStyle.h3Regular.copyWith(
-                                color: AppColors.textTertiary,
-                              ),
-                            ),
-                          )
-                        : ListView.builder(
-                            padding: EdgeInsets.zero,
-                            itemCount: halls.length,
-                            itemBuilder: (context, index) {
-                              final hall = halls[index];
-                              return HallSection(
-                                key: ValueKey(hall.id),
-                                hall: hall,
-                                tables: state.tablesForHall(hall.id),
-                                isEditing:
-                                    state.editingHallId == hall.id ||
-                                    (hall.id == kNewHallId &&
-                                        state.editingHallId == kNewHallId),
-                                isDraft: hall.id == kNewHallId,
-                                onAssignWaiters: (table) {
-                                  setState(() => _assignWaitersTable = table);
-                                },
-                              );
-                            },
-                          ),
-                  ),
-                ],
-              ),
+              child: body,
             ),
             if (assignTable != null)
               Positioned.fill(

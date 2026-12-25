@@ -8,8 +8,8 @@ import '../../../l10n/app_l10n.dart';
 import '../../../models/restaurant_hall.dart';
 import '../../../models/restaurant_table.dart';
 import '../../../utils/colors.dart';
-import '../../../utils/style.dart';
-import '../../../widgets/buttons.dart';
+import '../../../utils/glass_layout.dart';
+import '../../../widgets/glass_section_scaffold.dart';
 import '../../../widgets/confirm_dialog.dart';
 import 'table_row.dart';
 import '../../../utils/tokens.dart';
@@ -31,11 +31,10 @@ class HallSection extends StatefulWidget {
   final ValueChanged<RestaurantTable>? onAssignWaiters;
 
   @override
-  State<HallSection> createState() => _HallSectionState();
+  State<HallSection> createState() => HallSectionState();
 }
 
-class _HallSectionState extends State<HallSection> {
-  bool _isExpanded = true;
+class HallSectionState extends State<HallSection> {
   bool _isAddingTable = false;
   late final TextEditingController _nameController;
 
@@ -100,89 +99,62 @@ class _HallSectionState extends State<HallSection> {
     );
   }
 
+  /// «Добавить стол» — плитка в правой колонке экрана: внизу списка
+  /// открывается строка нового стола.
+  void startAddingTable() => setState(() => _isAddingTable = true);
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      // Карточка группы в облике «Стекло»: светлое стекло, скругление 22,
-      // строки внутри — на волосяной линии.
-      decoration: BoxDecoration(
-        color: AppColors.glassFallback,
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-        border: Border.all(color: AppColors.glassEdge),
-        boxShadow: AppShadow.inset,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-        child: Column(
-          children: [
-            widget.isEditing ? _buildEditHeader() : _buildNormalHeader(),
-            if (_isExpanded && !widget.isEditing)
-              Column(
-                children: [
-                  ...widget.tables.map(
-                    (table) => TableRowCard(
-                      key: ValueKey(table.id),
-                      table: table,
-                      onAssignWaiters: widget.onAssignWaiters,
-                    ),
+    // Без своей карточки: стекло даёт экран, в котором зал стоит. Шапка на
+    // месте, столы листаются под ней.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        widget.isEditing ? _buildEditHeader() : _buildNormalHeader(),
+        if (!widget.isEditing)
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              children: [
+                // Новая строка — первой: её не надо искать под списком.
+                if (_isAddingTable)
+                  TableRowCard(
+                    key: const ValueKey('new_table'),
+                    hallId: widget.hall.id,
+                    isCreating: true,
+                    onCancelCreate: () =>
+                        setState(() => _isAddingTable = false),
                   ),
-                  if (_isAddingTable)
-                    TableRowCard(
-                      key: const ValueKey('new_table'),
-                      hallId: widget.hall.id,
-                      isCreating: true,
-                      onCancelCreate: () =>
-                          setState(() => _isAddingTable = false),
-                    ),
-                ],
-              ),
-          ],
-        ),
-      ),
+                for (final table in widget.tables)
+                  TableRowCard(
+                    key: ValueKey(table.id),
+                    table: table,
+                    onAssignWaiters: widget.onAssignWaiters,
+                  ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 
   Widget _buildEditHeader() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
-            child: TextField(
+            child: DsField(
+              label: l10nOf(context).hallName,
               controller: _nameController,
-              decoration: InputDecoration(
-                hintText: l10nOf(context).hallName,
-                hintStyle: AppStyle.b2Medium.copyWith(
-                  color: AppColors.textDisabled,
-                ),
-                fillColor: AppColors.white,
-                filled: true,
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: AppColors.borderSubtle),
-                ),
-              ),
-              style: AppStyle.b2Medium,
             ),
-          ),
-          const SizedBox(width: 12),
-          // Чёрная, не красная: красным на экране остаётся одна плитка справа.
-          AppButton.primary(
-            color: AppColors.selected,
-            height: 40,
-            onPressed: _saveHall,
-            padding: const EdgeInsets.symmetric(horizontal: 38, vertical: 8),
-            text: l10nOf(context).save,
-            style: AppStyle.b1Semibold,
-            boxShadow: [],
           ),
           const SizedBox(width: 12),
           GlassPill(
             label: l10nOf(context).cancel,
             tone: GlassPillTone.strong,
-            height: AppLayout.touchMin,
-            horizontalPadding: AppSpace.g6,
+            height: AppLayout.control,
             blur: false,
             onPressed: () {
               context.read<TablesControlBloc>().add(
@@ -192,105 +164,94 @@ class _HallSectionState extends State<HallSection> {
               );
             },
           ),
+          const SizedBox(width: 8),
+          // Чёрная, не красная: красным на экране остаётся одна плитка справа.
+          GlassPill(
+            label: l10nOf(context).save,
+            tone: GlassPillTone.selected,
+            height: AppLayout.control,
+            blur: false,
+            onPressed: _saveHall,
+          ),
         ],
       ),
     );
   }
 
+  /// Шапка карточки зала, как на макете `GlassHalls`: название, серым —
+  /// сколько столов и мест; справа «Переименовать», «Удалить зал» и
+  /// выключатель самого зала.
   Widget _buildNormalHeader() {
-    return GestureDetector(
-      onTap: () => setState(() => _isExpanded = !_isExpanded),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            // Название и число столов занимают то, что осталось от кнопок,
-            // и длинное название сокращается: в «Управлении» справа стоит
-            // колонка действий, и шапке зала досталось меньше ширины.
-            Expanded(
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      widget.hall.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppStyle.b1Semibold,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Container(
-                    height: 18,
-                    width: 1,
-                    color: AppColors.borderDefault,
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    l10nOf(context).items(widget.tables.length),
-                    maxLines: 1,
-                    style: AppStyle.b2Medium,
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    _isExpanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
-                    color: AppColors.textSecondary,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            // Не красная: такая кнопка стоит в шапке каждого зала, а красное
-            // на экране одно — «Добавить зал» справа.
-            GlassPill(
-              label: l10nOf(context).addTable,
-              tone: GlassPillTone.strong,
-              height: AppLayout.touchMin,
-              horizontalPadding: AppSpace.g6,
+    final l10n = l10nOf(context);
+    final narrow = GlassLayout.of(context).narrow;
+    final seats = widget.tables
+        .where((t) => !t.timeOnly)
+        .fold<int>(0, (sum, t) => sum + t.maxPeople);
+    return GlassSectionHeader(
+      title: widget.hall.name,
+      subtitle:
+          '${l10n.secGlassHallTables(widget.tables.length)} · '
+          '${l10n.maxPeople.toLowerCase()}: $seats',
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // На экране уже 1200 — значками с подсказкой: рядом с длинным
+          // названием зала двум подписям тесно.
+          if (narrow)
+            GlassIconButton(
+              icon: Icons.edit_outlined,
+              tooltip: l10n.secGlassHallRename,
+              size: AppLayout.touchMin,
+              level: GlassLevel.strong,
               blur: false,
-              onPressed: () => setState(() => _isAddingTable = true),
+              onPressed: _startEditing,
+            )
+          else
+            GlassRowEditPill(
+              label: l10n.secGlassHallRename,
+              onPressed: _startEditing,
             ),
-            const SizedBox(width: 8),
-            GlassPill(
-              label: l10nOf(context).edit,
-              tone: GlassPillTone.strong,
-              height: AppLayout.touchMin,
-              horizontalPadding: AppSpace.g6,
+          const SizedBox(width: 8),
+          if (narrow)
+            GlassIconButton(
+              icon: Icons.delete_outline,
+              tooltip: l10n.deleteHall,
+              size: AppLayout.touchMin,
+              level: GlassLevel.strong,
+              color: AppColors.tintInk,
               blur: false,
-              onPressed: () {
-                context.read<TablesControlBloc>().add(
-                  TablesControlStartEditingHall(widget.hall.id),
-                );
-              },
-            ),
-            const SizedBox(width: 8),
+              onPressed: _deleteHall,
+            )
+          else
             GlassPill(
-              label: l10nOf(context).delete,
+              label: l10n.deleteHall,
+              icon: Icons.delete_outline,
               tone: GlassPillTone.danger,
               height: AppLayout.touchMin,
               horizontalPadding: AppSpace.g6,
               blur: false,
               onPressed: _deleteHall,
             ),
-            const SizedBox(width: 8),
-            Switch(
-              value: widget.hall.isActive,
-              inactiveTrackColor: AppColors.backgroundDefault,
-              inactiveThumbColor: AppColors.backgroundDefault,
-              activeTrackColor: AppColors.success500,
-              onChanged: (value) {
-                context.read<TablesControlBloc>().add(
-                  TablesControlToggleHallAvailability(
-                    hallId: widget.hall.id,
-                    isActive: value,
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
+          const SizedBox(width: 10),
+          DsSwitch(
+            value: widget.hall.isActive,
+            onChanged: (value) {
+              context.read<TablesControlBloc>().add(
+                TablesControlToggleHallAvailability(
+                  hallId: widget.hall.id,
+                  isActive: value,
+                ),
+              );
+            },
+          ),
+        ],
       ),
+    );
+  }
+
+  void _startEditing() {
+    context.read<TablesControlBloc>().add(
+      TablesControlStartEditingHall(widget.hall.id),
     );
   }
 }
