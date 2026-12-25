@@ -7456,4 +7456,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ordersGlassCourierPaid => 'Courier paid';
+
+  @override
+  String get orderTilesSplit => 'Split';
+
+  @override
+  String get orderTilesNote => 'Note';
+
+  @override
+  String get orderTilesCancel => 'Cancel';
+
+  @override
+  String get orderTilesRefuse => 'Refuse';
+
+  @override
+  String get orderTilesNotTaken => 'Not taken';
+
+  @override
+  String get orderTilesCourier => 'Courier';
+
+  @override
+  String get orderTilesCardReceived => 'Card paid';
+
+  @override
+  String get orderTilesDelivered => 'Delivered';
+
+  @override
+  String get orderTilesNoCourier => 'No courier yet';
+
+  @override
+  String get orderTilesPayNeedsBill => 'Print the bill first';
+
+  @override
+  String get orderTilesUnsavedTitle => 'Save the changes first';
+
+  @override
+  String get orderTilesUnsavedBody =>
+      'This action works with the order as it is saved. The changes on screen have not been saved yet.';
+
+  @override
+  String get orderTilesSaveAndGo => 'Save and continue';
+
+  @override
+  String get orderTilesSearch => 'Find a dish';
+
+  @override
+  String get orderTilesSearchNone => 'Nothing found';
+
+  @override
+  String get orderTilesSearchClose => 'Close search';
 }

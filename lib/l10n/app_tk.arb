@@ -2821,5 +2821,21 @@
   "ordersGlassHandOverTitle": "Sargyt № {number} berilsinmi?",
   "ordersGlassHandOverBody": "Paket myhmana berilýär. «Berildi» belligini kassada soň aýryp bolmaýar.",
   "ordersGlassPreorder": "Öňünden sargyt",
-  "ordersGlassCourierPaid": "Kurýer töledi"
+  "ordersGlassCourierPaid": "Kurýer töledi",
+  "orderTilesSplit": "Bölmek",
+  "orderTilesNote": "Bellik",
+  "orderTilesCancel": "Ýatyrmak",
+  "orderTilesRefuse": "Ret etmek",
+  "orderTilesNotTaken": "Almady",
+  "orderTilesCourier": "Kurýer",
+  "orderTilesCardReceived": "Kart alyndy",
+  "orderTilesDelivered": "Eltildi",
+  "orderTilesNoCourier": "Kurýer bellenmedi",
+  "orderTilesPayNeedsBill": "Ilki hasaby çap ediň",
+  "orderTilesUnsavedTitle": "Ilki üýtgetmeleri ýatda saklaň",
+  "orderTilesUnsavedBody": "Bu hereket sargydyň ýatda saklanan görnüşi bilen işleýär. Ekrandaky üýtgetmeler entek ýatda saklanmady.",
+  "orderTilesSaveAndGo": "Ýatda sakla we dowam et",
+  "orderTilesSearch": "Nahar gözle",
+  "orderTilesSearchNone": "Hiç zat tapylmady",
+  "orderTilesSearchClose": "Gözlegi ýap"
 }

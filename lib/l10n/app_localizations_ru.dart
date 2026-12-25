@@ -7526,4 +7526,53 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ordersGlassCourierPaid => 'Курьер оплатил';
+
+  @override
+  String get orderTilesSplit => 'Разделить';
+
+  @override
+  String get orderTilesNote => 'Заметка';
+
+  @override
+  String get orderTilesCancel => 'Отменить';
+
+  @override
+  String get orderTilesRefuse => 'Отказать';
+
+  @override
+  String get orderTilesNotTaken => 'Не взял';
+
+  @override
+  String get orderTilesCourier => 'Курьер';
+
+  @override
+  String get orderTilesCardReceived => 'Карта получена';
+
+  @override
+  String get orderTilesDelivered => 'Доставлен';
+
+  @override
+  String get orderTilesNoCourier => 'Курьер не назначен';
+
+  @override
+  String get orderTilesPayNeedsBill => 'Сначала напечатайте счёт';
+
+  @override
+  String get orderTilesUnsavedTitle => 'Сначала сохраните изменения';
+
+  @override
+  String get orderTilesUnsavedBody =>
+      'Это действие работает с заказом, как он сохранён. Правки на экране ещё не сохранены.';
+
+  @override
+  String get orderTilesSaveAndGo => 'Сохранить и продолжить';
+
+  @override
+  String get orderTilesSearch => 'Поиск блюда';
+
+  @override
+  String get orderTilesSearchNone => 'Ничего не найдено';
+
+  @override
+  String get orderTilesSearchClose => 'Закрыть поиск';
 }

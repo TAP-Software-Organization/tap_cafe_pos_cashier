@@ -7353,4 +7353,53 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get ordersGlassCourierPaid => 'Kurýer töledi';
+
+  @override
+  String get orderTilesSplit => 'Bölmek';
+
+  @override
+  String get orderTilesNote => 'Bellik';
+
+  @override
+  String get orderTilesCancel => 'Ýatyrmak';
+
+  @override
+  String get orderTilesRefuse => 'Ret etmek';
+
+  @override
+  String get orderTilesNotTaken => 'Almady';
+
+  @override
+  String get orderTilesCourier => 'Kurýer';
+
+  @override
+  String get orderTilesCardReceived => 'Kart alyndy';
+
+  @override
+  String get orderTilesDelivered => 'Eltildi';
+
+  @override
+  String get orderTilesNoCourier => 'Kurýer bellenmedi';
+
+  @override
+  String get orderTilesPayNeedsBill => 'Ilki hasaby çap ediň';
+
+  @override
+  String get orderTilesUnsavedTitle => 'Ilki üýtgetmeleri ýatda saklaň';
+
+  @override
+  String get orderTilesUnsavedBody =>
+      'Bu hereket sargydyň ýatda saklanan görnüşi bilen işleýär. Ekrandaky üýtgetmeler entek ýatda saklanmady.';
+
+  @override
+  String get orderTilesSaveAndGo => 'Ýatda sakla we dowam et';
+
+  @override
+  String get orderTilesSearch => 'Nahar gözle';
+
+  @override
+  String get orderTilesSearchNone => 'Hiç zat tapylmady';
+
+  @override
+  String get orderTilesSearchClose => 'Gözlegi ýap';
 }

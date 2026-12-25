@@ -12995,6 +12995,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Courier paid'**
   String get ordersGlassCourierPaid;
+
+  /// No description provided for @orderTilesSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get orderTilesSplit;
+
+  /// No description provided for @orderTilesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get orderTilesNote;
+
+  /// No description provided for @orderTilesCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get orderTilesCancel;
+
+  /// No description provided for @orderTilesRefuse.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuse'**
+  String get orderTilesRefuse;
+
+  /// No description provided for @orderTilesNotTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Not taken'**
+  String get orderTilesNotTaken;
+
+  /// No description provided for @orderTilesCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier'**
+  String get orderTilesCourier;
+
+  /// No description provided for @orderTilesCardReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Card paid'**
+  String get orderTilesCardReceived;
+
+  /// No description provided for @orderTilesDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get orderTilesDelivered;
+
+  /// No description provided for @orderTilesNoCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'No courier yet'**
+  String get orderTilesNoCourier;
+
+  /// No description provided for @orderTilesPayNeedsBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the bill first'**
+  String get orderTilesPayNeedsBill;
+
+  /// No description provided for @orderTilesUnsavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the changes first'**
+  String get orderTilesUnsavedTitle;
+
+  /// No description provided for @orderTilesUnsavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This action works with the order as it is saved. The changes on screen have not been saved yet.'**
+  String get orderTilesUnsavedBody;
+
+  /// No description provided for @orderTilesSaveAndGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and continue'**
+  String get orderTilesSaveAndGo;
+
+  /// No description provided for @orderTilesSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a dish'**
+  String get orderTilesSearch;
+
+  /// No description provided for @orderTilesSearchNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get orderTilesSearchNone;
+
+  /// No description provided for @orderTilesSearchClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get orderTilesSearchClose;
 }
 
 class _AppLocalizationsDelegate

@@ -267,8 +267,11 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
         GlassActionTile.wide(
           label: l10n.debtOrder,
           icon: Icons.receipt_long_outlined,
-          onPressed: () =>
-              showOrderViewSheet(context, orderId: selected.orderId),
+          onPressed: () => showOrderViewSheet(
+            context,
+            orderId: selected.orderId,
+            backLabel: l10n.debtsTab,
+          ),
         ),
     ];
 

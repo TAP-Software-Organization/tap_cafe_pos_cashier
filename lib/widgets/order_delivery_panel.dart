@@ -169,6 +169,16 @@ abstract final class DeliveryMoves {
   static bool offersAssign(CourierDelivery delivery, bool canAssign) =>
       canAssign && !delivery.hasCourier;
 
+  /// Сменить или снять курьера можно, пока он не уехал: дальше доставка
+  /// его, а что случится — придёт синхронизацией.
+  static bool offersReassign(CourierDelivery delivery, bool canAssign) {
+    final status = delivery.status;
+    return canAssign &&
+        delivery.hasCourier &&
+        status != null &&
+        status.isBeforeTheRoad;
+  }
+
   /// «Курьер оплатил» есть, пока курьеру есть что отдать.
   static bool offersCourierPaid(PosOrder order) =>
       DeliveryMoney.of(order).toPay > 0;
@@ -238,11 +248,31 @@ abstract final class DeliveryMoves {
   }
 
   /// Выбрать курьера из шторки и назначить его на заказ.
-  static Future<void> pickCourier(BuildContext context, String orderId) async {
+  ///
+  /// С [order] окно показывает сам заказ: кто везёт сейчас, суммы поездки и
+  /// чек; «Снять с заказа» в нём есть при том же условии, что и кнопка
+  /// панели ([offersReassign]), и шлёт то же событие. [backLabel] — куда
+  /// вернёт кнопка в полосе окна.
+  static Future<void> pickCourier(
+    BuildContext context,
+    String orderId, {
+    PosOrder? order,
+    String? backLabel,
+  }) async {
     final bloc = context.read<CouriersBloc>();
+    final delivery = bloc.state.deliveryFor(orderId);
+    final canAssign =
+        context.read<AuthProvider>().user?.canAssignDeliveries ?? false;
     final courierId = await showAssignCourierDrawer(
       context: context,
       couriers: bloc.state.assignable,
+      order: order,
+      delivery: order == null ? null : delivery,
+      onUnassign:
+          order != null && delivery != null && offersReassign(delivery, canAssign)
+          ? () => bloc.add(CouriersUnassign(orderId))
+          : null,
+      backLabel: backLabel,
     );
     if (courierId == null) return;
     bloc.add(CouriersAssign(orderId: orderId, courierId: courierId));
@@ -356,11 +386,15 @@ class OrderDeliveryPanel extends StatefulWidget {
     required this.order,
     required this.stage,
     required this.couriers,
+    this.backLabel,
   });
 
   final PosOrder order;
   final DeliveryStage stage;
   final CouriersState couriers;
+
+  /// Куда вернёт окно курьера, открытое из панели; null — «Заказы».
+  final String? backLabel;
 
   @override
   State<OrderDeliveryPanel> createState() => _OrderDeliveryPanelState();
@@ -730,10 +764,9 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
         ),
       ];
     }
-    final status = delivery.status;
     // Once the courier has set off the run is theirs; whatever happens next
     // arrives by sync.
-    if (status == null || !status.isBeforeTheRoad) return const [];
+    if (!DeliveryMoves.offersReassign(delivery, canAssign)) return const [];
     return [
       const SizedBox(height: AppSpace.s2),
       _button(
@@ -1072,9 +1105,14 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     final money = DeliveryMoney.of(_order);
     final previous = bloc.state.deliveryFor(_order.id)?.courier;
 
+    // Снять курьера здесь нечем: сорванную доставку передают только через
+    // возврат денег первому.
     final courierId = await showAssignCourierDrawer(
       context: context,
       couriers: bloc.state.assignable,
+      order: _order,
+      delivery: bloc.state.deliveryFor(_order.id),
+      backLabel: widget.backLabel ?? l10n.orders,
     );
     if (courierId == null || !mounted) return;
 
@@ -1097,7 +1135,12 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     bloc.add(CouriersAssign(orderId: _order.id, courierId: courierId));
   }
 
-  Future<void> _pickCourier() => DeliveryMoves.pickCourier(context, _order.id);
+  Future<void> _pickCourier() => DeliveryMoves.pickCourier(
+    context,
+    _order.id,
+    order: _order,
+    backLabel: widget.backLabel ?? l10nOfRead(context).orders,
+  );
 }
 
 /// Тон старого значка состояния — видом чипа «Стекла».

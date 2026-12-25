@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../blocs/couriers/couriers_bloc.dart';
+import '../blocs/couriers/couriers_event.dart';
+import '../blocs/couriers/couriers_state.dart';
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
 import '../models/cart_item.dart';
@@ -20,12 +23,15 @@ import '../utils/order_line_payload.dart';
 import '../utils/phone_input_formatter.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
+import '../widgets/courier_labels.dart';
+import '../widgets/delivery_stage.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/glass_order_parts.dart';
 import '../widgets/menu_cart_sidebar.dart' show orderTypeLabel;
 import '../widgets/menu_picker.dart';
-import '../widgets/move_order_drawer.dart';
-import '../widgets/order_service_picker.dart';
+import '../widgets/order_actions.dart';
+import '../widgets/order_delivery_panel.dart';
+import '../widgets/orders_glass_dialog.dart';
 import '../widgets/product_detail_drawer.dart';
 
 /// Решение кассира о строке, которую снимают с заказа после кухни.
@@ -97,6 +103,23 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   /// ничего не готовили, никому не говорили, спросить не у кого.
   final Map<String, LineCancel?> _removals = {};
 
+  // Что из сведений сейчас лежит на коробке. Сначала — то, с чем экран
+  // открыли; после «Сохранить и продолжить» — то, что только что уехало:
+  // экран при этом остаётся открытым, и сравнивать правки надо уже с этим.
+  late String _phoneWas = widget.order.customerPhone ?? '';
+  late String _addressWas = widget.order.deliveryAddress ?? '';
+  late String _noteWas = (widget.order.note ?? '').trim();
+  late int? _regionWasId = widget.order.deliveryRegionId;
+  late bool? _feeToCafeWas = widget.order.deliveryFeeToCafe;
+
+  /// Тариф службы своей ценой не был: снимут район — поездка снова по цене
+  /// ресторана, и поле должно быть пустым.
+  late String _priceWas = deliveryPriceText(
+    widget.order.deliveryFee > 0 && widget.order.deliveryRegionId == null
+        ? widget.order.deliveryFee
+        : null,
+  );
+
   late final TextEditingController _phone = TextEditingController(
     text: turkmenPhoneDisplay(widget.order.customerPhone ?? ''),
   );
@@ -138,28 +161,39 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           name: widget.order.deliveryRegion ?? '',
           fee: widget.order.deliveryFee,
         );
-  bool get _wasByService => widget.order.deliveryRegionId != null;
-  bool get _regionChanged => _region?.id != widget.order.deliveryRegionId;
+  bool get _wasByService => _regionWasId != null;
+  bool get _regionChanged => _region?.id != _regionWasId;
 
   bool get _feeToCafeChanged =>
       _region == null &&
       !_wasByService &&
       _feeToCafe != null &&
-      _feeToCafe != widget.order.deliveryFeeToCafe;
+      _feeToCafe != _feeToCafeWas;
 
-  /// Тариф службы своей ценой не был: снимут район — поездка снова по цене
-  /// ресторана, и поле должно быть пустым.
-  String get _priceWas => deliveryPriceText(
-    widget.order.deliveryFee > 0 && !_wasByService
-        ? widget.order.deliveryFee
-        : null,
-  );
+  /// Заказ, каким его видели в списке последний раз. Сначала — снимок, с
+  /// которым экран открыли.
+  late PosOrder _lastSeen = widget.order;
 
   /// Заказ, какой он сейчас на коробке: услуга и пересадка уезжают своими
   /// панелями сразу, и экран должен показывать их, а не снимок, с которым
   /// его открыли.
-  PosOrder get _order =>
-      context.watch<OrderProvider>().orderById(widget.order.id) ?? widget.order;
+  PosOrder get _order => _lastSeen =
+      context.watch<OrderProvider>().orderById(widget.order.id) ?? _lastSeen;
+
+  /// То же из обработчика нажатия — без подписки.
+  PosOrder get _orderNow => _lastSeen =
+      context.read<OrderProvider>().orderById(widget.order.id) ?? _lastSeen;
+
+  /// Идёт ход доставки с деньгами (оплата курьера, «Доставлен»): пока бокс
+  /// не ответил, второй ход не начинается.
+  bool _moveBusy = false;
+
+  /// Чем кончился последний ход с деньгами, если он не прошёл. Написано в
+  /// чеке и само не исчезает: это деньги.
+  String? _moveError;
+
+  /// У бокса уже спросили, кто везёт этот заказ.
+  bool _askedCourier = false;
 
   @override
   void dispose() {
@@ -303,28 +337,26 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
 
   String? get _phoneDiff {
     final now = turkmenPhoneOrPartial(_phone.text);
-    final was = widget.order.customerPhone ?? '';
-    return now == was ? null : now;
+    return now == _phoneWas ? null : now;
   }
 
   String? get _addressDiff {
     final now = _address.text.trim();
-    final was = widget.order.deliveryAddress ?? '';
-    return now == was ? null : now;
+    return now == _addressWas ? null : now;
   }
 
   String? get _noteDiff {
     final now = _note.text.trim();
-    final was = (widget.order.note ?? '').trim();
-    return now == was ? null : now;
+    return now == _noteWas ? null : now;
   }
 
   bool get _priceChanged => _region == null && _price.text.trim() != _priceWas;
 
   /// Пересадка уезжает сразу. Перевели без стола — экран теперь про заказ
   /// этого вида; сели за стол — про заказ в зале.
-  Future<void> _openMove(PosOrder order) async {
-    final kind = await showMoveOrderDrawer(context, order: order);
+  Future<void> _openMove(OrderActions actions) async {
+    final order = actions.order;
+    final kind = await actions.move();
     if (!mounted) return;
     final now = OrderType.fromString(
       context.read<OrderProvider>().orderById(order.id)?.orderType ??
@@ -367,19 +399,31 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     return left;
   }
 
+  /// «Сохранить»: всё уезжает на коробку, и экран закрывается.
   Future<void> _save() async {
     final l10n = l10nOfRead(context);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    if (!await _persist() || !mounted) return;
+    navigator.pop();
+    messenger.showSnackBar(SnackBar(content: Text(l10n.orderSaved)));
+  }
+
+  /// Отправить правки на коробку. true — уехало всё, и экран с этой минуты
+  /// сравнивает правки с тем, что уехало; false — отказ сказан кассиру,
+  /// несделанное осталось на экране.
+  Future<bool> _persist() async {
+    final l10n = l10nOfRead(context);
+    final messenger = ScaffoldMessenger.of(context);
     final provider = context.read<OrderProvider>();
     final orderId = widget.order.id;
 
     // Не через `_order`: тот слушает провайдера, а здесь мы уже не строим
     // дерево, а отвечаем на нажатие.
-    final order = provider.orderById(orderId) ?? widget.order;
+    final order = _orderNow;
     if (_linesLeft(order) == 0) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.orderMustKeepADish)));
-      return;
+      return false;
     }
 
     final items = _added.map(orderLineToJson).whereType<Map<String, dynamic>>();
@@ -387,7 +431,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       // Блюдо, которого каталог больше не знает, кухня не приготовит, а
       // бокс не оценит. Лучше сказать, чем сохранить заказ наполовину.
       messenger.showSnackBar(SnackBar(content: Text(l10n.menuDishGoneHint)));
-      return;
+      return false;
     }
 
     if (_type == OrderType.delivery &&
@@ -396,7 +440,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.deliveryRegionNeedsPhone)),
       );
-      return;
+      return false;
     }
 
     setState(() => _saving = true);
@@ -477,11 +521,21 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       }
 
       await provider.fetchOrders();
-      if (!mounted) return;
-      navigator.pop();
-      messenger.showSnackBar(SnackBar(content: Text(l10n.orderSaved)));
+      if (!mounted) return true;
+      setState(() {
+        _saving = false;
+        // Уехало всё: дальше правки считаются от этого.
+        _typeWas = _type;
+        _phoneWas = turkmenPhoneOrPartial(_phone.text);
+        _addressWas = _address.text.trim();
+        _noteWas = _note.text.trim();
+        _regionWasId = _region?.id;
+        _feeToCafeWas = _feeToCafe;
+        _priceWas = _region == null ? _price.text.trim() : '';
+      });
+      return true;
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _saving = false);
       // Словами коробки: кассир читает отказ, а не имя класса. И подольше
       // обычного: за четыре секунды отказ читают не всегда, а набранное
@@ -496,8 +550,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       // чтобы экран не спорил с коробкой. Несделанное остаётся на экране:
       // кассир поправит и нажмёт «Сохранить» ещё раз.
       await provider.fetchOrders();
-      if (!mounted) return;
-      setState(() {});
+      if (mounted) setState(() {});
+      return false;
     }
   }
 
@@ -509,14 +563,228 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         context.watch<AuthProvider>().user?.canCreateOrders ?? false;
     final g = GlassLayout.of(context);
 
-    return PopScope(
+    Widget screen(CouriersState? couriers) => PopScope(
       // Системная «назад» при открытой панели «Детали» закрывает панель.
       canPop: !_detailsOpen,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _detailsOpen) setState(() => _detailsOpen = false);
       },
-      child: _screen(context, l10n, order, canCreate, g),
+      child: _screen(
+        context,
+        l10n,
+        order,
+        canCreate,
+        g,
+        _actionsOf(order, couriers, l10n, watch: true),
+      ),
     );
+
+    // Кто везёт доставку, знает блок курьеров: от него — стадия, плитка
+    // «Курьер» и ход с деньгами. Остальным заказам он не нужен.
+    if (!_isDelivery(order)) return screen(null);
+    _askWhoCarries();
+    return BlocBuilder<CouriersBloc, CouriersState>(
+      builder: (_, couriers) => screen(couriers),
+    );
+  }
+
+  static bool _isDelivery(PosOrder order) =>
+      order.orderType.toUpperCase() == 'DELIVERY';
+
+  void _askWhoCarries() {
+    if (_askedCourier) return;
+    _askedCourier = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<CouriersBloc>().add(CouriersLoadForOrder(widget.order.id));
+    });
+  }
+
+  // ─── действия над заказом ───────────────────────────────────────────────
+
+  /// Действия и условия их доступности — те же, что у карточки заказа и
+  /// строк списков ([OrderActions]). Стадия и курьеры — только у доставки,
+  /// которую бокс ведёт с оплатой курьером.
+  OrderActions _actionsOf(
+    PosOrder order,
+    CouriersState? couriers,
+    AppLocalizations l10n, {
+    required bool watch,
+  }) {
+    final staged = couriers != null && isCourierPrepayDelivery(order);
+    final stage = staged
+        ? deliveryStage(order, couriers.deliveryFor(order.id))
+        : null;
+    // Окна действий возвращают сюда, на экран заказа.
+    final backLabel = l10n.payGlassToOrder;
+    return watch
+        ? OrderActions.watch(
+            context,
+            order,
+            stage: stage,
+            couriers: staged ? couriers : null,
+            backLabel: backLabel,
+          )
+        : OrderActions(
+            context,
+            order,
+            stage: stage,
+            couriers: staged ? couriers : null,
+            backLabel: backLabel,
+          );
+  }
+
+  /// То же для обработчика нажатия: по заказу, какой он на коробке сейчас.
+  OrderActions _actionsNow() {
+    final order = _orderNow;
+    return _actionsOf(
+      order,
+      _isDelivery(order) ? context.read<CouriersBloc>().state : null,
+      l10nOfRead(context),
+      watch: false,
+    );
+  }
+
+  /// Стадии, на которых панель доставки даёт сменить или снять курьера.
+  static const _reassignStages = <DeliveryStage>{
+    DeliveryStage.noCourier,
+    DeliveryStage.cooking,
+    DeliveryStage.courierToPay,
+    DeliveryStage.paidOnline,
+  };
+
+  /// «Курьер» нажимается: назначить — там же, где это предлагает панель
+  /// доставки ([OrderActions.canAssignCourier]); сменить или снять — пока
+  /// курьер не уехал ([DeliveryMoves.offersReassign]). У доставки старого
+  /// бокса — как в блоке курьера карточки: заказ принят и не закрыт.
+  bool _canPickCourier(OrderActions actions) {
+    final order = actions.order;
+    if (!_isDelivery(order)) return false;
+    final couriers = context.read<CouriersBloc>().state;
+    final run = couriers.deliveryFor(order.id);
+    if (!couriers.knows(order.id) || run == null || couriers.isSaving) {
+      return false;
+    }
+    final mayReassign = DeliveryMoves.offersReassign(
+      run,
+      actions.mayAssignCourier,
+    );
+    if (actions.isStagedDelivery) {
+      return actions.canAssignCourier ||
+          (actions.hasLiveActions &&
+              actions.showsDeliveryPanel &&
+              _reassignStages.contains(actions.stage) &&
+              mayReassign);
+    }
+    return actions.mayAssignCourier &&
+        !actions.isSettled &&
+        order.readyForCourier &&
+        (!run.hasCourier || mayReassign);
+  }
+
+  /// Сколько живых порций в заказе — по этому видно, что его разделили.
+  static int _units(PosOrder order) => order.items
+      .where((item) => !item.isCancelled)
+      .fold(0, (sum, item) => sum + item.quantity);
+
+  /// Действие плитки. Действия работают с заказом, как он сохранён на
+  /// коробке, поэтому при несохранённых правках сначала вопрос: сохранить и
+  /// продолжить или остаться. Молча поверх несохранённого не делается
+  /// ничего — ни счёт, ни оплата, ни отмена.
+  ///
+  /// [can] проверяется ещё раз после сохранения: сохранённое могло снять
+  /// действие (счёт аннулирован — оплаты нет). После действия экран ведёт
+  /// себя как карточка в списке: заказ закрыт, отменён, ушёл из списка или
+  /// разделён — экран закрывается туда, откуда открыт; иначе показывает
+  /// заказ, каким он стал.
+  Future<void> _act(
+    bool Function(OrderActions actions) can,
+    Future<void> Function(OrderActions actions) go,
+  ) async {
+    if (_saving || _moveBusy) return;
+    if (_changed) {
+      final l10n = l10nOfRead(context);
+      final save = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => OrdersGlassDialog(
+          title: l10n.orderTilesUnsavedTitle,
+          width: 460,
+          actions: [
+            GlassPill(
+              key: const ValueKey('order-unsaved-cancel'),
+              label: l10n.cancel,
+              expand: true,
+              blur: false,
+              onPressed: () => Navigator.of(dialog).pop(false),
+            ),
+            GlassPill(
+              key: const ValueKey('order-unsaved-save'),
+              label: l10n.orderTilesSaveAndGo,
+              tone: GlassPillTone.selected,
+              expand: true,
+              blur: false,
+              horizontalPadding: 10,
+              onPressed: () => Navigator.of(dialog).pop(true),
+            ),
+          ],
+          child: Text(
+            l10n.orderTilesUnsavedBody,
+            style: AppStyle.label.copyWith(
+              color: AppColors.ink2,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      );
+      if (save != true || !mounted) return;
+      if (!_canSave) {
+        // Доставке без адреса сохраняться некуда — как и по «Сохранить».
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.orderGlassEnterAddress)),
+        );
+        return;
+      }
+      if (!await _persist() || !mounted) return;
+    }
+
+    final provider = context.read<OrderProvider>();
+    final id = widget.order.id;
+    final before = provider.orderById(id);
+    final actions = _actionsNow();
+    if (!can(actions)) {
+      setState(() {});
+      return;
+    }
+    await go(actions);
+    if (!mounted) return;
+
+    final now = provider.orderById(id);
+    final gone = before != null && now == null;
+    final split = before != null && now != null && _units(now) < _units(before);
+    if (gone || split || (now?.isSettled ?? false)) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {});
+  }
+
+  /// Ход доставки с деньгами: под «занято», отказ — словами в чеке, сразу,
+  /// до перечитывания списка (см. [DeliveryMoves.attempt]).
+  Future<bool> _runMove(Future<void> Function() action) async {
+    if (!mounted) return false;
+    setState(() {
+      _moveBusy = true;
+      _moveError = null;
+    });
+    final error = await DeliveryMoves.attempt(
+      context,
+      action,
+      onRefused: (message) {
+        if (mounted) setState(() => _moveError = message);
+      },
+    );
+    if (mounted) setState(() => _moveBusy = false);
+    return error == null;
   }
 
   Widget _screen(
@@ -525,7 +793,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     PosOrder order,
     bool canCreate,
     GlassLayout g,
+    OrderActions actions,
   ) {
+    final guest = order.customerName?.trim() ?? '';
     return GlassBackground(
       child: Scaffold(
         key: _scaffoldKey,
@@ -582,8 +852,29 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   ].join(' · '),
                   backLabel: l10n.orders,
                   onBack: () => Navigator.of(context).pop(),
-                  // Только посмотреть: смена и часы. Ни кнопок, ни опроса сети.
-                  actions: const [GlassShiftNote(), GlassClock()],
+                  actions: [
+                    // Имя гостя — таблеткой в полосе, как на макете стола.
+                    // На закрытом счёте имя не правят, и таблетки нет.
+                    if (actions.canEditGuestName)
+                      GlassPill(
+                        key: const ValueKey('order-tile-guest'),
+                        label: guest.isEmpty ? l10n.orderAddGuestName : guest,
+                        icon: Icons.person_outline,
+                        height: AppLayout.touchMin,
+                        horizontalPadding: 14,
+                        blur: false,
+                        onPressed: _saving || _moveBusy
+                            ? null
+                            : () => _act(
+                                (a) => a.canEditGuestName,
+                                (a) => a.editGuestName(),
+                              ),
+                      ),
+                    // Только посмотреть: смена и часы. Ни кнопок, ни опроса
+                    // сети.
+                    const GlassShiftNote(),
+                    const GlassClock(),
+                  ],
                 ),
                 Expanded(
                   child: Row(
@@ -627,12 +918,12 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                       SizedBox(width: g.screenPad),
                       SizedBox(
                         width: g.checkWidth,
-                        child: _check(context, order),
+                        child: _check(context, order, actions),
                       ),
                       SizedBox(width: g.screenPad),
                       SizedBox(
                         width: g.actionTileWidth,
-                        child: _actions(context, order),
+                        child: _tiles(context, order, actions),
                       ),
                     ],
                   ),
@@ -645,12 +936,42 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     );
   }
 
-  /// Правая колонка: «Детали» и то, что уезжает своими панелями сразу, мимо
-  /// «Сохранить», — и возврат внизу.
-  Widget _actions(BuildContext context, PosOrder order) {
+  /// Правая колонка — действия над заказом плитками, как на макетах
+  /// `GlassOrder`, `GlassOrderTakeaway`, `GlassOrderCourier`, и возврат внизу.
+  ///
+  /// Видна плитка, когда действие у такого заказа есть (`offers…`),
+  /// нажимается — когда его можно сделать сейчас (`can…`); всё это и сами
+  /// действия — в [OrderActions], общем с карточкой заказа.
+  Widget _tiles(BuildContext context, PosOrder order, OrderActions actions) {
     final l10n = l10nOf(context);
-    final canCancel =
-        context.watch<AuthProvider>().user?.canCancelOrders ?? false;
+    // Вид заказа — какой он на коробке, а не выбранный в «Деталях».
+    final kind = _typeWas;
+    final isTable = kind == OrderType.dineIn;
+    final isDelivery = _isDelivery(order);
+    final busy = _saving || _moveBusy;
+
+    Widget tile(
+      String key,
+      String label,
+      IconData icon,
+      bool Function(OrderActions actions) can,
+      Future<void> Function(OrderActions actions) go, {
+      GlassTileTone tone = GlassTileTone.glass,
+    }) => GlassActionTile(
+      key: ValueKey(key),
+      label: label,
+      icon: icon,
+      tone: tone,
+      onPressed: !busy && can(actions) ? () => _act(can, go) : null,
+    );
+
+    final split = tile(
+      'order-tile-split',
+      l10n.orderTilesSplit,
+      Icons.call_split,
+      (a) => a.canSplit,
+      (a) => a.split(),
+    );
 
     return GlassActionColumn(
       bottom: GlassActionTile(
@@ -660,31 +981,119 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         onPressed: () => Navigator.of(context).pop(),
       ),
       children: [
-        GlassActionTile(
-          key: const ValueKey('order-glass-details'),
-          label: l10n.orderGlassDetails,
-          icon: Icons.tune,
-          tone: _detailsOpen ? GlassTileTone.selected : GlassTileTone.glass,
-          onPressed: () => setState(() => _detailsOpen = !_detailsOpen),
+        // «Счёт»: первый раз, остаток или повторно — спрашивает окно.
+        tile(
+          'order-tile-bill',
+          isTable ? l10n.ordersGlassBill : l10n.ordersGlassReceipt,
+          Icons.print_outlined,
+          (a) => a.canPrintBill,
+          (a) => a.printBill(),
         ),
-        // Услуга и пересадка остаются своими панелями: у каждой свой
-        // разговор — за что берут деньги и какой стол свободен.
-        GlassActionTile(
-          key: const ValueKey('order-glass-service'),
-          label: l10n.orderServiceAdd,
-          icon: Icons.add,
-          onPressed: _saving ? null : () => _openServices(context, order),
-        ),
+        // Главный ход доставки — тот же, что в панели доставки карточки:
+        // на стадии он один.
+        if (actions.offersCourierPaid)
+          tile(
+            'order-tile-courier-paid',
+            l10n.ordersGlassCourierPaid,
+            Icons.payments_outlined,
+            (a) => a.canCourierPaid,
+            (a) => a.courierPaid(_runMove),
+          ),
+        if (actions.offersCardReceived)
+          tile(
+            'order-tile-card-received',
+            l10n.orderTilesCardReceived,
+            Icons.credit_card,
+            (a) => a.canCardReceived,
+            (a) => a.cardReceived(_runMove),
+          ),
+        if (actions.offersMarkDelivered)
+          tile(
+            'order-tile-delivered',
+            l10n.orderTilesDelivered,
+            Icons.check,
+            (a) => a.canMarkDelivered,
+            (a) => a.markDelivered(_runMove),
+          ),
+        // Пакет через стойку — только «с собой». Выданный остаётся на виду
+        // погашенным: видно, что уже отдали.
+        if (actions.offersHandOver)
+          tile(
+            'order-tile-hand-over',
+            order.handedOver ? l10n.orderHandedOver : l10n.handOverOrder,
+            Icons.check,
+            (a) => a.canHandOver,
+            (a) => a.handOver(),
+          ),
+        if (isDelivery)
+          tile(
+            'order-tile-courier',
+            l10n.orderTilesCourier,
+            Icons.local_shipping_outlined,
+            _canPickCourier,
+            (a) => a.assignCourier(),
+          ),
+        if (isTable) split,
         // Пересаживает тот, кому позволено распоряжаться заказом: это
         // была кнопка под тем же правом, и правом она и осталась.
         // 8 дек 2026: и заказ без стола — за стол, и со стола — в
         // «С собой», доставку или «Персонал».
-        if (canCancel)
+        if (actions.mayCancel)
+          tile(
+            'order-glass-move',
+            isTable ? l10n.moveOrder : l10n.orderKind,
+            Icons.swap_horiz,
+            (a) => a.canMove,
+            _openMove,
+          ),
+        // Доставку не делят вовсе — плитки нет.
+        if (!isTable && !isDelivery) split,
+        tile(
+          'order-glass-service',
+          l10n.orderServiceAdd,
+          Icons.add,
+          (a) => a.canAddService,
+          (a) => a.addService(),
+        ),
+        // «Заметка» открывает ту же панель, что строка комментария в чеке.
+        // У заказов без стола её плитки на макете нет: там телефон, адрес
+        // и комментарий стоят строками с карандашом.
+        if (isTable)
           GlassActionTile(
-            key: const ValueKey('order-glass-move'),
-            label: l10n.moveOrder,
-            icon: Icons.swap_horiz,
-            onPressed: _saving ? null : () => _openMove(order),
+            key: const ValueKey('order-glass-details'),
+            label: l10n.orderTilesNote,
+            icon: Icons.chat_bubble_outline,
+            tone: _detailsOpen ? GlassTileTone.selected : GlassTileTone.glass,
+            onPressed: () => setState(() => _detailsOpen = !_detailsOpen),
+          ),
+        // Деньги на заказе есть — их можно снять.
+        if (actions.canVoidPayment)
+          tile(
+            'order-tile-void',
+            l10n.voidPaymentTitle,
+            Icons.undo,
+            (a) => a.canVoidPayment,
+            (a) => a.voidPayment(),
+          ),
+        // Отмена — красной подписью. Где обычной отмены у доставки уже нет
+        // (деньги курьера в кассе или он уехал), на её месте «Не взял».
+        if (actions.canMarkNotTaken)
+          tile(
+            'order-tile-not-taken',
+            l10n.orderTilesNotTaken,
+            Icons.close,
+            (a) => a.canMarkNotTaken,
+            (a) => a.markNotTaken(),
+            tone: GlassTileTone.danger,
+          )
+        else
+          tile(
+            'order-tile-cancel',
+            actions.canAccept ? l10n.orderTilesRefuse : l10n.orderTilesCancel,
+            Icons.close,
+            (a) => a.canCancel,
+            (a) => a.cancel(),
+            tone: GlassTileTone.danger,
           ),
       ],
     );
@@ -971,13 +1380,20 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   }
 
   /// Чек: сведения о заказе, его строки, дописанное — и итог с «Сохранить».
-  Widget _check(BuildContext context, PosOrder order) {
+  Widget _check(BuildContext context, PosOrder order, OrderActions actions) {
     final l10n = l10nOf(context);
     final lang = LanguageProvider.instance.lang;
     final canCancel =
         context.watch<AuthProvider>().user?.canCancelOrders ?? false;
     void openDetails() => setState(() => _detailsOpen = true);
     final isDelivery = _type == OrderType.delivery;
+    final busy = _saving || _moveBusy;
+    // Кто везёт — только у заказа, который на коробке уже доставка.
+    final run = _isDelivery(order)
+        ? context.read<CouriersBloc>().state.deliveryFor(order.id)
+        : null;
+    final runStatus = run?.status;
+    final stage = actions.stage;
     final phone = _phone.text.trim();
     final note = _note.text.trim();
     final address = _address.text.trim();
@@ -997,6 +1413,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
               padding: EdgeInsets.zero,
               children: [
                 GlassInfoRow(
+                  key: const ValueKey('order-glass-row-phone'),
                   icon: Icons.phone_outlined,
                   title: phone.isEmpty
                       ? l10n.orderGlassEnterPhone
@@ -1023,7 +1440,50 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   ),
                   const SizedBox(height: AppSpace.g2),
                 ],
+                // Кто везёт — строкой, как на макете `GlassOrderCourier`;
+                // касание — то же, что плитка «Курьер».
+                if (run != null) ...[
+                  GlassInfoRow(
+                    key: const ValueKey('order-glass-row-courier'),
+                    icon: Icons.local_shipping_outlined,
+                    title: run.courier == null
+                        ? l10n.orderTilesNoCourier
+                        : l10n.ordersGlassCourierIs(run.courier!.name),
+                    subtitle: run.hasCourier && runStatus != null
+                        ? deliveryStatusLabel(context, runStatus)
+                        : null,
+                    onTap: !busy && _canPickCourier(actions)
+                        ? () => _act(_canPickCourier, (a) => a.assignCourier())
+                        : null,
+                  ),
+                  const SizedBox(height: AppSpace.g2),
+                ],
+                // Сорванная доставка — выбор из двух («Еда вернулась» или
+                // «Передать другому»), одной плиткой его не сказать: здесь
+                // та же панель, что в карточке заказа. При несохранённых
+                // правках она сначала просит сохранить.
+                if (stage == DeliveryStage.failed && actions.couriers != null) ...[
+                  Stack(
+                    children: [
+                      OrderDeliveryPanel(
+                        order: order,
+                        stage: stage!,
+                        couriers: actions.couriers!,
+                        backLabel: l10n.payGlassToOrder,
+                      ),
+                      if (_changed)
+                        Positioned.fill(
+                          child: GestureDetector(
+                            key: const ValueKey('order-failed-guard'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _act((_) => false, (_) async {}),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
                 GlassInfoRow(
+                  key: const ValueKey('order-glass-row-note'),
                   icon: Icons.chat_bubble_outline,
                   title: note.isEmpty ? l10n.orderGlassNoComment : note,
                   onTap: openDetails,
@@ -1092,45 +1552,134 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                     value: Money.addition(_addedTotal),
                     tone: AppColors.tintInk,
                   ),
-                GlassTotalRow(
-                  label: l10n.total,
-                  value: Money.format(order.total),
+                // Откуда на заказе деньги — окно с платежами, как по
+                // касанию суммы в карточке заказа.
+                InkWell(
+                  key: const ValueKey('order-tile-money'),
+                  borderRadius: BorderRadius.circular(AppRadius.inner),
+                  onTap: actions.showMoney,
+                  child: GlassTotalRow(
+                    label: l10n.total,
+                    value: Money.format(order.total),
+                  ),
                 ),
               ],
             ),
           ),
+          if (_moveError != null) ...[
+            const SizedBox(height: AppSpace.g3),
+            Row(
+              key: const ValueKey('order-tile-error'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 1),
+                  child: GlassGlyph(
+                    GlassIcons.alert,
+                    size: 14,
+                    color: AppColors.tintInk,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    _moveError!,
+                    style: AppStyle.caption.copyWith(color: AppColors.tintInk),
+                  ),
+                ),
+              ],
+            ),
+          ],
           // Пока открыта панель «Детали», красная кнопка на экране — её
-          // «Готово»; «Сохранить» возвращается вместе с меню.
+          // «Готово»; главная кнопка чека возвращается вместе с меню.
           if (!_detailsOpen) ...[
             ..._typeNotes(context, order),
             const SizedBox(height: AppSpace.g4),
-            GlassPrimaryButton(
-              key: const ValueKey('order-glass-save'),
-              label: l10n.save,
-              icon: Icons.check,
-              busy: _saving,
-              onPressed: _canSave && !_saving ? _save : null,
-            ),
+            _mainButton(context, order, actions),
           ],
         ],
       ),
     );
   }
 
-  Future<void> _openServices(BuildContext context, PosOrder order) async {
-    final provider = context.read<OrderProvider>();
-    final changed = await showOrderServicePicker(
-      context,
-      orderId: order.id,
-      applied: {
-        for (final row in order.serviceCharges)
-          if (row.serviceChargeId.isNotEmpty) row.serviceChargeId,
-      },
-      note: order.serviceNote,
-      tableId: order.tableId,
+  /// Главная кнопка чека — единственная красная на экране, как на макетах
+  /// `GlassOrder` («На кухню») и `GlassOrderPay` («Оплатить»).
+  ///
+  /// Есть несохранённые правки — «Сохранить». Иначе следующий шаг заказа:
+  /// «Принять» у заказа, на который ещё не ответили; принять дозаказ гостя;
+  /// «Оплатить» — там же, где эта кнопка есть у карточки заказа
+  /// (`offersPay`), и нажимается при том же условии (`canPay`: у обычного
+  /// заказа — после счёта). Нечего делать — погашенная «Сохранить».
+  Widget _mainButton(
+    BuildContext context,
+    PosOrder order,
+    OrderActions actions,
+  ) {
+    final l10n = l10nOf(context);
+    final busy = _saving || _moveBusy;
+
+    Widget save() => GlassPrimaryButton(
+      key: const ValueKey('order-glass-save'),
+      label: l10n.save,
+      icon: Icons.check,
+      busy: _saving,
+      onPressed: _canSave && !_saving ? _save : null,
     );
-    if (!changed) return;
-    await provider.fetchOrders();
+
+    if (_changed) return save();
+    if (actions.canAccept) {
+      return GlassPrimaryButton(
+        key: const ValueKey('order-glass-accept'),
+        label: l10n.accept,
+        sub: Money.format(order.total),
+        icon: Icons.check,
+        onPressed: busy
+            ? null
+            : () => _act((a) => a.canAccept, (a) => a.accept()),
+      );
+    }
+    if (actions.canAcceptNewItems) {
+      return GlassPrimaryButton(
+        key: const ValueKey('order-glass-accept-items'),
+        label: l10n.acceptNewItems,
+        icon: Icons.check,
+        onPressed: busy
+            ? null
+            : () =>
+                  _act((a) => a.canAcceptNewItems, (a) => a.acceptNewItems()),
+      );
+    }
+    if (actions.offersPay) {
+      final pay = GlassPrimaryButton(
+        key: const ValueKey('order-glass-pay'),
+        label: l10n.payOrder,
+        sub: Money.format(order.amountDue),
+        icon: Icons.credit_card,
+        onPressed: !busy && actions.canPay
+            ? () => _act((a) => a.canPay, (a) => a.pay())
+            : null,
+      );
+      if (actions.canPay) return pay;
+      // Сначала счёт, потом оплата — и сказано, чего кнопка ждёт.
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.orderTilesPayNeedsBill,
+            key: const ValueKey('order-glass-pay-hint'),
+            textAlign: TextAlign.center,
+            style: AppStyle.caption.copyWith(
+              color: AppColors.ink3,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: AppSpace.g2),
+          pay,
+        ],
+      );
+    }
+    return save();
   }
 }
 

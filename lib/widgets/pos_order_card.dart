@@ -50,7 +50,13 @@ class PosOrderCard extends StatelessWidget {
     this.onToggleExpanded,
     this.game,
     this.rowActions = true,
+    this.backLabel,
   });
+
+  /// Куда вернут окна, открытые с карточки («Счёт», «Разделить», «Курьер»,
+  /// оплаты): название списка, в котором она стоит, — «Заказы» или стол.
+  /// Null — «Заказы».
+  final String? backLabel;
 
   /// Кнопки действий в самой строке списка — как на макетах доставки и «с
   /// собой». Во «Всех заказах» их нет: там строка ведёт внутрь стрелкой.
@@ -269,7 +275,11 @@ class PosOrderCard extends StatelessWidget {
         order,
         stage: delivery?.stage,
         couriers: delivery?.couriers,
+        backLabel: _backLabel(context),
       );
+
+  String _backLabel(BuildContext context) =>
+      backLabel ?? l10nOf(context).orders;
 
   /// Главная кнопка строки доставки — тот же ход, что стоит в панели
   /// доставки раскрытой карточки: условия, права и вызов бокса — в
@@ -722,7 +732,11 @@ class PosOrderCard extends StatelessWidget {
   /// Пока заказ закрыт, строка не нажимается: счёт пробит, и менять его
   /// надо не отсюда.
   Widget _serviceRow(BuildContext context, PosOrderServiceCharge service) {
-    final actions = OrderActions.watch(context, order);
+    final actions = OrderActions.watch(
+      context,
+      order,
+      backLabel: _backLabel(context),
+    );
     final editable = actions.canAddService;
     final money = service.isDiscount
         ? '−${Money.amount(service.total)}'
@@ -1066,6 +1080,7 @@ class PosOrderCard extends StatelessWidget {
                     order: order,
                     stage: delivery!.stage,
                     couriers: delivery.couriers,
+                    backLabel: _backLabel(context),
                   ),
                 // Полный номер смены, мелко и один раз: на чеке и в шапке
                 // карточки стоит короткий 1…100, а этот нужен, когда заказ
@@ -1147,7 +1162,11 @@ class PosOrderCard extends StatelessWidget {
     // money actually came from lives in the payments table, and until now
     // nothing on the console showed it.
     return InkWell(
-      onTap: OrderActions(context, order).showMoney,
+      onTap: OrderActions(
+        context,
+        order,
+        backLabel: _backLabel(context),
+      ).showMoney,
       borderRadius: BorderRadius.circular(AppRadius.inner),
       child: Container(
         // Итоги без плашки: строки и крупная сумма, как в чеке на макете.
@@ -1436,7 +1455,7 @@ class PosOrderCard extends StatelessWidget {
           const SizedBox(height: AppSpace.s2),
         ],
         if (isDelivery && !actions.isSettled && order.readyForCourier)
-          OrderCourierBlock(orderId: order.id),
+          OrderCourierBlock(orderId: order.id, order: order),
         ..._pendingDecisions(context, actions),
         if (showsBillAndPay)
           // Closing is two moves: the bill prints, the guest checks it, then
@@ -1536,6 +1555,7 @@ class PosOrderCard extends StatelessWidget {
             order: order,
             stage: delivery.stage,
             couriers: delivery.couriers,
+            backLabel: _backLabel(context),
           ),
         ..._pendingDecisions(context, actions),
         // The bill travels in the bag, so it stays.

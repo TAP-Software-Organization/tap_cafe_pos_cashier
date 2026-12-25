@@ -1033,6 +1033,9 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                   // Во «Всех заказах» строка ведёт внутрь стрелкой, кнопок
                   // в ней нет — как на макете этого списка.
                   rowActions: !_showingAll,
+                  // Окна заказа возвращают в этот список: на стол, если
+                  // открыт стол, иначе в «Заказы».
+                  backLabel: _table?.name,
                   expanded: _expanded.contains(id),
                   onToggleExpanded: () => setState(
                     () => _expanded.contains(id)
