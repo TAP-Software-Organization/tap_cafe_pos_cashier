@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../utils/tokens.dart';
+import '../../widgets/glass_look_panel.dart';
 import '../../widgets/server_address_panel.dart';
 import 'shared/section_scaffold.dart';
 import 'shared/system_settings_section.dart';
@@ -30,7 +32,17 @@ class ServerAddressTab extends StatelessWidget {
       selected: SystemSettingsSection.serverAddress,
       onSectionSelected: onSectionSelected,
       visibleSections: visibleSections,
-      child: ServerAddressPanel(canManage: canManage, onChanged: onChanged),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ServerAddressPanel(canManage: canManage, onChanged: onChanged),
+          // Вторая настройка самого устройства, а не филиала: как касса
+          // выглядит на этом экране.
+          const SizedBox(height: AppSpace.s4),
+          const GlassLookPanel(),
+        ],
+      ),
     );
   }
 }

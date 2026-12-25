@@ -6965,4 +6965,47 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get deliveryRegionNeedsPhone =>
       'Kurýer gullugyna myhmanyň doly telefon belgisi gerek';
+
+  @override
+  String get glassLookTitle => 'Bu enjamdaky görnüş';
+
+  @override
+  String get glassBlurSwitch => 'Aýnanyň aňyrsyny bulaşdyrmak';
+
+  @override
+  String get glassBlurHint =>
+      'Has ýumşak görünýär, ýöne köne POS-kompýuter üçin agyr. Kassa haýallasa — öçüriň: başga hiç zat üýtgemez.';
+
+  @override
+  String get kbDone => 'Taýýar';
+
+  @override
+  String get kbSpace => 'Boşluk';
+
+  @override
+  String get kbClearAll => 'Hemmesini pozmak';
+
+  @override
+  String get kbHide => 'Klawiaturany gizlemek';
+
+  @override
+  String get kbShift => 'Baş harplar';
+
+  @override
+  String get kbBackspace => 'Pozmak';
+
+  @override
+  String get kbSwitchLanguage => 'Dili üýtgetmek';
+
+  @override
+  String get kbCursorLeft => 'Kursor çepe';
+
+  @override
+  String get kbCursorRight => 'Kursor saga';
+
+  @override
+  String get navShortSystem => 'Sazlamalar';
+
+  @override
+  String get expandMenu => 'Menýuny açmak';
 }

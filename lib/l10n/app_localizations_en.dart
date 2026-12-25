@@ -7049,4 +7049,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deliveryRegionNeedsPhone =>
       'The courier service needs the guest’s full phone number';
+
+  @override
+  String get glassLookTitle => 'Look on this device';
+
+  @override
+  String get glassBlurSwitch => 'Blur behind glass';
+
+  @override
+  String get glassBlurHint =>
+      'Softer to look at, but heavy for an old POS computer. If the till has become slow, turn it off — nothing else changes.';
+
+  @override
+  String get kbDone => 'Done';
+
+  @override
+  String get kbSpace => 'Space';
+
+  @override
+  String get kbClearAll => 'Clear all';
+
+  @override
+  String get kbHide => 'Hide the keyboard';
+
+  @override
+  String get kbShift => 'Capitals';
+
+  @override
+  String get kbBackspace => 'Erase';
+
+  @override
+  String get kbSwitchLanguage => 'Switch language';
+
+  @override
+  String get kbCursorLeft => 'Cursor left';
+
+  @override
+  String get kbCursorRight => 'Cursor right';
+
+  @override
+  String get navShortSystem => 'Settings';
+
+  @override
+  String get expandMenu => 'Open the menu';
 }

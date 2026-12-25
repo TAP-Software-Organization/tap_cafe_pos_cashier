@@ -13,6 +13,7 @@ import 'screens/dashboard_screen.dart';
 import 'screens/first_run_screen.dart';
 import 'screens/login_screen.dart';
 import 'config/api_config.dart';
+import 'utils/glass_prefs.dart';
 import 'utils/keyboard_dismissal.dart';
 import 'utils/osk_log.dart';
 import 'package:windows_osk_guard/windows_osk_guard.dart';
@@ -29,6 +30,11 @@ void main() async {
 
   // The saved development address, before any service asks for one.
   await ApiConfig.load();
+
+  // Как касса выглядит на этом устройстве: размывать ли фон под стеклом и
+  // раскрыта ли шторка разделов. До первого кадра, чтобы касса не
+  // открывалась в одном виде и не перещёлкивалась в другой.
+  await GlassPrefs.instance.load();
 
   // The till sits in a landscape cradle; never let the UI turn upright.
   await SystemChrome.setPreferredOrientations(const [
@@ -199,9 +205,15 @@ class _AppTree extends StatelessWidget {
             // touched, including the half second after it opens. It also skips
             // dialogs and drawers, which is most of this console's navigation.
             // DismissKeyboardOnPop below covers those properly.
-            builder: (context, child) => GlobalTouchKeyboardGuard(
-              key: GlobalTouchKeyboardGuard.globalKey,
-              child: child ?? const SizedBox.shrink(),
+            //
+            // GlassScope раздаёт вниз, размывать ли фон под стеклом: все
+            // стеклянные поверхности перестраиваются, когда выключатель в
+            // настройках щёлкнули.
+            builder: (context, child) => GlassScope(
+              child: GlobalTouchKeyboardGuard(
+                key: GlobalTouchKeyboardGuard.globalKey,
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
             navigatorObservers: [_AppTree._keyboardGuard],
             home: const PopScope(canPop: false, child: _AuthGate()),

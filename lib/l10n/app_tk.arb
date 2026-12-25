@@ -2681,5 +2681,19 @@
   "deliveryRegionNoneHint": "Öz kurýeriňiz eltýär, restoranyň bahasy",
   "deliveryRegionSearch": "Etrap gözle",
   "deliveryRegionNotFound": "Beýle etrap ýok",
-  "deliveryRegionNeedsPhone": "Kurýer gullugyna myhmanyň doly telefon belgisi gerek"
+  "deliveryRegionNeedsPhone": "Kurýer gullugyna myhmanyň doly telefon belgisi gerek",
+  "glassLookTitle": "Bu enjamdaky görnüş",
+  "glassBlurSwitch": "Aýnanyň aňyrsyny bulaşdyrmak",
+  "glassBlurHint": "Has ýumşak görünýär, ýöne köne POS-kompýuter üçin agyr. Kassa haýallasa — öçüriň: başga hiç zat üýtgemez.",
+  "kbDone": "Taýýar",
+  "kbSpace": "Boşluk",
+  "kbClearAll": "Hemmesini pozmak",
+  "kbHide": "Klawiaturany gizlemek",
+  "kbShift": "Baş harplar",
+  "kbBackspace": "Pozmak",
+  "kbSwitchLanguage": "Dili üýtgetmek",
+  "kbCursorLeft": "Kursor çepe",
+  "kbCursorRight": "Kursor saga",
+  "navShortSystem": "Sazlamalar",
+  "expandMenu": "Menýuny açmak"
 }

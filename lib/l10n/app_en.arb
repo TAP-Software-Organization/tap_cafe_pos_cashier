@@ -3958,5 +3958,19 @@
   "deliveryRegionNoneHint": "Your own courier delivers, at the restaurant’s price",
   "deliveryRegionSearch": "Find a district",
   "deliveryRegionNotFound": "No such district",
-  "deliveryRegionNeedsPhone": "The courier service needs the guest’s full phone number"
+  "deliveryRegionNeedsPhone": "The courier service needs the guest’s full phone number",
+  "glassLookTitle": "Look on this device",
+  "glassBlurSwitch": "Blur behind glass",
+  "glassBlurHint": "Softer to look at, but heavy for an old POS computer. If the till has become slow, turn it off — nothing else changes.",
+  "kbDone": "Done",
+  "kbSpace": "Space",
+  "kbClearAll": "Clear all",
+  "kbHide": "Hide the keyboard",
+  "kbShift": "Capitals",
+  "kbBackspace": "Erase",
+  "kbSwitchLanguage": "Switch language",
+  "kbCursorLeft": "Cursor left",
+  "kbCursorRight": "Cursor right",
+  "navShortSystem": "Settings",
+  "expandMenu": "Open the menu"
 }

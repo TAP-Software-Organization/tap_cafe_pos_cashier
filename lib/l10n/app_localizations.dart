@@ -12341,6 +12341,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The courier service needs the guest’s full phone number'**
   String get deliveryRegionNeedsPhone;
+
+  /// No description provided for @glassLookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Look on this device'**
+  String get glassLookTitle;
+
+  /// No description provided for @glassBlurSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Blur behind glass'**
+  String get glassBlurSwitch;
+
+  /// No description provided for @glassBlurHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Softer to look at, but heavy for an old POS computer. If the till has become slow, turn it off — nothing else changes.'**
+  String get glassBlurHint;
+
+  /// No description provided for @kbDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get kbDone;
+
+  /// No description provided for @kbSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get kbSpace;
+
+  /// No description provided for @kbClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get kbClearAll;
+
+  /// No description provided for @kbHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the keyboard'**
+  String get kbHide;
+
+  /// No description provided for @kbShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Capitals'**
+  String get kbShift;
+
+  /// No description provided for @kbBackspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase'**
+  String get kbBackspace;
+
+  /// No description provided for @kbSwitchLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch language'**
+  String get kbSwitchLanguage;
+
+  /// No description provided for @kbCursorLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor left'**
+  String get kbCursorLeft;
+
+  /// No description provided for @kbCursorRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor right'**
+  String get kbCursorRight;
+
+  /// No description provided for @navShortSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get navShortSystem;
+
+  /// No description provided for @expandMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the menu'**
+  String get expandMenu;
 }
 
 class _AppLocalizationsDelegate

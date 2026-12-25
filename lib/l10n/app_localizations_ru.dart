@@ -7103,4 +7103,47 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get deliveryRegionNeedsPhone =>
       'Курьерской службе нужен полный номер телефона гостя';
+
+  @override
+  String get glassLookTitle => 'Вид на этом устройстве';
+
+  @override
+  String get glassBlurSwitch => 'Размытие фона под стеклом';
+
+  @override
+  String get glassBlurHint =>
+      'Выглядит мягче, но тяжело для старого POS-компьютера. Если касса стала тормозить — выключите: больше ничего не изменится.';
+
+  @override
+  String get kbDone => 'Готово';
+
+  @override
+  String get kbSpace => 'Пробел';
+
+  @override
+  String get kbClearAll => 'Стереть всё';
+
+  @override
+  String get kbHide => 'Скрыть клавиатуру';
+
+  @override
+  String get kbShift => 'Заглавные';
+
+  @override
+  String get kbBackspace => 'Стереть';
+
+  @override
+  String get kbSwitchLanguage => 'Сменить язык';
+
+  @override
+  String get kbCursorLeft => 'Курсор влево';
+
+  @override
+  String get kbCursorRight => 'Курсор вправо';
+
+  @override
+  String get navShortSystem => 'Настройки';
+
+  @override
+  String get expandMenu => 'Раскрыть меню';
 }

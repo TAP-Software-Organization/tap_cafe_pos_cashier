@@ -2670,5 +2670,19 @@
   "deliveryRegionNoneHint": "Везёт свой курьер, цена ресторана",
   "deliveryRegionSearch": "Найти район",
   "deliveryRegionNotFound": "Такого района нет",
-  "deliveryRegionNeedsPhone": "Курьерской службе нужен полный номер телефона гостя"
+  "deliveryRegionNeedsPhone": "Курьерской службе нужен полный номер телефона гостя",
+  "glassLookTitle": "Вид на этом устройстве",
+  "glassBlurSwitch": "Размытие фона под стеклом",
+  "glassBlurHint": "Выглядит мягче, но тяжело для старого POS-компьютера. Если касса стала тормозить — выключите: больше ничего не изменится.",
+  "kbDone": "Готово",
+  "kbSpace": "Пробел",
+  "kbClearAll": "Стереть всё",
+  "kbHide": "Скрыть клавиатуру",
+  "kbShift": "Заглавные",
+  "kbBackspace": "Стереть",
+  "kbSwitchLanguage": "Сменить язык",
+  "kbCursorLeft": "Курсор влево",
+  "kbCursorRight": "Курсор вправо",
+  "navShortSystem": "Настройки",
+  "expandMenu": "Раскрыть меню"
 }
