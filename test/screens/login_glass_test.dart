@@ -203,6 +203,40 @@ void main() {
     });
   }
 
+  for (final size in glassSizes) {
+    testWidgets('первый запуск: цифровая панель не накрывает поле телефона, '
+        '${sizeTag(size)}', (tester) async {
+      addTearDown(GlassKeyboardController.instance.hide);
+      await pumpFirstRun(tester, size);
+      final field = find.byType(GlassTextField).first;
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(GlassKeyboardController.instance.isShown, isTrue);
+
+      // Панель с её карточкой: угол экрана шириной 372 плюс поля.
+      final pad = tester.getRect(find.byType(GlassNumpad));
+      final panel = Rect.fromLTRB(
+        pad.left - 12,
+        size.height - GlassKeyboardController.instance.height,
+        pad.right + 12,
+        size.height,
+      );
+      final shown = tester.getRect(field);
+      expect(shown.overlaps(panel), isFalse, reason: '$shown под $panel');
+      expect(shown.top, greaterThanOrEqualTo(0));
+
+      await tester.tap(
+        find.descendant(of: find.byType(GlassNumpad), matching: find.text('6')),
+      );
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+        '6',
+      );
+    });
+  }
+
   testWidgets('настоящая клавиатура после касания поля телефона пишет как '
       'панель: телефон, а за ним PIN', (tester) async {
     addTearDown(GlassKeyboardController.instance.hide);

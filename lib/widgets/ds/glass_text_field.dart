@@ -278,7 +278,9 @@ class _GlassKeyboardAvoided extends InheritedWidget {
 /// GlassKeyboardLift(child: card)
 /// ```
 ///
-/// Цифровой панели не касается: она встаёт в угол, противоположный полю.
+/// Цифровая панель встаёт в угол, противоположный полю, и обычно ничего не
+/// закрывает; поднимаем только когда поле по ширине заходит под неё (узкое
+/// окно, карточка посреди экрана).
 class GlassKeyboardLift extends StatefulWidget {
   const GlassKeyboardLift({super.key, required this.child});
 
@@ -320,7 +322,6 @@ class _GlassKeyboardLiftState extends State<GlassKeyboardLift> {
     if (owner != null &&
         owner.mounted &&
         keyboard.isShown &&
-        !owner._numpad &&
         owner.context.findAncestorStateOfType<_GlassKeyboardLiftState>() ==
             this) {
       final box = owner.context.findRenderObject();
@@ -329,7 +330,8 @@ class _GlassKeyboardLiftState extends State<GlassKeyboardLift> {
       if (box is RenderBox &&
           box.hasSize &&
           outer is RenderBox &&
-          inner is RenderBox) {
+          inner is RenderBox &&
+          (!owner._numpad || _underNumpad(box))) {
         // Где низ поля был бы без подъёма: место поля внутри содержимого
         // плюс место самого содержимого — сдвиг (и его анимация) в расчёт
         // не попадает.
@@ -342,6 +344,19 @@ class _GlassKeyboardLiftState extends State<GlassKeyboardLift> {
       }
     }
     if (lift != _lift) setState(() => _lift = lift);
+  }
+
+  /// Заходит ли поле по ширине под цифровую панель. Панель стоит в углу,
+  /// противоположном полю, но на узком окне (1024) карточка посреди экрана
+  /// шире свободного места — край поля оказывался под панелью.
+  bool _underNumpad(RenderBox box) {
+    final screen = MediaQuery.sizeOf(context).width;
+    final left = box.localToGlobal(Offset.zero).dx;
+    final right = left + box.size.width;
+    const pad = AppLayout.screenPad;
+    return GlassKeyboardController.instance._numpadOnLeft
+        ? left < pad + _NumpadPanel.width
+        : right > screen - pad - _NumpadPanel.width;
   }
 
   @override

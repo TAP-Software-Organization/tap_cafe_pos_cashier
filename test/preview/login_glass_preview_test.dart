@@ -40,6 +40,16 @@ void main() {
       await glassSnap(tester, 'login_glass_first_run_$tag.png');
     });
 
+    testWidgets('первый запуск: телефон цифровой панелью, $tag', (
+      tester,
+    ) async {
+      addTearDown(GlassKeyboardController.instance.hide);
+      await pumpFirstRun(tester, size, softShadows: true);
+      await tester.tap(find.byType(GlassTextField).first);
+      await tester.pumpAndSettle();
+      await glassSnap(tester, 'login_glass_first_run_numpad_$tag.png');
+    });
+
     testWidgets('вход по PIN, $tag', (tester) async {
       await pumpLogin(tester, size, softShadows: true);
       for (final d in '651234561234'.split('')) {

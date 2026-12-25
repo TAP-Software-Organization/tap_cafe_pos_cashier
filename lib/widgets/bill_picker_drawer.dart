@@ -8,6 +8,7 @@ import '../providers/providers.dart';
 import '../screens/table_time/table_time_billing.dart';
 import '../utils/api_error_message.dart';
 import '../utils/colors.dart';
+import '../utils/glass_layout.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
@@ -402,6 +403,8 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
         ),
     ];
 
+    final perRow = GlassLayout.of(context).narrow ? 1 : 2;
+
     return GlassOrderWindow(
       title: glassOrderWindowTitle(l10n, widget.order),
       subtitle: glassOrderWindowSubtitle(l10n, widget.order),
@@ -444,13 +447,16 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
                       label: l10n.billPickerAllInOne,
                       onTap: () => setState(() => _all = !_all),
                     ),
-                    for (var i = 0; i < _rounds.length; i += 2) ...[
+                    // На узком окне (1024) карточки идут по одной в ряд: в
+                    // две колонки обрезались и названия блюд, и «счёт уже
+                    // напечатан», и «Напечатать повторно».
+                    for (var i = 0; i < _rounds.length; i += perRow) ...[
                       const SizedBox(height: 10),
                       IntrinsicHeight(
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            for (var j = i; j < i + 2; j++) ...[
+                            for (var j = i; j < i + perRow; j++) ...[
                               if (j > i) const SizedBox(width: 10),
                               Expanded(
                                 child: j < _rounds.length

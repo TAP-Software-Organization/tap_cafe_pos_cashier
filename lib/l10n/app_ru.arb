@@ -2753,14 +2753,6 @@
   },
   "orderWinGlassSplitInto": "В новый счёт",
   "orderWinGlassVoidHint": "Отменённая оплата снимается с заказа — он снова станет неоплаченным",
-  "orderWinGlassBillNo": "Счёт №{number}",
-  "@orderWinGlassBillNo": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
   "orderWinGlassCourierNow": "Сейчас на заказе",
   "orderWinGlassAssignedAt": "назначен в {time}",
   "@orderWinGlassAssignedAt": {

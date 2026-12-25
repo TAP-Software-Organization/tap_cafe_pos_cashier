@@ -4067,14 +4067,6 @@
   },
   "orderWinGlassSplitInto": "To the new bill",
   "orderWinGlassVoidHint": "A voided payment comes off the order; the order becomes unpaid again",
-  "orderWinGlassBillNo": "Bill №{number}",
-  "@orderWinGlassBillNo": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
   "orderWinGlassCourierNow": "On the order now",
   "orderWinGlassAssignedAt": "named at {time}",
   "@orderWinGlassAssignedAt": {

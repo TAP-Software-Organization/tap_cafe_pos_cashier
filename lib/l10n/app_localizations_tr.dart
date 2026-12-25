@@ -7278,11 +7278,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'A voided payment comes off the order; the order becomes unpaid again';
 
   @override
-  String orderWinGlassBillNo(int number) {
-    return 'Bill №$number';
-  }
-
-  @override
   String get orderWinGlassCourierNow => 'On the order now';
 
   @override

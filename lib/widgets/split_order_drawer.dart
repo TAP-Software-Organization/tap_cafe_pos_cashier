@@ -165,8 +165,9 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
         if (index > 0) rows.add(const GlassHair());
         rows.add(
           Container(
-            height: 56,
-            padding: const EdgeInsets.only(left: 46, right: 6),
+            // Не ниже 56; длинному названию — вторая строка, а не обрезка.
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.fromLTRB(46, 4, 6, 4),
             child: Row(
               children: [
                 Expanded(
@@ -176,10 +177,11 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
                     children: [
                       Text(
                         item.nameForLang(lang),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppStyle.body.copyWith(
                           color: AppColors.ink,
+                          height: 20 / 16,
                           fontWeight: picked > 0
                               ? FontWeight.w800
                               : FontWeight.w700,

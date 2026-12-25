@@ -7187,11 +7187,6 @@ class AppLocalizationsTk extends AppLocalizations {
       'Ýatyrylan töleg sargytdan aýrylýar — sargyt ýene tölenmedik bolýar';
 
   @override
-  String orderWinGlassBillNo(int number) {
-    return 'Hasap №$number';
-  }
-
-  @override
   String get orderWinGlassCourierNow => 'Häzir sargytda';
 
   @override

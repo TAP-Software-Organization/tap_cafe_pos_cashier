@@ -7359,11 +7359,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Отменённая оплата снимается с заказа — он снова станет неоплаченным';
 
   @override
-  String orderWinGlassBillNo(int number) {
-    return 'Счёт №$number';
-  }
-
-  @override
   String get orderWinGlassCourierNow => 'Сейчас на заказе';
 
   @override
