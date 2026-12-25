@@ -34,18 +34,10 @@ class TableTariffsTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SystemSettingsSectionSwitcher(
-                selected: SystemSettingsSection.tableTariffs,
-                onSelected: onSectionSelected,
-                visibleSections: visibleSections,
-              ),
-            ],
-          ),
+        SystemSettingsTabHead(
+          selected: SystemSettingsSection.tableTariffs,
+          onSelected: onSectionSelected,
+          visibleSections: visibleSections,
         ),
         Expanded(
           child: SingleChildScrollView(

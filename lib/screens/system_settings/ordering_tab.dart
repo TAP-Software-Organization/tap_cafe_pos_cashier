@@ -214,18 +214,10 @@ class _OrderingTabState extends State<OrderingTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SystemSettingsSectionSwitcher(
-                selected: SystemSettingsSection.ordering,
-                onSelected: widget.onSectionSelected,
-                visibleSections: widget.visibleSections,
-              ),
-            ],
-          ),
+        SystemSettingsTabHead(
+          selected: SystemSettingsSection.ordering,
+          onSelected: widget.onSectionSelected,
+          visibleSections: widget.visibleSections,
         ),
         if (_loading || s == null)
           const Expanded(child: Center(child: CircularProgressIndicator()))

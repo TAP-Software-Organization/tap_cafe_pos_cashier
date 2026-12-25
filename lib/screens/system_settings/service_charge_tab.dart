@@ -116,20 +116,10 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-          // In a Row like every other tab: on its own the switcher stretched
-          // to the full width and the chips drifted to the middle.
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SystemSettingsSectionSwitcher(
-                selected: SystemSettingsSection.serviceCharge,
-                onSelected: widget.onSectionSelected,
-                visibleSections: widget.visibleSections,
-              ),
-            ],
-          ),
+        SystemSettingsTabHead(
+          selected: SystemSettingsSection.serviceCharge,
+          onSelected: widget.onSectionSelected,
+          visibleSections: widget.visibleSections,
         ),
         if (_loading)
           const Expanded(child: Center(child: CircularProgressIndicator()))

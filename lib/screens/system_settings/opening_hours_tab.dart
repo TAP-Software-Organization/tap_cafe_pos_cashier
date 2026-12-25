@@ -168,18 +168,10 @@ class _OpeningHoursTabState extends State<OpeningHoursTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SystemSettingsSectionSwitcher(
-                selected: SystemSettingsSection.openingHours,
-                onSelected: widget.onSectionSelected,
-                visibleSections: widget.visibleSections,
-              ),
-            ],
-          ),
+        SystemSettingsTabHead(
+          selected: SystemSettingsSection.openingHours,
+          onSelected: widget.onSectionSelected,
+          visibleSections: widget.visibleSections,
         ),
         if (_loading || state == null)
           const Expanded(child: Center(child: CircularProgressIndicator()))

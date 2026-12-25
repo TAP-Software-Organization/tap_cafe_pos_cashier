@@ -11,7 +11,12 @@ import 'table_tariffs_tab.dart';
 import 'printers_tab.dart';
 import 'server_address_tab.dart';
 import 'service_charge_tab.dart';
+import '../../utils/glass_layout.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_section_scaffold.dart';
 import 'shared/system_settings_section.dart';
+import 'shared/system_settings_section_switcher.dart';
 
 /// The System settings tab: the hardware around the till, and the settings
 /// the cafe keeps about itself.
@@ -66,50 +71,88 @@ class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {
         ? _section!
         : visible.first;
 
+    final Widget tab;
     switch (selected) {
       case SystemSettingsSection.printers:
-        return PrintersControlTabScreen(
+        tab = PrintersControlTabScreen(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.serviceCharge:
-        return ServiceChargeTab(
+        tab = ServiceChargeTab(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.delivery:
-        return DeliveryTab(
+        tab = DeliveryTab(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.openingHours:
-        return OpeningHoursTab(
+        tab = OpeningHoursTab(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.ordering:
-        return OrderingTab(
+        tab = OrderingTab(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.tableTariffs:
-        return TableTariffsTab(
+        tab = TableTariffsTab(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.menuPassword:
-        return MenuPasswordTab(
+        tab = MenuPasswordTab(
           canManage: user?.canManageSettings ?? false,
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.serverAddress:
-        return ServerAddressTab(
+        tab = ServerAddressTab(
           canManage: user?.canManageSettings ?? false,
           onChanged: _afterServerMoved,
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
     }
+
+    // Раскладка макета GlassSettings: разделы — списком слева, выбранный —
+    // чёрный; содержимое раздела — в карточке справа. Свой переключатель
+    // вкладка внутри не рисует (`SystemSettingsMasterScope`).
+    final g = GlassLayout.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(g.screenPad, 0, g.screenPad, g.screenPad),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: g.narrow ? 196 : 252,
+            child: GlassCard(
+              padding: const EdgeInsets.all(AppSpace.g4),
+              child: ListView.separated(
+                padding: EdgeInsets.zero,
+                itemCount: visible.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 3),
+                itemBuilder: (context, i) => GlassMasterRow(
+                  label: systemSettingsSectionLabel(context, visible[i]),
+                  selected: visible[i] == selected,
+                  onTap: () => _onSectionSelected(visible[i]),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(width: g.screenPad),
+          Expanded(
+            child: GlassCard(
+              padding: EdgeInsets.zero,
+              clip: true,
+              child: SystemSettingsMasterScope(child: tab),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

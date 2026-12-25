@@ -28,18 +28,11 @@ class SystemSettingsSectionScaffold extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SystemSettingsSectionSwitcher(
-                selected: selected,
-                onSelected: onSectionSelected,
-                visibleSections: visibleSections,
-              ),
-            ],
-          ),
+        SystemSettingsTabHead(
+          selected: selected,
+          onSelected: onSectionSelected,
+          visibleSections: visibleSections,
+          bottom: 0,
         ),
         Expanded(
           child: SingleChildScrollView(
