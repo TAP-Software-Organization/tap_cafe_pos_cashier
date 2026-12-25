@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
@@ -112,6 +113,15 @@ class CategorySectionState extends State<CategorySection> {
   @override
   void didUpdateWidget(covariant CategorySection oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Перестановка отразилась (или бокс вернул свой порядок после ошибки):
+    // список блюд уже не тот, с которого её слали. Другая категория — тем
+    // более.
+    final sent = _orderSentFrom;
+    if (sent != null &&
+        (oldWidget.category.id != widget.category.id ||
+            !listEquals(sent, _productIds))) {
+      _orderSentFrom = null;
+    }
     final wasEditing =
         oldWidget.editingCategoryId != null &&
         oldWidget.category.id == oldWidget.editingCategoryId;
@@ -318,6 +328,16 @@ class CategorySectionState extends State<CategorySection> {
                 ],
               ),
             ),
+            // Перестановка блюд ещё не отразилась — стрелки и ручки ждут.
+            if (_orderPending) ...[
+              const SizedBox(
+                key: ValueKey('dish_order_busy'),
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+              const SizedBox(width: 12),
+            ],
             if (canSetActive)
               DsSwitch(
                 value: widget.category.isAvailable,
@@ -386,13 +406,28 @@ class CategorySectionState extends State<CategorySection> {
         index: entry.key,
         reorderMode: widget.reorderMode,
         count: widget.category.products.length,
+        onMove: _moveProduct,
+        busy: _orderPending,
       ),
   ];
 
-  void _reorderProducts(int oldIndex, int newIndex) {
-    if (oldIndex < newIndex) {
-      newIndex -= 1;
-    }
+  /// Порядок блюд, с которого ушла последняя перестановка. Пока состояние
+  /// блока показывает его же, перестановка ещё не отразилась — следующую не
+  /// шлём: блок пишет порядок циклом запросов, и события, посчитанные по
+  /// старому списку, перемешали бы блюда.
+  List<int>? _orderSentFrom;
+
+  bool get _orderPending => _orderSentFrom != null;
+
+  List<int> get _productIds => [for (final p in widget.category.products) p.id];
+
+  /// Одна дверь для стрелок и перетаскивания; индексы — как у события.
+  void _moveProduct(int oldIndex, int newIndex) {
+    final length = widget.category.products.length;
+    if (_orderPending || oldIndex == newIndex) return;
+    if (oldIndex < 0 || oldIndex >= length) return;
+    if (newIndex < 0 || newIndex >= length) return;
+    setState(() => _orderSentFrom = _productIds);
     context.read<MenuControlBloc>().add(
       MenuControlReorderProducts(
         categoryId: widget.category.id,
@@ -400,6 +435,13 @@ class CategorySectionState extends State<CategorySection> {
         newIndex: newIndex,
       ),
     );
+  }
+
+  void _reorderProducts(int oldIndex, int newIndex) {
+    if (oldIndex < newIndex) {
+      newIndex -= 1;
+    }
+    _moveProduct(oldIndex, newIndex);
   }
 
   @override

@@ -44,7 +44,17 @@ class DishRow extends StatelessWidget {
     this.reorderMode = false,
     this.count,
     this.categoryLabel,
+    this.onMove,
+    this.busy = false,
   });
+
+  /// Перестановка стрелкой: с какого места на какое. Категория шлёт событие
+  /// сама и держит строки выключенными, пока перестановка не отразилась в
+  /// состоянии. Null — строка шлёт событие напрямую.
+  final void Function(int from, int to)? onMove;
+
+  /// Предыдущая перестановка ещё не отразилась: стрелки и ручка выключены.
+  final bool busy;
 
   /// Название категории — у строки в результатах поиска, где блюда разных
   /// категорий стоят одним списком.
@@ -112,15 +122,19 @@ class DishRow extends StatelessWidget {
                 child: InkResponse(
                   key: ValueKey('dish_${up ? 'up' : 'down'}_${product?.id}'),
                   radius: 24,
-                  onTap: (up ? index == 0 : index == count! - 1)
+                  onTap: busy || (up ? index == 0 : index == count! - 1)
                       ? null
-                      : () => context.read<MenuControlBloc>().add(
-                          MenuControlReorderProducts(
-                            categoryId: categoryId,
-                            oldIndex: index,
-                            newIndex: up ? index - 1 : index + 1,
-                          ),
-                        ),
+                      : () {
+                          final to = up ? index - 1 : index + 1;
+                          if (onMove != null) return onMove!(index, to);
+                          context.read<MenuControlBloc>().add(
+                            MenuControlReorderProducts(
+                              categoryId: categoryId,
+                              oldIndex: index,
+                              newIndex: to,
+                            ),
+                          );
+                        },
                   child: SizedBox(
                     width: 30,
                     height: AppLayout.touchMin,
@@ -128,7 +142,7 @@ class DishRow extends StatelessWidget {
                       child: GlassGlyph(
                         up ? GlassIcons.up : GlassIcons.down,
                         size: 20,
-                        color: (up ? index == 0 : index == count! - 1)
+                        color: busy || (up ? index == 0 : index == count! - 1)
                             ? AppColors.hair
                             : AppColors.ink2,
                       ),
@@ -141,6 +155,7 @@ class DishRow extends StatelessWidget {
             index >= 0
                 ? ReorderableDragStartListener(
                     index: index,
+                    enabled: !busy,
                     child: const SizedBox(
                       width: AppLayout.touchMin,
                       height: AppLayout.touchMin,

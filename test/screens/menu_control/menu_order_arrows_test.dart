@@ -211,6 +211,29 @@ void main() {
     });
   });
 
+  /// Как блок: переставляет блюда категории и отдаёт новое состояние.
+  void reflect(MenuSectionRig rig, MenuControlReorderProducts e) {
+    final state = rig.control.state;
+    // ignore: invalid_use_of_visible_for_testing_member
+    rig.control.emit(
+      state.copyWith(
+        categories: [
+          for (final c in state.categories)
+            if (c.id != e.categoryId)
+              c
+            else
+              c.copyWith(
+                products: () {
+                  final list = List.of(c.products);
+                  list.insert(e.newIndex, list.removeAt(e.oldIndex));
+                  return list;
+                }(),
+              ),
+        ],
+      ),
+    );
+  }
+
   testWidgets('блюда: стрелки шлют MenuControlReorderProducts, как и '
       'перетаскивание', (tester) async {
     final rig = await _pump(tester);
@@ -218,31 +241,71 @@ void main() {
     // Открыта первая категория, «Шашлыки»: блюда 100…103.
     await tester.tap(find.byKey(const ValueKey('dish_down_100')));
     await tester.pump();
-    final down = List.of(rig.control.events);
-    rig.control.events.clear();
-    _drag(tester, 1, 0, 2);
-    expect(down, [
+    expect(rig.control.events, [
       const MenuControlReorderProducts(categoryId: 1, oldIndex: 0, newIndex: 1),
     ]);
-    expect(down, rig.control.events);
+  });
 
+  testWidgets('блюда: перетаскивание шлёт то же событие', (tester) async {
+    final rig = await _pump(tester);
+    _drag(tester, 1, 0, 2);
+    expect(rig.control.events, [
+      const MenuControlReorderProducts(categoryId: 1, oldIndex: 0, newIndex: 1),
+    ]);
     rig.control.events.clear();
-    await tester.tap(find.byKey(const ValueKey('dish_up_101')));
+    reflect(
+      rig,
+      const MenuControlReorderProducts(categoryId: 1, oldIndex: 0, newIndex: 1),
+    );
     await tester.pump();
-    final up = List.of(rig.control.events);
-    rig.control.events.clear();
     _drag(tester, 1, 1, 0);
-    expect(up, [
+    expect(rig.control.events, [
       const MenuControlReorderProducts(categoryId: 1, oldIndex: 1, newIndex: 0),
     ]);
-    expect(up, rig.control.events);
+  });
 
-    // Краям некуда.
-    rig.control.events.clear();
+  testWidgets('блюда: краям некуда', (tester) async {
+    final rig = await _pump(tester);
     await tester.tap(find.byKey(const ValueKey('dish_up_100')));
     await tester.tap(find.byKey(const ValueKey('dish_down_103')));
     await tester.pump();
     expect(rig.control.events, isEmpty);
+  });
+
+  testWidgets('блюда: два быстрых касания — второе событие уходит только '
+      'после обновления состояния; пока ждём — крутилка, стрелки и '
+      'перетаскивание выключены', (tester) async {
+    final rig = await _pump(tester);
+    const first = MenuControlReorderProducts(
+      categoryId: 1,
+      oldIndex: 0,
+      newIndex: 1,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('dish_down_100')));
+    await tester.pump();
+    expect(rig.control.events, [first]);
+    expect(find.byKey(const ValueKey('dish_order_busy')), findsOneWidget);
+
+    // Второе касание и перетаскивание до ответа блока — никуда не уходят.
+    await tester.tap(find.byKey(const ValueKey('dish_down_100')));
+    await tester.tap(find.byKey(const ValueKey('dish_down_101')));
+    _drag(tester, 1, 2, 0);
+    await tester.pump();
+    expect(rig.control.events, [first]);
+
+    // Блок отразил перестановку: 101, 100, 102, 103.
+    reflect(rig, first);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('dish_order_busy')), findsNothing);
+
+    // Теперь второе касание считается уже по новому списку.
+    await tester.tap(find.byKey(const ValueKey('dish_down_100')));
+    await tester.pump();
+    expect(rig.control.events, [
+      first,
+      const MenuControlReorderProducts(categoryId: 1, oldIndex: 1, newIndex: 2),
+    ]);
   });
 
   for (final size in sectionSizes) {
