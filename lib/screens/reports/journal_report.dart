@@ -10,11 +10,11 @@ import '../../models/report_period.dart';
 import '../../providers/language_provider.dart';
 import '../../services/reports_api_service.dart';
 import '../../utils/colors.dart';
-import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import '../../widgets/glass_text_field.dart';
 import 'order_journal_labels.dart';
+import 'report_glass.dart';
 import 'report_kit.dart';
 
 /// «Журнал» — the cabinet's JournalReport: who opened, took the money,
@@ -75,67 +75,97 @@ class _JournalReportState extends State<JournalReport> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final lang = LanguageProvider.instance.lang;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final staffName = _staff
+        .where((s) => (s.s('id') ?? '') == _userId)
+        .map((s) => s.s('name') ?? s.s('id') ?? '')
+        .firstOrNull;
+    final actionName = journalActionGroups(
+      lang,
+    ).where((g) => g.$1 == _action).map((g) => g.$2).firstOrNull;
+    return RgFill(
+      minFill: 320,
       children: [
-        Wrap(
-          spacing: AppSpace.s3,
-          runSpacing: AppSpace.s3,
-          crossAxisAlignment: WrapCrossAlignment.end,
-          children: [
-            SizedBox(
-              width: 240,
-              child: DsPickerField<String>(
-                label: l10n.rpStaffMember,
-                hint: l10n.rpAllStaff,
-                selected: _userId,
-                options: [
-                  DsPickerOption(value: '', label: l10n.rpAllStaff),
-                  for (final s in _staff)
-                    DsPickerOption(
-                      value: s.s('id') ?? '',
-                      label: s.s('name') ?? s.s('id') ?? '',
-                      // The role under the name (box 1.1.28; none before).
-                      caption: _roleCaption(context, s),
+        // Фильтры таблетками, как на макете: сотрудник, действие, номер
+        // заказа. Значения и запросы прежние.
+        SizedBox(
+          height: 56,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                flex: 110,
+                child: RgPick<String>(
+                  key: const ValueKey('journal-staff'),
+                  label: l10n.rpStaffMember,
+                  value: _userId.isEmpty
+                      ? l10n.rpAllStaff
+                      : (staffName ?? l10n.rpAllStaff),
+                  selected: _userId,
+                  options: [
+                    RgPickOption('', l10n.rpAllStaff),
+                    for (final s in _staff)
+                      RgPickOption(
+                        s.s('id') ?? '',
+                        s.s('name') ?? s.s('id') ?? '',
+                        // The role under the name (box 1.1.28; none before).
+                        caption: _roleCaption(context, s),
+                      ),
+                  ],
+                  onSelected: (v) => setState(() => _userId = v),
+                ),
+              ),
+              const SizedBox(width: AppSpace.g3),
+              Expanded(
+                flex: 130,
+                child: RgPick<String>(
+                  key: const ValueKey('journal-action'),
+                  label: l10n.rpAction,
+                  value: actionName ?? l10n.rpAllActions,
+                  selected: _action,
+                  options: [
+                    RgPickOption('', l10n.rpAllActions),
+                    for (final (key, label) in journalActionGroups(lang))
+                      RgPickOption(key, label),
+                  ],
+                  onSelected: (v) => setState(() => _action = v),
+                ),
+              ),
+              const SizedBox(width: AppSpace.g3),
+              Expanded(
+                flex: 80,
+                // Своя цифровая панель вместо системной клавиатуры.
+                child: GlassTextField(
+                  key: const ValueKey('journal-number'),
+                  controller: _number,
+                  hintText: l10n.rpOrderNumber,
+                  keyboardLabel: l10n.rpOrderNumber,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  radius: AppRadius.tile,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 18,
+                  ),
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.only(left: 18, right: 10),
+                    child: GlassGlyph.of(
+                      Icons.search,
+                      size: 20,
+                      color: AppColors.ink3,
                     ),
-                ],
-                onSelected: (v) => setState(() => _userId = v),
+                  ),
+                  onChanged: (text) {
+                    // Asked once typing stops, not on every key.
+                    _debounce?.cancel();
+                    _debounce = Timer(const Duration(milliseconds: 400), () {
+                      if (mounted) setState(() => _orderNumber = text.trim());
+                    });
+                  },
+                ),
               ),
-            ),
-            SizedBox(
-              width: 260,
-              child: DsPickerField<String>(
-                label: l10n.rpAction,
-                hint: l10n.rpAllActions,
-                selected: _action,
-                options: [
-                  DsPickerOption(value: '', label: l10n.rpAllActions),
-                  for (final (key, label) in journalActionGroups(lang))
-                    DsPickerOption(value: key, label: label),
-                ],
-                onSelected: (v) => setState(() => _action = v),
-              ),
-            ),
-            SizedBox(
-              width: 160,
-              // Своя цифровая панель вместо системной клавиатуры.
-              child: GlassTextField(
-                label: l10n.rpOrderNumber,
-                controller: _number,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                onChanged: (text) {
-                  // Asked once typing stops, not on every key.
-                  _debounce?.cancel();
-                  _debounce = Timer(const Duration(milliseconds: 400), () {
-                    if (mounted) setState(() => _orderNumber = text.trim());
-                  });
-                },
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: AppSpace.s4),
         ReportLoader(
           reloadKey: Object.hash(
             widget.reloadKey,
@@ -151,6 +181,8 @@ class _JournalReportState extends State<JournalReport> {
   }
 }
 
+String _two(int n) => n.toString().padLeft(2, '0');
+
 class _JournalTable extends StatelessWidget {
   const _JournalTable(this.d, {required this.lang});
 
@@ -163,68 +195,158 @@ class _JournalTable extends StatelessWidget {
     final events = d.l('events');
     String who(ReportJson r) =>
         r.s('actorName') ?? (r.s('device') == 'guest' ? l10n.rpGuest : '—');
+    String role(ReportJson r) => [
+      r.s('actorRole'),
+      journalDeviceLabel(r.s('device'), lang),
+    ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+    String details(ReportJson r) => journalDetailsText(r['details'], lang);
 
-    return RpPanel(
-      title: l10n.rpJournalTitle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          RpTable(
-            empty: l10n.rpNothingRecorded,
-            columns: [
-              RpCol(l10n.rpTime, flex: 2),
-              RpCol(l10n.rpOrder, flex: 1),
-              RpCol(l10n.rpAction, flex: 3),
-              RpCol(l10n.rpStaffMember, flex: 3),
-              RpCol(l10n.rpAmount, numeric: true),
-              RpCol(l10n.rpDetails, flex: 4),
-            ],
-            rows: [
-              for (final r in events)
-                [
-                  rpWhen(r.at('at')),
-                  r.has('orderNumber')
-                      ? RpStrong('#${r.i('orderNumber')}')
-                      : '—',
-                  RpTwoLine(
-                    journalActionLabel(r.s('action') ?? '', lang),
-                    null,
-                    bold: true,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Лист журнала — прежняя таблица, вся, а не видимые строки.
+        RpPaperOnly(
+          child: RpPanel(
+            title: l10n.rpJournalTitle,
+            child: RpTable(
+              empty: l10n.rpNothingRecorded,
+              columns: [
+                RpCol(l10n.rpTime, flex: 2),
+                RpCol(l10n.rpOrder, flex: 1),
+                RpCol(l10n.rpAction, flex: 3),
+                RpCol(l10n.rpStaffMember, flex: 3),
+                RpCol(l10n.rpAmount, numeric: true),
+                RpCol(l10n.rpDetails, flex: 4),
+              ],
+              rows: [
+                for (final r in events)
+                  [
+                    rpWhen(r.at('at')),
+                    r.has('orderNumber')
+                        ? RpStrong('#${r.i('orderNumber')}')
+                        : '—',
+                    RpTwoLine(
+                      journalActionLabel(r.s('action') ?? '', lang),
+                      null,
+                      bold: true,
+                    ),
+                    RpTwoLine(who(r), role(r)),
+                    r.has('amount')
+                        ? RpTwoLine(
+                            rpMoney(r.n('amount')),
+                            journalMethodOf(r['details'], lang),
+                          )
+                        : '—',
+                    Text(details(r).isEmpty ? '—' : details(r)),
+                  ],
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: RgCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: RgTable(
+                    empty: l10n.rpNothingRecorded,
+                    rowHeight: 57,
+                    headHeight: 22,
+                    gap: 12,
+                    minFlexWidth: 150,
+                    columns: [
+                      RgCol(l10n.rpTime, width: 60),
+                      RgCol(l10n.rpOrder, width: 74),
+                      RgCol(l10n.rpAction, width: 196),
+                      RgCol(l10n.rpStaffMember, width: 150),
+                      RgCol(l10n.rpAmount, width: 92, right: true),
+                      RgCol(l10n.rpDetails),
+                    ],
+                    rows: [
+                      for (final r in events)
+                        RgRow([
+                          () {
+                            final at = r.at('at');
+                            return at == null
+                                ? const RgDash()
+                                : RgTwo(
+                                    '${_two(at.hour)}:${_two(at.minute)}',
+                                    rpDayMonth(at),
+                                    weight: rgW8,
+                                  );
+                          }(),
+                          r.has('orderNumber')
+                              ? RgNum(
+                                  '№ ${r.i('orderNumber')}',
+                                  weight: rgW8,
+                                  right: false,
+                                )
+                              : const RgNum(
+                                  '—',
+                                  weight: rgW6,
+                                  color: AppColors.ink3,
+                                  right: false,
+                                ),
+                          RgText(
+                            journalActionLabel(r.s('action') ?? '', lang),
+                            weight: rgW8,
+                          ),
+                          RgTwo(who(r), role(r)),
+                          r.has('amount')
+                              ? Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    RgNum(
+                                      rpMoney(r.n('amount')),
+                                      weight: rgW8,
+                                      lh: 19,
+                                    ),
+                                    if (journalMethodOf(
+                                      r['details'],
+                                      lang,
+                                    ).isNotEmpty)
+                                      RgText(
+                                        journalMethodOf(r['details'], lang),
+                                        size: 13,
+                                        weight: rgW6,
+                                        color: AppColors.ink3,
+                                        lh: 16,
+                                      ),
+                                  ],
+                                )
+                              : const RgDash(),
+                          RgText(
+                            details(r).isEmpty ? '—' : details(r),
+                            size: 13,
+                            weight: rgW6,
+                            color: details(r).isEmpty
+                                ? AppColors.ink3
+                                : AppColors.ink2,
+                            lh: 17,
+                            maxLines: 2,
+                          ),
+                        ]),
+                    ],
                   ),
-                  RpTwoLine(
-                    who(r),
-                    [r.s('actorRole'), journalDeviceLabel(r.s('device'), lang)]
-                        .whereType<String>()
-                        .where((s) => s.isNotEmpty)
-                        .join(' · '),
-                  ),
-                  r.has('amount')
-                      ? RpTwoLine(
-                          rpMoney(r.n('amount')),
-                          journalMethodOf(r['details'], lang),
-                        )
-                      : '—',
-                  Text(
-                    journalDetailsText(r['details'], lang).isEmpty
-                        ? '—'
-                        : journalDetailsText(r['details'], lang),
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textSecondary,
+                ),
+                if (d['truncated'] == true)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, AppSpace.g3, 6, 0),
+                    child: RgText(
+                      l10n.rpJournalTruncated,
+                      size: 13,
+                      weight: rgW6,
+                      color: AppColors.ink3,
+                      maxLines: 2,
                     ),
                   ),
-                ],
-            ],
-          ),
-          if (d['truncated'] == true)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpace.s3),
-              child: Text(
-                l10n.rpJournalTruncated,
-                style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-              ),
+              ],
             ),
-        ],
-      ),
+          ),
+        ),
+      ],
     );
   }
 }
