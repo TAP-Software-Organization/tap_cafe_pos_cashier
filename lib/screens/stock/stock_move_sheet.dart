@@ -224,7 +224,12 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
                     // должен закрывать экран.
                     onTap: () {
                       if (_busy) return;
-                      setState(() => _product = selected ? null : b);
+                      setState(() {
+                        _product = selected ? null : b;
+                        // Количество набирали для прежней позиции: у новой
+                        // оно своё. Причина и заметка остаются.
+                        _qty.clear();
+                      });
                     },
                   ),
                 );

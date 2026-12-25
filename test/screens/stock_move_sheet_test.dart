@@ -193,6 +193,33 @@ void main() {
     });
   });
 
+  testWidgets('смена позиции очищает количество, причина и заметка остаются', (
+    tester,
+  ) async {
+    final api = _FakeStock();
+    await _pump(tester, api, StockMove.writeOff, balances: _shelf(3));
+
+    await tester.tap(find.text('Позиция 1'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_qtyField, '500');
+    await tester.tap(find.text('Просрочено'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Позиция 2'));
+    await tester.pumpAndSettle();
+
+    // Пятьсот набирали для первой позиции — у второй поле пустое.
+    expect(tester.widget<TextField>(_qtyField).controller!.text, isEmpty);
+
+    await tester.enterText(_qtyField, '7');
+    await tester.tap(find.text('Списать'));
+    await tester.pumpAndSettle();
+    expect(api.wroteOff.single['productId'], 'p-2');
+    expect(api.wroteOff.single['quantity'], 7);
+    // Причину выбирали до смены позиции — она осталась.
+    expect(api.wroteOff.single['reason'], 'EXPIRED');
+  });
+
   group('moving stock between places', () {
     testWidgets('sends both ends of the move', (tester) async {
       final api = _FakeStock();
