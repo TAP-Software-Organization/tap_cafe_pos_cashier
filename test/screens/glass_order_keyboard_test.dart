@@ -58,7 +58,13 @@ bool _focusInText() {
 
 Future<void> _openDetails(WidgetTester tester) async {
   if (_panel.evaluate().isNotEmpty) return;
-  await tester.tap(find.byKey(const ValueKey('order-glass-details')));
+  // У доставки и «с собой» плитки «Детали» нет: панель открывает строка
+  // телефона в чеке.
+  final tile = find.byKey(const ValueKey('order-glass-details'));
+  final row = find.byKey(const ValueKey('order-glass-row-phone'));
+  final opener = tile.evaluate().isNotEmpty ? tile : row;
+  await tester.ensureVisible(opener);
+  await tester.tap(opener);
   await tester.pumpAndSettle();
 }
 
