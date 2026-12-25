@@ -7488,4 +7488,65 @@ class AppLocalizationsTk extends AppLocalizations {
   String secGlassTillPrinterSet(String name) {
     return 'Bu kassanyň çekleri «$name» printerinde çap edilýär';
   }
+
+  @override
+  String get orderTilesSplit => 'Bölmek';
+
+  @override
+  String get orderTilesNote => 'Bellik';
+
+  @override
+  String get orderTilesCancel => 'Ýatyrmak';
+
+  @override
+  String get orderTilesRefuse => 'Ret etmek';
+
+  @override
+  String get orderTilesNotTaken => 'Almady';
+
+  @override
+  String get orderTilesCourier => 'Kurýer';
+
+  @override
+  String get orderTilesCardReceived => 'Kart alyndy';
+
+  @override
+  String get orderTilesDelivered => 'Eltildi';
+
+  @override
+  String get orderTilesNoCourier => 'Kurýer bellenmedi';
+
+  @override
+  String get orderTilesPayNeedsBill => 'Ilki hasaby çap ediň';
+
+  @override
+  String get orderTilesUnsavedTitle => 'Ilki üýtgetmeleri ýatda saklaň';
+
+  @override
+  String get orderTilesUnsavedBody =>
+      'Bu hereket sargydyň ýatda saklanan görnüşi bilen işleýär. Ekrandaky üýtgetmeler entek ýatda saklanmady.';
+
+  @override
+  String get orderTilesSaveAndGo => 'Ýatda sakla we dowam et';
+
+  @override
+  String get orderTilesSearch => 'Nahar gözle';
+
+  @override
+  String get orderTilesSearchNone => 'Hiç zat tapylmady';
+
+  @override
+  String get orderTilesSearchClose => 'Gözlegi ýap';
+
+  @override
+  String orderTilesTitle(String kind, String number) {
+    return '$kind № $number';
+  }
+
+  @override
+  String get orderTilesActionGone =>
+      'Bu hereket sargyt üçin häzir elýeterli däl';
+
+  @override
+  String get orderTilesOrderClosed => 'Sargyt eýýäm ýapyldy';
 }

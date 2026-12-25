@@ -6,8 +6,11 @@ import '../blocs/blocs.dart';
 import '../models/models.dart';
 import '../utils/glass_layout.dart';
 import '../utils/menu_grid.dart';
+import '../l10n/app_l10n.dart';
 import '../utils/tokens.dart';
 import 'category_nav_bar.dart';
+import 'ds/ds.dart';
+import 'glass_order_parts.dart';
 import 'menu_product_card.dart';
 import 'menu_product_grid.dart';
 
@@ -66,6 +69,96 @@ class _MenuPickerState extends State<MenuPicker> {
   int _page = 0;
   List<Category> _categories = [];
   bool _isLoadingCategories = true;
+
+  /// Поиск блюда в сетке «Стекла»: строка набора стоит на месте разделов.
+  /// Ищут по уже загруженному меню — к боксу за этим не ходят.
+  bool _searching = false;
+  final TextEditingController _query = TextEditingController();
+  final FocusNode _queryFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    _queryFocus.dispose();
+    super.dispose();
+  }
+
+  void _openSearch() {
+    setState(() {
+      _searching = true;
+      _page = 0;
+    });
+    _queryFocus.requestFocus();
+  }
+
+  void _closeSearch() {
+    setState(() {
+      _searching = false;
+      _query.clear();
+      _page = 0;
+    });
+  }
+
+  /// Блюда всех разделов, в названии которых есть набранное — на любом из
+  /// языков меню. Блюдо, стоящее в двух разделах, — один раз. Пустой набор —
+  /// null: показан раздел, как без поиска.
+  List<Product>? _found() {
+    final query = _query.text.trim().toLowerCase();
+    if (!_searching || query.isEmpty) return null;
+    final seen = <int>{};
+    return [
+      for (final category in _categories)
+        for (final product in category.products)
+          if ([
+                product.name,
+                product.nameRu,
+                product.nameTm,
+                product.nameEn,
+                product.nameTr,
+              ].any((name) => name?.toLowerCase().contains(query) ?? false) &&
+              seen.add(product.id))
+            product,
+    ];
+  }
+
+  Widget _searchRow(BuildContext context, int? pages) {
+    final l10n = l10nOf(context);
+    return Row(
+      key: const ValueKey('order-glass-search-row'),
+      children: [
+        Expanded(
+          child: GlassField(
+            key: const ValueKey('order-glass-search-field'),
+            controller: _query,
+            focusNode: _queryFocus,
+            hint: l10n.orderTilesSearch,
+            icon: Icons.search,
+            height: AppLayout.control,
+            keyboardMark: true,
+            onChanged: (_) => setState(() => _page = 0),
+          ),
+        ),
+        const SizedBox(width: AppSpace.g2),
+        GlassIconButton(
+          key: const ValueKey('order-glass-search-close'),
+          icon: Icons.close,
+          tooltip: l10n.orderTilesSearchClose,
+          blur: false,
+          onPressed: _closeSearch,
+        ),
+        if (pages != null) ...[
+          const SizedBox(width: AppSpace.g2),
+          GlassPager(
+            page: _page.clamp(0, pages - 1),
+            pages: pages,
+            onPage: (page) => setState(() => _page = page),
+            prevLabel: l10n.orderGlassPagePrev,
+            nextLabel: l10n.orderGlassPageNext,
+          ),
+        ],
+      ],
+    );
+  }
 
   /// Перечитать каталог у бокса.
   ///
@@ -186,22 +279,27 @@ class _MenuPickerState extends State<MenuPicker> {
   }) {
     final glass = widget.glass;
     int? pages;
+    final found = glass ? _found() : null;
     if (glass && _categories.isNotEmpty) {
       final shown = _categories.firstWhere(
         (c) => c.id == _selectedCategoryId,
         orElse: () => _categories.first,
       );
-      pages = MenuProductGrid.glassPages(
-        shown,
-        GlassLayout.of(context).dishColumns *
-            MenuProductCard.glassRowsFor(context),
-      );
+      final perPage =
+          GlassLayout.of(context).dishColumns *
+          MenuProductCard.glassRowsFor(context);
+      pages = found != null
+          ? MenuProductGrid.foundPages(found, perPage)
+          : MenuProductGrid.glassPages(shown, perPage);
       if (_page >= pages) _page = pages - 1;
     }
     return Column(
       children: [
-        if (!_isLoadingCategories && _categories.isNotEmpty)
+        if (glass && _searching && _categories.isNotEmpty)
+          _searchRow(context, pages)
+        else if (!_isLoadingCategories && _categories.isNotEmpty)
           CategoryNavBar(
+            onSearch: glass ? _openSearch : null,
             compact: widget.compact,
             glass: glass,
             selectedCategoryId: _selectedCategoryId,
@@ -224,6 +322,7 @@ class _MenuPickerState extends State<MenuPicker> {
               metrics: widget.compact ? MenuGrid.compact : MenuGrid.regular,
               glass: widget.glass,
               page: _page,
+              found: found,
               selectedCategoryId: _selectedCategoryId,
               cartQuantities: quantities,
               onActiveCategoryChanged: (categoryId) {

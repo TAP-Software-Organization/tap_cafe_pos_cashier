@@ -67,6 +67,7 @@ class OrderActions {
     AuthUser? user,
     this.stage,
     this.couriers,
+    this.backLabel,
   }) : user = user ?? context.read<AuthProvider>().user;
 
   /// То же, но подписывает [context] на смену пользователя и его прав.
@@ -76,12 +77,14 @@ class OrderActions {
     PosOrder order, {
     DeliveryStage? stage,
     CouriersState? couriers,
+    String? backLabel,
   }) => OrderActions(
     context,
     order,
     user: context.watch<AuthProvider>().user,
     stage: stage,
     couriers: couriers,
+    backLabel: backLabel,
   );
 
   final BuildContext context;
@@ -93,6 +96,11 @@ class OrderActions {
 
   /// Что блок курьеров знает о доставках, или null.
   final CouriersState? couriers;
+
+  /// Подпись кнопки возврата в окнах, которые открывают действия («Счёт»,
+  /// «Разделить», «Пересадить», «Услуга», «Курьер», оплаты): название того,
+  /// откуда их открыли, — «Заказы», «К заказу», стол. Null — «Назад».
+  final String? backLabel;
 
   // ------------------------------------------------------------ состояние
 
@@ -190,7 +198,7 @@ class OrderActions {
       if (goOn != true) return;
     }
     if (!context.mounted) return;
-    await showBillPicker(context, order: order);
+    await showBillPicker(context, order: order, backLabel: backLabel);
   }
 
   /// Копия чека закрытого заказа.
@@ -266,10 +274,12 @@ class OrderActions {
     return order.amountPaid > 0.005;
   }
 
-  Future<void> voidPayment() => showVoidPayment(context, order: order);
+  Future<void> voidPayment() =>
+      showVoidPayment(context, order: order, backLabel: backLabel);
 
   /// Откуда на заказе деньги — окно с платежами. Доступно всегда.
-  Future<void> showMoney() => showOrderMoneyDialog(context, order: order);
+  Future<void> showMoney() =>
+      showOrderMoneyDialog(context, order: order, backLabel: backLabel);
 
   // ---------------------------------------------------------- «с собой»
 
@@ -355,7 +365,8 @@ class OrderActions {
 
   /// Открывает ту же шторку пересадки, что и экран правки. Возвращает вид
   /// заказа, которым он стал, или null, если передумали.
-  Future<OrderType?> move() => showMoveOrderDrawer(context, order: order);
+  Future<OrderType?> move() =>
+      showMoveOrderDrawer(context, order: order, backLabel: backLabel);
 
   /// «Услуга»: поставить или снять услуги заказа. Пока заказ не закрыт.
   bool get canAddService => mayCreate && !order.isSettled;
@@ -373,6 +384,7 @@ class OrderActions {
       },
       note: order.serviceNote,
       tableId: order.tableId,
+      backLabel: backLabel,
     );
     if (!changed || !context.mounted) return;
     await context.read<OrderProvider>().fetchOrders();
@@ -393,7 +405,8 @@ class OrderActions {
     return units > 1;
   }
 
-  Future<void> split() => showSplitOrder(context, order: order);
+  Future<void> split() =>
+      showSplitOrder(context, order: order, backLabel: backLabel);
 
   /// Имя гостя на заказе правят, пока счёт не закрыт: на закрытом имя —
   /// часть того, что уже напечатано.
@@ -401,16 +414,28 @@ class OrderActions {
 
   Future<void> editGuestName() async {
     final orders = context.read<OrderProvider>();
+    final messenger = ScaffoldMessenger.of(context);
     final typed = await showDialog<String>(
       context: context,
       builder: (_) => _GuestNameDialog(initial: order.customerName ?? ''),
     );
     if (typed == null) return;
-    await orders.updateOrderDetails(
-      orderId: order.id,
-      // Пустая строка стирает имя: бокс отличает её от «не присылали».
-      customerName: typed,
-    );
+    try {
+      await orders.updateOrderDetails(
+        orderId: order.id,
+        // Пустая строка стирает имя: бокс отличает её от «не присылали».
+        customerName: typed,
+      );
+    } catch (error) {
+      // Отказ бокса — его словами, как у отмены заказа: имя не записано, и
+      // кассир должен это прочитать, а не увидеть прежнее имя без объяснений.
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(apiErrorMessage(error)),
+          backgroundColor: AppColors.textError,
+        ),
+      );
+    }
   }
 
   // ------------------------------------------------------------- отмена
@@ -574,7 +599,12 @@ class OrderActions {
       DeliveryMoves.offersAssign(_run!, mayAssignCourier);
 
   /// Выбрать курьера из шторки и назначить (или сменить).
-  Future<void> assignCourier() => DeliveryMoves.pickCourier(context, order.id);
+  Future<void> assignCourier() => DeliveryMoves.pickCourier(
+    context,
+    order.id,
+    order: order,
+    backLabel: backLabel,
+  );
 
   /// Ход «курьер отдаёт деньги» у заказа есть: курьер назван или уже уехал,
   /// и ему есть что отдать.

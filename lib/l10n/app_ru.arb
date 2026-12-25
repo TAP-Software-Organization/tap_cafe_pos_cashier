@@ -2864,5 +2864,34 @@
         "type": "String"
       }
     }
-  }
+  },
+  "orderTilesSplit": "Разделить",
+  "orderTilesNote": "Заметка",
+  "orderTilesCancel": "Отменить",
+  "orderTilesRefuse": "Отказать",
+  "orderTilesNotTaken": "Не взял",
+  "orderTilesCourier": "Курьер",
+  "orderTilesCardReceived": "Карта получена",
+  "orderTilesDelivered": "Доставлен",
+  "orderTilesNoCourier": "Курьер не назначен",
+  "orderTilesPayNeedsBill": "Сначала напечатайте счёт",
+  "orderTilesUnsavedTitle": "Сначала сохраните изменения",
+  "orderTilesUnsavedBody": "Это действие работает с заказом, как он сохранён. Правки на экране ещё не сохранены.",
+  "orderTilesSaveAndGo": "Сохранить и продолжить",
+  "orderTilesSearch": "Поиск блюда",
+  "orderTilesSearchNone": "Ничего не найдено",
+  "orderTilesSearchClose": "Закрыть поиск",
+  "orderTilesTitle": "{kind} № {number}",
+  "@orderTilesTitle": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "orderTilesActionGone": "Это действие для заказа сейчас недоступно",
+  "orderTilesOrderClosed": "Заказ уже закрыт"
 }

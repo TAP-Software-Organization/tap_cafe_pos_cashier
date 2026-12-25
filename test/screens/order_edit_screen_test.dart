@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:tap_console/blocs/cart/cart.dart';
+import 'package:tap_console/blocs/couriers/couriers_bloc.dart';
 import 'package:tap_console/blocs/menu/menu_bloc.dart';
 import 'package:tap_console/blocs/menu/menu_event.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
@@ -26,6 +27,8 @@ import 'package:tap_console/utils/menu_id_registry.dart';
 import 'package:tap_console/utils/money.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/glass_order_parts.dart';
+
+import '../support/glass_order_demo.dart' show DemoNoCouriers;
 
 /// Заказ правят на том же экране, на котором набирали.
 ///
@@ -266,6 +269,10 @@ Future<({_SilentOrders orders, List<String> seen, List<Object?> bodies})> _pump(
         BlocProvider<CartBloc>(
           create: (_) => CartBloc(quoteDebounce: Duration.zero),
         ),
+        // Кто везёт доставку, экран спрашивает у блока курьеров.
+        BlocProvider<CouriersBloc>(
+          create: (_) => CouriersBloc(apiService: DemoNoCouriers()),
+        ),
       ],
       child: MaterialApp(
         locale: const Locale('ru'),
@@ -295,9 +302,17 @@ Future<({_SilentOrders orders, List<String> seen, List<Object?> bodies})> _pump(
 final _panel = find.byKey(const ValueKey('order-glass-details-panel'));
 
 /// Телефон, адрес, район и заметку правят в панели «Детали» на месте меню.
+/// У стола её открывает плитка «Заметка»; у доставки и «с собой» плитки
+/// нет — панель открывает строка телефона в чеке. Закрывает её «Готово».
 Future<void> _details(WidgetTester tester, {bool open = true}) async {
   if (_panel.evaluate().isNotEmpty == open) return;
-  await tester.tap(find.byKey(const ValueKey('order-glass-details')));
+  if (!open) {
+    await tester.tap(find.byKey(const ValueKey('order-glass-details-done')));
+  } else {
+    final tile = find.byKey(const ValueKey('order-glass-details'));
+    final row = find.byKey(const ValueKey('order-glass-row-phone'));
+    await tester.tap(tile.evaluate().isEmpty ? row : tile);
+  }
   await tester.pumpAndSettle();
 }
 
@@ -344,8 +359,9 @@ void main() {
   testWidgets('экран открывается с содержимым заказа', (tester) async {
     await _pump(tester);
 
+    // Полоса называет заказ, как на макете: вид и номер.
     expect(
-      find.textContaining('Изменить заказ №44', findRichText: true),
+      find.textContaining('Доставка № 44', findRichText: true),
       findsOneWidget,
     );
     // Блюда, адрес, телефон и комментарий — всё уже в полях: их правят, а

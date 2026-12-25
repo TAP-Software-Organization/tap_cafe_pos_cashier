@@ -27,7 +27,12 @@ class CategoryNavBar extends StatefulWidget {
     this.page = 0,
     this.pages,
     this.onPage,
+    this.onSearch,
   });
+
+  /// Лупа в ряду вкладок «Стекла», между разделами и листанием: открывает
+  /// поиск блюда. Null — лупы нет.
+  final VoidCallback? onSearch;
 
   /// Страница сетки блюд выбранного раздела (с нуля) и сколько их всего.
   /// Только в режиме [glass]; без [pages] листания в ряду нет.
@@ -121,12 +126,25 @@ class _CategoryNavBarState extends State<CategoryNavBar> {
         ],
       );
       final pages = widget.pages;
-      if (pages == null) return tabs;
+      final search = widget.onSearch == null
+          ? null
+          : GlassIconButton(
+              key: const ValueKey('order-glass-search'),
+              icon: Icons.search,
+              tooltip: l10n.orderTilesSearch,
+              blur: false,
+              onPressed: widget.onSearch,
+            );
+      if (pages == null && search == null) return tabs;
       return Row(
         children: [
           Expanded(child: tabs),
           const SizedBox(width: AppSpace.g2),
-          GlassPager(
+          ?search,
+          if (search != null && pages != null)
+            const SizedBox(width: AppSpace.g2),
+          if (pages != null)
+            GlassPager(
             page: widget.page.clamp(0, pages - 1),
             pages: pages,
             onPage: (p) => widget.onPage?.call(p),

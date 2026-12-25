@@ -2875,5 +2875,34 @@
         "type": "String"
       }
     }
-  }
+  },
+  "orderTilesSplit": "Bölmek",
+  "orderTilesNote": "Bellik",
+  "orderTilesCancel": "Ýatyrmak",
+  "orderTilesRefuse": "Ret etmek",
+  "orderTilesNotTaken": "Almady",
+  "orderTilesCourier": "Kurýer",
+  "orderTilesCardReceived": "Kart alyndy",
+  "orderTilesDelivered": "Eltildi",
+  "orderTilesNoCourier": "Kurýer bellenmedi",
+  "orderTilesPayNeedsBill": "Ilki hasaby çap ediň",
+  "orderTilesUnsavedTitle": "Ilki üýtgetmeleri ýatda saklaň",
+  "orderTilesUnsavedBody": "Bu hereket sargydyň ýatda saklanan görnüşi bilen işleýär. Ekrandaky üýtgetmeler entek ýatda saklanmady.",
+  "orderTilesSaveAndGo": "Ýatda sakla we dowam et",
+  "orderTilesSearch": "Nahar gözle",
+  "orderTilesSearchNone": "Hiç zat tapylmady",
+  "orderTilesSearchClose": "Gözlegi ýap",
+  "orderTilesTitle": "{kind} № {number}",
+  "@orderTilesTitle": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "orderTilesActionGone": "Bu hereket sargyt üçin häzir elýeterli däl",
+  "orderTilesOrderClosed": "Sargyt eýýäm ýapyldy"
 }

@@ -4299,5 +4299,34 @@
         "type": "String"
       }
     }
-  }
+  },
+  "orderTilesSplit": "Split",
+  "orderTilesNote": "Note",
+  "orderTilesCancel": "Cancel",
+  "orderTilesRefuse": "Refuse",
+  "orderTilesNotTaken": "Not taken",
+  "orderTilesCourier": "Courier",
+  "orderTilesCardReceived": "Card paid",
+  "orderTilesDelivered": "Delivered",
+  "orderTilesNoCourier": "No courier yet",
+  "orderTilesPayNeedsBill": "Print the bill first",
+  "orderTilesUnsavedTitle": "Save the changes first",
+  "orderTilesUnsavedBody": "This action works with the order as it is saved. The changes on screen have not been saved yet.",
+  "orderTilesSaveAndGo": "Save and continue",
+  "orderTilesSearch": "Find a dish",
+  "orderTilesSearchNone": "Nothing found",
+  "orderTilesSearchClose": "Close search",
+  "orderTilesTitle": "{kind} No. {number}",
+  "@orderTilesTitle": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "orderTilesActionGone": "This action is not available for the order now",
+  "orderTilesOrderClosed": "The order is already closed"
 }

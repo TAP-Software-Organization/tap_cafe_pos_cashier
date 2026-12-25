@@ -21,6 +21,7 @@ import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/services/couriers_api_service.dart';
 import 'package:tap_console/services/orders_api_service.dart';
 import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 
 /// Shared by the delivery-stage widget tests and the preview: a delivery
 /// order the way the box sends it, a run, and a card wired to fakes.
@@ -333,4 +334,22 @@ class DeliveryHarness {
     couriers.add(const CouriersFetchAll());
     await tester.pump();
   }
+}
+
+/// Окно курьера: отметить курьера строкой и нажать «Назначить».
+///
+/// Одним касанием строки курьера не назначают: до отметки «Назначить»
+/// закрыта, после — называет того, кто отмечен.
+Future<void> pickCourierInWindow(WidgetTester tester, Courier courier) async {
+  final confirm = find.byKey(const ValueKey('courier-pick-confirm'));
+  expect(tester.widget<GlassPrimaryButton>(confirm).onPressed, isNull);
+
+  final row = find.byKey(ValueKey('courier-pick-${courier.id}'));
+  await tester.ensureVisible(row);
+  await tester.tap(row);
+  await tester.pumpAndSettle();
+
+  expect(tester.widget<GlassPrimaryButton>(confirm).sub, courier.name);
+  await tester.tap(confirm);
+  await tester.pumpAndSettle();
 }

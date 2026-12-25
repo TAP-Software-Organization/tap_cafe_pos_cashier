@@ -7,6 +7,7 @@ import '../blocs/couriers/couriers_state.dart';
 import '../l10n/app_l10n.dart';
 import '../models/app_permissions.dart';
 import '../models/courier_delivery.dart';
+import '../models/pos_order.dart';
 import '../providers/auth_provider.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
@@ -22,9 +23,13 @@ import 'order_delivery_panel.dart' show glassChipOfTone;
 /// arrive — and those states come back by sync, which is why there is nothing
 /// here to press once a run is under way.
 class OrderCourierBlock extends StatefulWidget {
-  const OrderCourierBlock({super.key, required this.orderId});
+  const OrderCourierBlock({super.key, required this.orderId, this.order});
 
   final String orderId;
+
+  /// Сам заказ — чтобы окно курьера показало его чек и кто везёт сейчас.
+  /// Без него окно прежнее: один список.
+  final PosOrder? order;
 
   @override
   State<OrderCourierBlock> createState() => _OrderCourierBlockState();
@@ -164,9 +169,23 @@ class _OrderCourierBlockState extends State<OrderCourierBlock> {
 
   Future<void> _pick(BuildContext context, CouriersState state) async {
     final bloc = context.read<CouriersBloc>();
+    final order = widget.order;
+    final delivery = state.deliveryFor(widget.orderId);
+    final status = delivery?.status;
     final courierId = await showAssignCourierDrawer(
       context: context,
       couriers: state.assignable,
+      order: order,
+      delivery: order == null ? null : delivery,
+      // То же условие, что у кнопки «Снять» этого блока, и то же событие.
+      onUnassign:
+          order != null &&
+              (delivery?.hasCourier ?? false) &&
+              status != null &&
+              status.isBeforeTheRoad
+          ? () => bloc.add(CouriersUnassign(widget.orderId))
+          : null,
+      backLabel: l10nOfRead(context).orders,
     );
     if (courierId == null) return;
     bloc.add(CouriersAssign(orderId: widget.orderId, courierId: courierId));

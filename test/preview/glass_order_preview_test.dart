@@ -4,6 +4,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/blocs/cart/cart.dart';
+import 'package:tap_console/blocs/couriers/couriers_bloc.dart';
+import 'package:tap_console/blocs/couriers/couriers_event.dart';
 import 'package:tap_console/models/cart_item.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/screens/order_edit_screen.dart';
@@ -80,32 +82,75 @@ Future<void> _newOrder(
   await _snap(file);
 }
 
+/// Что бокс шлёт про доставку с оплатой курьером: блюда 280, поездка 23.
+Map<String, dynamic> _courierMoney({double paid = 0, bool card = false}) => {
+  'subtotal': '280.00',
+  'total': '303.00',
+  'deliveryRegionId': 4,
+  'deliveryRegion': 'Парахат',
+  'customerName': 'Майса',
+  'amountPaid': paid.toStringAsFixed(2),
+  'paymentMethod': ?(card ? 'CARD' : null),
+  'courierDue': card ? '0.00' : '280.00',
+  'courierDueLeft': card ? '0.00' : (280 - paid).toStringAsFixed(2),
+};
+
+/// Экран правки заказа. [changes] — с дописанными блюдами и снятой строкой
+/// (главная кнопка — «Сохранить»); без них на кнопке следующий шаг заказа.
+/// [run] — на каком шаге курьер; без [staged] бокс про курьера не знает.
 Future<void> _edit(
   WidgetTester tester,
   Size size,
   String type,
   String file, {
   bool details = false,
+  bool changes = true,
+  int lines = 4,
+  Map<String, dynamic> extra = const {},
+  DeliveryRunStatus? run,
 }) async {
   debugDisableShadows = false;
   connectDemoRegions();
+  final couriers = CouriersBloc(apiService: DemoRuns(run))
+    ..add(const CouriersFetchAll());
+  addTearDown(couriers.close);
   try {
     await pumpGlassOrder(
       tester,
       size: size,
-      home: (_) => OrderEditScreen(order: demoOrder(orderType: type)),
+      couriers: couriers,
+      permissions: const [
+        AppPermissions.paymentsCapture,
+        AppPermissions.deliveryAssign,
+      ],
+      home: (_) => OrderEditScreen(
+        order: demoOrder(orderType: type, lines: lines, extra: extra),
+      ),
     );
-    // Дописали два блюда и сняли строку, которой кухня ещё не видела.
-    await tester.tap(find.byType(MenuProductCard).at(0));
-    await tester.tap(find.byType(MenuProductCard).at(0));
-    await tester.tap(find.byType(MenuProductCard).at(3));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('edit-line-i4')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Снять'));
-    await tester.pumpAndSettle();
+    if (changes) {
+      // Дописали два блюда и сняли строку, которой кухня ещё не видела.
+      await tester.tap(find.byType(MenuProductCard).at(0));
+      await tester.tap(find.byType(MenuProductCard).at(0));
+      await tester.tap(find.byType(MenuProductCard).at(3));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('edit-line-i4')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Снять'));
+      await tester.pumpAndSettle();
+    }
     if (details) {
-      await tester.tap(find.byKey(const ValueKey('order-glass-details')));
+      // У стола панель открывает плитка «Заметка», у остальных — строка
+      // телефона в чеке.
+      final tile = find.byKey(const ValueKey('order-glass-details'));
+      final row = find.byKey(const ValueKey('order-glass-row-phone'));
+      if (tile.evaluate().isEmpty) {
+        await tester.dragUntilVisible(
+          row,
+          find.byKey(const ValueKey('order-glass-check-list')),
+          const Offset(0, 200),
+        );
+      }
+      await tester.tap(tile.evaluate().isEmpty ? row : tile);
       await tester.pumpAndSettle();
     }
   } catch (_) {
@@ -188,31 +233,177 @@ void main() {
     );
   });
 
-  testWidgets('правка заказа стола, 1366', (tester) async {
-    await _edit(tester, _wide, 'DINE_IN', 'glass_order_edit_1366.png');
-  });
+  for (final (size, tag) in const [(_wide, '1366'), (_narrow, '1024')]) {
+    // Макет `GlassOrder`: стол, дописаны блюда.
+    testWidgets('правка заказа стола, $tag', (tester) async {
+      await _edit(tester, size, 'DINE_IN', 'glass_order_edit_$tag.png');
+    });
 
-  testWidgets('правка заказа стола, 1024', (tester) async {
-    await _edit(tester, _narrow, 'DINE_IN', 'glass_order_edit_1024.png');
-  });
+    // Макет `GlassOrderPay`: всё отправлено, счёт напечатан — «Оплатить».
+    testWidgets('заказ стола к оплате, $tag', (tester) async {
+      await _edit(
+        tester,
+        size,
+        'DINE_IN',
+        'glass_order_edit_pay_$tag.png',
+        changes: false,
+        extra: const {
+          'billRequestedAt': '2026-12-25T18:40:00.000Z',
+          'customerName': 'Аман',
+          'items': [
+            {
+              'id': 'i1',
+              'roundNumber': 1,
+              'itemType': 'DISH',
+              'nameSnapshot': 'Шашлык из баранины',
+              'nameRuSnapshot': 'Шашлык из баранины',
+              'quantity': 2,
+              'unitPrice': '95.00',
+              'totalPrice': '190.00',
+              'status': 'SENT',
+              'served': true,
+              'lockedAt': '2026-12-25T18:00:00.000Z',
+            },
+            {
+              'id': 'i2',
+              'roundNumber': 1,
+              'itemType': 'DISH',
+              'nameSnapshot': 'Салат «Цезарь» с курицей',
+              'nameRuSnapshot': 'Салат «Цезарь» с курицей',
+              'quantity': 1,
+              'unitPrice': '65.00',
+              'totalPrice': '65.00',
+              'status': 'SENT',
+              'served': true,
+              'lockedAt': '2026-12-25T18:00:00.000Z',
+            },
+            {
+              'id': 'i3',
+              'roundNumber': 1,
+              'itemType': 'DISH',
+              'nameSnapshot': 'Люля-кебаб',
+              'nameRuSnapshot': 'Люля-кебаб',
+              'quantity': 1,
+              'unitPrice': '60.00',
+              'totalPrice': '60.00',
+              'status': 'COOKING',
+              'lockedAt': '2026-12-25T18:00:00.000Z',
+            },
+          ],
+          'total': '315.00',
+        },
+      );
+    });
 
-  testWidgets('правка доставки, 1366', (tester) async {
-    await _edit(
-      tester,
-      _wide,
-      'DELIVERY',
-      'glass_order_edit_delivery_1366.png',
-    );
-  });
+    // Макет `GlassOrderDelivery`: доставка ждёт приёма — «Принять».
+    testWidgets('доставка ждёт приёма, $tag', (tester) async {
+      await _edit(
+        tester,
+        size,
+        'DELIVERY',
+        'glass_order_edit_delivery_$tag.png',
+        changes: false,
+        lines: 3,
+        extra: {..._courierMoney(), 'orderStatus': 'PENDING'},
+      );
+    });
 
-  testWidgets('правка доставки, 1024', (tester) async {
-    await _edit(
-      tester,
-      _narrow,
-      'DELIVERY',
-      'glass_order_edit_delivery_1024.png',
-    );
-  });
+    testWidgets('доставка принята, курьера нет, $tag', (tester) async {
+      await _edit(
+        tester,
+        size,
+        'DELIVERY',
+        'glass_order_edit_delivery_nocourier_$tag.png',
+        changes: false,
+        lines: 3,
+        extra: {..._courierMoney(), 'sentAt': '2026-12-25T18:01:00.000Z'},
+      );
+    });
+
+    testWidgets('доставка готовится, курьер назван, $tag', (tester) async {
+      await _edit(
+        tester,
+        size,
+        'DELIVERY',
+        'glass_order_edit_delivery_cooking_$tag.png',
+        changes: false,
+        lines: 3,
+        run: DeliveryRunStatus.assigned,
+        extra: {..._courierMoney(), 'sentAt': '2026-12-25T18:01:00.000Z'},
+      );
+    });
+
+    // Макет `GlassOrderCourier`: готов, курьер назначен.
+    testWidgets('доставка готова, курьер платит, $tag', (tester) async {
+      await _edit(
+        tester,
+        size,
+        'DELIVERY',
+        'glass_order_edit_delivery_ready_$tag.png',
+        changes: false,
+        lines: 3,
+        run: DeliveryRunStatus.assigned,
+        extra: {
+          ..._courierMoney(),
+          'orderStatus': 'READY',
+          'sentAt': '2026-12-25T18:01:00.000Z',
+        },
+      );
+    });
+
+    testWidgets('доставка в пути, курьер оплатил, $tag', (tester) async {
+      await _edit(
+        tester,
+        size,
+        'DELIVERY',
+        'glass_order_edit_delivery_road_$tag.png',
+        changes: false,
+        lines: 3,
+        run: DeliveryRunStatus.onTheRoad,
+        extra: {
+          ..._courierMoney(paid: 280),
+          'orderStatus': 'OUT_FOR_DELIVERY',
+          'sentAt': '2026-12-25T18:01:00.000Z',
+        },
+      );
+    });
+
+    testWidgets('доставлен, ждёт оплаты картой, $tag', (tester) async {
+      await _edit(
+        tester,
+        size,
+        'DELIVERY',
+        'glass_order_edit_delivery_card_$tag.png',
+        changes: false,
+        lines: 3,
+        run: DeliveryRunStatus.delivered,
+        extra: {
+          ..._courierMoney(card: true),
+          'orderStatus': 'DELIVERED',
+          'sentAt': '2026-12-25T18:01:00.000Z',
+        },
+      );
+    });
+
+    // Макет `GlassOrderTakeaway`: «с собой» ко времени.
+    testWidgets('заказ «с собой», $tag', (tester) async {
+      await _edit(
+        tester,
+        size,
+        'TAKEAWAY',
+        'glass_order_edit_takeaway_$tag.png',
+        changes: false,
+        lines: 3,
+        extra: const {
+          'billRequestedAt': '2026-12-25T18:40:00.000Z',
+          'scheduledFor': '2026-12-25T14:45:00.000Z',
+          'sentAt': '2026-12-25T18:01:00.000Z',
+          'customerName': 'Сердар',
+          'total': '280.00',
+        },
+      );
+    });
+  }
 
   for (final (size, tag) in const [(_wide, '1366'), (_narrow, '1024')]) {
     testWidgets('панель «Детали» новой доставки, $tag', (tester) async {

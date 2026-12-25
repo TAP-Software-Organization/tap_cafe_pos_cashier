@@ -82,11 +82,7 @@ void main() {
     await _pump(tester, menu);
     expect(api.calls, 1, reason: 'the first load is the sign-in one');
 
-    await tester.fling(
-      find.byType(CustomScrollView),
-      const Offset(0, 400),
-      1000,
-    );
+    await tester.fling(_menuScroll(), const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
 
     expect(api.calls, 2);
@@ -115,3 +111,12 @@ void main() {
     expect(find.text('Lemonade'), findsOneWidget);
   });
 }
+
+/// Прокрутка, за которую тянут меню: в «Стекле» сетка листается страницами,
+/// и внутри `RefreshIndicator` уже не `CustomScrollView`.
+Finder _menuScroll() => find
+    .descendant(
+      of: find.byType(RefreshIndicator),
+      matching: find.byType(Scrollable),
+    )
+    .first;

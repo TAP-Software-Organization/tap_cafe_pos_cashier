@@ -46,6 +46,16 @@ class MenuProductGrid extends StatefulWidget {
   /// Страница выбранного раздела в сетке «Стекла», с нуля.
   final int page;
 
+  /// Что нашёл поиск: эти блюда сетка «Стекла» показывает вместо раздела,
+  /// теми же плитками и страницами. Null — поиска нет, показан раздел.
+  final List<Product>? found;
+
+  /// Сколько страниц занимает найденное.
+  static int foundPages(List<Product> found, int perPage) {
+    final pages = (found.length / perPage).ceil();
+    return pages < 1 ? 1 : pages;
+  }
+
   /// Сколько страниц у раздела: блюда по [perPage] и ещё одна — под акции
   /// раздела, если они есть.
   static int glassPages(Category category, int perPage) {
@@ -67,6 +77,7 @@ class MenuProductGrid extends StatefulWidget {
     this.metrics = MenuGrid.regular,
     this.glass = false,
     this.page = 0,
+    this.found,
   });
 
   @override
@@ -302,9 +313,26 @@ class _MenuProductGridState extends State<MenuProductGrid> {
     final columns = GlassLayout.of(context).dishColumns;
     final rows = MenuProductCard.glassRowsFor(context);
     final perPage = columns * rows;
-    final pages = MenuProductGrid.glassPages(category, perPage);
+    final found = widget.found;
+    final shown = found ?? category.products;
+    final pages = found != null
+        ? MenuProductGrid.foundPages(found, perPage)
+        : MenuProductGrid.glassPages(category, perPage);
     final page = widget.page.clamp(0, pages - 1);
-    final dishPages = (category.products.length / perPage).ceil();
+    // У найденного страницы акций нет: ищут блюдо.
+    final dishPages = found != null ? pages : (shown.length / perPage).ceil();
+    if (found != null && found.isEmpty) {
+      return Center(
+        key: const ValueKey('order-glass-search-none'),
+        child: Text(
+          l10nOf(context).orderTilesSearchNone,
+          style: AppStyle.body.copyWith(
+            color: AppColors.ink3,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      );
+    }
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -323,7 +351,7 @@ class _MenuProductGridState extends State<MenuProductGrid> {
             ),
           );
         } else {
-          final dishes = category.products
+          final dishes = shown
               .skip(page * perPage)
               .take(perPage)
               .toList();
