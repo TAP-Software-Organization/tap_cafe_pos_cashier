@@ -72,6 +72,7 @@ class AccLoader extends StatefulWidget {
     required this.reloadKey,
     required this.builder,
     this.onReady,
+    this.onLoading,
   });
 
   final Future<ReportJson> Function() load;
@@ -80,6 +81,12 @@ class AccLoader extends StatefulWidget {
 
   /// Есть ли на экране сам раздел (true) или крутилка и ошибка (false).
   final ValueChanged<bool>? onReady;
+
+  /// Идёт ли запрос к боксу. Пока он идёт, на экране могут стоять прежние
+  /// данные — действия над ними на это время выключают. Зовётся до
+  /// перерисовки раздела и из initState, поэтому слушатель только
+  /// запоминает значение, без setState.
+  final ValueChanged<bool>? onLoading;
 
   @override
   State<AccLoader> createState() => _AccLoaderState();
@@ -105,6 +112,7 @@ class _AccLoaderState extends State<AccLoader> {
 
   Future<void> _fetch() async {
     final ask = ++_ask;
+    widget.onLoading?.call(true);
     setState(() {
       _loading = true;
       _error = null;
@@ -118,6 +126,7 @@ class _AccLoaderState extends State<AccLoader> {
     try {
       final data = await widget.load();
       if (!mounted || ask != _ask) return;
+      widget.onLoading?.call(false);
       setState(() {
         _data = data;
         _loading = false;
@@ -125,6 +134,7 @@ class _AccLoaderState extends State<AccLoader> {
       widget.onReady?.call(true);
     } catch (e) {
       if (!mounted || ask != _ask) return;
+      widget.onLoading?.call(false);
       setState(() {
         _error = e;
         _loading = false;
@@ -255,6 +265,7 @@ class AccTile {
     required this.icon,
     this.onPressed,
     this.primary = false,
+    this.sub,
   });
 
   /// Имя для ключа плитки: `acc-tile-<id>`.
@@ -263,12 +274,24 @@ class AccTile {
   final IconData icon;
   final VoidCallback? onPressed;
   final bool primary;
+
+  /// Вторая строка плитки: над кем действие («Аманов Мерет»).
+  final String? sub;
 }
 
 /// Плитки раздела для правой колонки вкладки. Раздел кладёт их после
 /// кадра; вкладка очищает, когда раздел сменился.
 class AccTileSlot extends ValueNotifier<List<AccTile>> {
   AccTileSlot() : super(const []);
+
+  /// Подсказка над плитками, когда действовать не над кем («Выберите
+  /// сотрудника в списке»). Раздел ставит её вместе с плитками.
+  String? hint;
+
+  void put(List<AccTile> tiles, {String? hint}) {
+    this.hint = hint;
+    value = tiles;
+  }
 }
 
 /// Слушает [AccAddSignal] для раздела и зовёт [onAdd].

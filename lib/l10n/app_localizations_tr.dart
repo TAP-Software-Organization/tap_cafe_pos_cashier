@@ -7275,4 +7275,7 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get repGlassAccrualSpread =>
       'An expense of a “Spread over the month\'s days” category is spread by day';
+
+  @override
+  String get repGlassPickEmployee => 'Pick an employee in the list';
 }

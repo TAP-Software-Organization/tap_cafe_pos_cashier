@@ -69,8 +69,25 @@ class PayrollSection extends StatefulWidget {
 }
 
 class _PayrollSectionState extends State<PayrollSection> {
-  /// userId выбранного сотрудника; пока не выбирали — первый в списке.
+  /// userId выбранного сотрудника. Пока строки не коснулись, не выбран
+  /// никто: плитки денег действуют только на того, кого кассир выбрал сам.
   String? _picked;
+
+  /// Бокс ещё отвечает, на экране прежний список — плитки молчат.
+  bool _reloading = false;
+
+  @override
+  void didUpdateWidget(PayrollSection old) {
+    super.didUpdateWidget(old);
+    // Другой месяц — другие суммы: выбор прежнего месяца не переносим.
+    if (old.month != widget.month) _picked = null;
+  }
+
+  /// Запись сделана: выбор снят, следующая выплата — снова с касания строки.
+  void _done() {
+    if (mounted) setState(() => _picked = null);
+    widget.onChanged();
+  }
 
   /// Открыт список записей, а не сотрудников.
   bool _entries = false;
@@ -87,7 +104,7 @@ class _PayrollSectionState extends State<PayrollSection> {
         ),
       ),
     );
-    if (saved == true) widget.onChanged();
+    if (saved == true) _done();
   }
 
   Future<void> _advance(ReportJson person) async {
@@ -96,7 +113,7 @@ class _PayrollSectionState extends State<PayrollSection> {
       type: CashMovementType.salaryAdvance,
       staffId: person.s('userId'),
     );
-    if (saved != null) widget.onChanged();
+    if (saved != null) _done();
   }
 
   Future<void> _deleteEntry(ReportJson e) async {
@@ -127,6 +144,8 @@ class _PayrollSectionState extends State<PayrollSection> {
           label: l10n.accPayout,
           icon: Icons.payments_outlined,
           primary: true,
+          // Кому — второй строкой плитки, до касания.
+          sub: person?.s('name'),
           onPressed: on(() => _entry(person!, 'PAYOUT')),
         ),
       if (canAdvance)
@@ -153,11 +172,11 @@ class _PayrollSectionState extends State<PayrollSection> {
     ];
   }
 
-  void _publish(List<AccTile> tiles) {
+  void _publish(List<AccTile> tiles, String? hint) {
     final slot = widget.tiles;
     if (slot == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) slot.value = tiles;
+      if (mounted) slot.put(tiles, hint: hint);
     });
   }
 
@@ -182,8 +201,9 @@ class _PayrollSectionState extends State<PayrollSection> {
       reloadKey: widget.reloadKey,
       // Раздел не загрузился — действовать не над кем.
       onReady: (ok) {
-        if (!ok) widget.tiles?.value = const [];
+        if (!ok) widget.tiles?.put(const []);
       },
+      onLoading: (busy) => _reloading = busy,
       builder: (context, data) {
         final staff = data.l('staff');
         final t = data.o('totals');
@@ -192,19 +212,23 @@ class _PayrollSectionState extends State<PayrollSection> {
             for (final e in p.l('entries')) (p, e),
         ];
         final narrow = GlassLayout.of(context).narrow;
-        // Выбранного в этом месяце может не быть — тогда первый.
+        // Выбранный — по userId, а не по месту в списке: бокс может
+        // прислать список в другом порядке. Нет его в ответе — не выбран
+        // никто.
         ReportJson? person;
-        for (final p in staff) {
-          if (p.s('userId') == _picked) person = p;
+        if (_picked != null) {
+          for (final p in staff) {
+            if (p.s('userId') == _picked) person = p;
+          }
         }
-        person ??= staff.isEmpty ? null : staff.first;
-        // На вкладке «Записи» выбранного не видно — плитки там молчат.
-        final actions = _actions(
-          l10n,
-          _entries ? null : person,
-          canAdvance: canAdvance,
-        );
-        _publish(actions);
+        // На вкладке «Записи» выбранного не видно, а пока бокс отвечает,
+        // суммы на экране прежние — плитки молчат.
+        final target = _entries || _reloading ? null : person;
+        final actions = _actions(l10n, target, canAdvance: canAdvance);
+        final hint = actions.isNotEmpty && !_entries && person == null
+            ? l10n.repGlassPickEmployee
+            : null;
+        _publish(actions, hint);
 
         final accrued = t.n('accrued');
         final bonuses = t.n('bonuses');
@@ -425,11 +449,22 @@ class _PayrollSectionState extends State<PayrollSection> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        if (hint != null)
+                          RgText(
+                            hint,
+                            key: const ValueKey('acc-payroll-hint'),
+                            size: 14,
+                            weight: rgW6,
+                            color: AppColors.ink2,
+                          ),
                         for (final a in actions)
                           GlassPill(
                             key: ValueKey('acc-tile-${a.id}'),
-                            label: a.label,
+                            label: a.sub == null
+                                ? a.label
+                                : '${a.label} · ${a.sub}',
                             icon: a.icon,
                             height: 44,
                             blur: false,

@@ -123,7 +123,13 @@ void main() {
         final box = await pumpAccounting(tester, section: AccSection.payroll);
         expect(find.text('Аманов Мерет'), findsWidgets);
         expect(find.textContaining('1700.00'), findsWidgets);
-        await tester.tap(find.text('Выплатить'));
+        // Никто не выбран, пока строки не коснулись: «Выплатить» молчит.
+        await tester.tap(find.text('Выплатить'), warnIfMissed: false);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('acc-entry-save')), findsNothing);
+        await tester.tap(find.text('Аманов Мерет').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Выплатить'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('acc-entry-save')));
         await tester.pumpAndSettle();
@@ -139,6 +145,8 @@ void main() {
 
     testWidgets('a bonus waits for a reason', (tester) async {
       final box = await pumpAccounting(tester, section: AccSection.payroll);
+      await tester.tap(find.text('Аманов Мерет').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Премия').first);
       await tester.pumpAndSettle();
       await tester.enterText(

@@ -163,6 +163,8 @@ void main() {
         size: size,
         section: AccSection.payroll,
       );
+      await tester.tap(find.text('Аманов Мерет').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Выплатить').first);
       await tester.pumpAndSettle();
       expect(find.byType(GlassNumpad), findsOneWidget);

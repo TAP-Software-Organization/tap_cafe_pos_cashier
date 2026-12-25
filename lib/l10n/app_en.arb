@@ -4038,5 +4038,6 @@
   "repGlassGuestsCount": "Guests",
   "repGlassAddRecurring": "Add\nrecurring",
   "repGlassProfitNote": "after cost of goods, write-offs, stocktake and expenses",
-  "repGlassAccrualSpread": "An expense of a “Spread over the month's days” category is spread by day"
+  "repGlassAccrualSpread": "An expense of a “Spread over the month's days” category is spread by day",
+  "repGlassPickEmployee": "Pick an employee in the list"
 }

@@ -7340,4 +7340,7 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get repGlassAccrualSpread =>
       'Расход статьи «Делится на дни месяца» разложен по дням';
+
+  @override
+  String get repGlassPickEmployee => 'Выберите сотрудника в списке';
 }

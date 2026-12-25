@@ -2741,5 +2741,6 @@
   "repGlassGuestsCount": "Гостей",
   "repGlassAddRecurring": "Добавить\nрегулярный",
   "repGlassProfitNote": "после себестоимости, списаний, инвентаризации и расходов",
-  "repGlassAccrualSpread": "Расход статьи «Делится на дни месяца» разложен по дням"
+  "repGlassAccrualSpread": "Расход статьи «Делится на дни месяца» разложен по дням",
+  "repGlassPickEmployee": "Выберите сотрудника в списке"
 }

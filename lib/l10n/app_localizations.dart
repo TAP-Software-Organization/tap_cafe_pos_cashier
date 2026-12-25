@@ -12767,6 +12767,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'An expense of a “Spread over the month\'s days” category is spread by day'**
   String get repGlassAccrualSpread;
+
+  /// No description provided for @repGlassPickEmployee.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an employee in the list'**
+  String get repGlassPickEmployee;
 }
 
 class _AppLocalizationsDelegate

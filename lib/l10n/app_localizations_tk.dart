@@ -7202,4 +7202,7 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get repGlassAccrualSpread =>
       '«Aýyň günlerine bölünýär» maddasynyň çykdajysy günlere paýlanan';
+
+  @override
+  String get repGlassPickEmployee => 'Sanawdan işgäri saýlaň';
 }

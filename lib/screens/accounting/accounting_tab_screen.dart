@@ -156,7 +156,7 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
                           value: _section,
                           onChanged: (s) => setState(() {
                             _section = s;
-                            _tiles.value = const [];
+                            _tiles.put(const []);
                           }),
                           items: [
                             for (final s in AccSection.values)
@@ -224,11 +224,28 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
               valueListenable: _tiles,
               builder: (context, tiles, _) => GlassActionColumn(
                 children: [
+                  // Плитки денег выключены, пока сотрудник не выбран: об
+                  // этом сказано на их месте.
+                  if (_section == AccSection.payroll && _tiles.hint != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 6,
+                      ),
+                      child: Text(
+                        _tiles.hint!,
+                        key: const ValueKey('acc-payroll-hint'),
+                        textAlign: TextAlign.center,
+                        maxLines: 4,
+                        style: rgStyle(13, rgW6, color: AppColors.ink2, lh: 17),
+                      ),
+                    ),
                   if (_section == AccSection.payroll)
                     for (final t in tiles)
                       GlassActionTile.wide(
                         key: ValueKey('acc-tile-${t.id}'),
                         label: t.label,
+                        count: t.sub,
                         icon: t.icon,
                         tone: t.primary
                             ? GlassTileTone.primary
