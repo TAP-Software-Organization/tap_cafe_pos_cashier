@@ -13,6 +13,7 @@ import '../utils/api_error_message.dart';
 import '../utils/cancel_reasons.dart';
 import '../utils/colors.dart';
 import '../utils/delivery_price_input.dart';
+import '../utils/glass_layout.dart';
 import '../utils/money.dart';
 import '../utils/order_line_payload.dart';
 import '../utils/phone_input_formatter.dart';
@@ -20,6 +21,7 @@ import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/delivery_region_field.dart';
 import '../widgets/ds/ds.dart';
+import '../widgets/glass_order_parts.dart';
 import '../widgets/menu_cart_sidebar.dart' show orderTypeLabel;
 import '../widgets/menu_picker.dart';
 import '../widgets/move_order_drawer.dart';
@@ -499,6 +501,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     final order = _order;
     final canCreate =
         context.watch<AuthProvider>().user?.canCreateOrders ?? false;
+    final g = GlassLayout.of(context);
 
     return GlassBackground(
       child: Scaffold(
@@ -538,90 +541,144 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                     },
               ),
         body: SafeArea(
-          child: Column(
-            children: [
-              _EditHeader(
-                title: l10n.editOrderTitle(order.publicNumber),
-                subtitle: [
-                  orderTypeLabel(l10n, _type),
-                  ?order.tableName,
-                ].join(' · '),
-                isDelivery: _type == OrderType.delivery,
-                phone: _phone,
-                address: _address,
-                price: _price,
-                note: _note,
-                region: _region,
-                // Точку гость поставил сам — службе её и хватит.
-                onRegion: order.hasMapPoint
-                    ? null
-                    : (r) => setState(() => _region = r),
-                feeToCafe: _region == null && !_wasByService
-                    ? _feeToCafe
-                    : null,
-                onFeeToCafe: (v) => setState(() => _feeToCafe = v),
-                onChanged: () => setState(() {}),
-                onClose: () => Navigator.of(context).pop(),
-              ),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: MenuPicker(
-                        compact: true,
-                        onShowProductDetails: _showProduct,
-                        quantities: _addedQuantities,
-                        onAdded: _addProduct,
-                        onRemoved: (product) => _changeAddedBy(product, -1),
-                        onIncremented: (product) => _changeAddedBy(product, 1),
-                        onDecremented: (product) => _changeAddedBy(product, -1),
-                      ),
-                    ),
-                    _sidebar(context, order),
-                  ],
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              g.screenPad,
+              0,
+              g.screenPad,
+              g.screenPad,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GlassTopBar(
+                  title: l10n.editOrderTitle(order.publicNumber),
+                  subtitle: [
+                    orderTypeLabel(l10n, _type),
+                    ?order.tableName,
+                  ].join(' · '),
+                  backLabel: l10n.back,
+                  onBack: () => Navigator.of(context).pop(),
+                  actions: const [GlassClock()],
                 ),
-              ),
-            ],
+                _EditHeader(
+                  isDelivery: _type == OrderType.delivery,
+                  phone: _phone,
+                  address: _address,
+                  price: _price,
+                  note: _note,
+                  region: _region,
+                  // Точку гость поставил сам — службе её и хватит.
+                  onRegion: order.hasMapPoint
+                      ? null
+                      : (r) => setState(() => _region = r),
+                  feeToCafe: _region == null && !_wasByService
+                      ? _feeToCafe
+                      : null,
+                  onFeeToCafe: (v) => setState(() => _feeToCafe = v),
+                  onChanged: () => setState(() {}),
+                ),
+                const SizedBox(height: AppSpace.g4),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: MenuPicker(
+                          compact: true,
+                          glass: true,
+                          onShowProductDetails: _showProduct,
+                          quantities: _addedQuantities,
+                          onAdded: _addProduct,
+                          onRemoved: (product) => _changeAddedBy(product, -1),
+                          onIncremented: (product) =>
+                              _changeAddedBy(product, 1),
+                          onDecremented: (product) =>
+                              _changeAddedBy(product, -1),
+                        ),
+                      ),
+                      SizedBox(width: g.screenPad),
+                      SizedBox(
+                        width: g.checkWidth,
+                        child: _check(context, order),
+                      ),
+                      SizedBox(width: g.screenPad),
+                      SizedBox(
+                        width: g.actionTileWidth,
+                        child: _actions(context, order),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _sidebar(BuildContext context, PosOrder order) {
+  /// Правая колонка: то, что уезжает своими панелями сразу, мимо
+  /// «Сохранить», — и возврат внизу.
+  Widget _actions(BuildContext context, PosOrder order) {
+    final l10n = l10nOf(context);
+    final canCancel =
+        context.watch<AuthProvider>().user?.canCancelOrders ?? false;
+
+    return GlassActionColumn(
+      bottom: GlassActionTile(
+        key: const ValueKey('order-glass-back'),
+        label: l10n.back,
+        icon: Icons.arrow_back,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+      children: [
+        // Услуга и пересадка остаются своими панелями: у каждой свой
+        // разговор — за что берут деньги и какой стол свободен.
+        GlassActionTile(
+          key: const ValueKey('order-glass-service'),
+          label: l10n.orderServiceAdd,
+          icon: Icons.local_offer_outlined,
+          onPressed: _saving ? null : () => _openServices(context, order),
+        ),
+        // Пересаживает тот, кому позволено распоряжаться заказом: это
+        // была кнопка под тем же правом, и правом она и осталась.
+        // 8 дек 2026: и заказ без стола — за стол, и со стола — в
+        // «С собой», доставку или «Персонал».
+        if (canCancel)
+          GlassActionTile(
+            key: const ValueKey('order-glass-move'),
+            label: l10n.moveOrder,
+            icon: Icons.swap_horiz,
+            onPressed: _saving ? null : () => _openMove(order),
+          ),
+      ],
+    );
+  }
+
+  /// Чек: строки заказа, дописанное, тип заказа — и итог с «Сохранить».
+  Widget _check(BuildContext context, PosOrder order) {
     final l10n = l10nOf(context);
     final lang = LanguageProvider.instance.lang;
     final canCancel =
         context.watch<AuthProvider>().user?.canCancelOrders ?? false;
 
-    return Container(
-      width: 320,
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(left: BorderSide(color: AppColors.borderDefault)),
-      ),
+    return GlassSurface(
+      radius: AppRadius.card,
+      clip: true,
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.s4,
-                AppSpace.s4,
-                AppSpace.s4,
-                AppSpace.s2,
-              ),
+              padding: EdgeInsets.zero,
               children: [
-                _SectionTitle(
-                  icon: Icons.receipt_long,
-                  label: l10n.orderLinesTitle,
-                ),
-                const SizedBox(height: AppSpace.s2),
+                GlassCheckCaption(label: l10n.orderLinesTitle),
                 for (final item in order.items)
                   if (!item.isCancelled)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                      padding: const EdgeInsets.only(bottom: AppSpace.g3),
                       child: _LineRow(
                         name: item.nameForLang(lang),
                         price: item.unitPrice * _quantityOf(item),
@@ -643,15 +700,15 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                       ),
                     ),
                 if (_added.isNotEmpty) ...[
-                  const SizedBox(height: AppSpace.s3),
-                  _SectionTitle(
-                    icon: Icons.playlist_add,
-                    label: l10n.addDishes,
+                  const GlassHair(),
+                  const SizedBox(height: AppSpace.g3),
+                  GlassCheckCaption(
+                    label: l10n.orderGlassNewLines,
+                    accent: true,
                   ),
-                  const SizedBox(height: AppSpace.s2),
                   for (var index = 0; index < _added.length; index++)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                      padding: const EdgeInsets.only(bottom: AppSpace.g3),
                       child: _LineRow(
                         name: _added[index].product.name,
                         detail: _addedDetail(_added[index], lang),
@@ -675,9 +732,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 // карточке. Зал держит стол — заказ из зала переносят на
                 // другой стол, а не превращают в доставку.
                 if (_type != OrderType.dineIn) ...[
-                  const SizedBox(height: AppSpace.s4),
-                  _SectionTitle(icon: Icons.swap_horiz, label: l10n.orderKind),
-                  const SizedBox(height: AppSpace.s2),
+                  const GlassHair(),
+                  const SizedBox(height: AppSpace.g3),
+                  GlassCheckCaption(label: l10n.orderKind),
                   DsSegment<OrderType>(
                     compact: true,
                     value: _type,
@@ -724,130 +781,42 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                     const SizedBox(height: AppSpace.s2),
                     Text(
                       l10n.deliveryHasNoPhoneHint,
-                      style: AppStyle.b3Medium.copyWith(
-                        color: AppColors.textError,
+                      style: AppStyle.caption.copyWith(
+                        color: AppColors.tintInk,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
-                ],
-                const SizedBox(height: AppSpace.s4),
-                // Услуга и пересадка остаются своими панелями: у каждой свой
-                // разговор — за что берут деньги и какой стол свободен, — и
-                // уезжают они сразу, а не этим «Сохранить».
-                DsRow(
-                  minHeight: 52,
-                  onTap: _saving ? null : () => _openServices(context, order),
-                  children: [
-                    const Icon(
-                      Icons.local_offer_outlined,
-                      size: 20,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(width: AppSpace.s3),
-                    Expanded(
-                      child: Text(
-                        l10n.orderServiceAdd,
-                        style: AppStyle.labelSm.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    const Icon(
-                      Icons.chevron_right,
-                      size: 20,
-                      color: AppColors.textTertiary,
-                    ),
-                  ],
-                ),
-                // Пересаживает тот, кому позволено распоряжаться заказом:
-                // это была кнопка под тем же правом, и правом она и
-                // осталась, просто живёт теперь здесь.
-                // 8 дек 2026: и заказ без стола — за стол, и со стола — в
-                // «С собой», доставку или «Персонал».
-                if (canCancel) ...[
-                  const SizedBox(height: AppSpace.s2),
-                  DsRow(
-                    minHeight: 52,
-                    onTap: _saving ? null : () => _openMove(order),
-                    children: [
-                      const Icon(
-                        Icons.table_restaurant_outlined,
-                        size: 20,
-                        color: AppColors.textSecondary,
-                      ),
-                      const SizedBox(width: AppSpace.s3),
-                      Expanded(
-                        child: Text(
-                          l10n.moveOrder,
-                          style: AppStyle.labelSm.copyWith(
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right,
-                        size: 20,
-                        color: AppColors.textTertiary,
-                      ),
-                    ],
-                  ),
+                  const SizedBox(height: AppSpace.g3),
                 ],
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpace.s4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.total,
-                        style: AppStyle.b2Medium.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      Money.format(order.total),
-                      style: AppStyle.h5Semibold.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-                if (_added.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.addDishes,
-                          style: AppStyle.paraXs.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        Money.addition(_addedTotal),
-                        style: AppStyle.b3Medium.copyWith(
-                          color: AppColors.textBrand,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: AppSpace.s3),
-                DsButton.primary(
-                  label: l10n.save,
-                  expand: true,
-                  busy: _saving,
-                  onPressed: _canSave && !_saving ? _save : null,
-                ),
-              ],
+          const GlassHair(),
+          const SizedBox(height: AppSpace.g4),
+          if (_added.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: GlassSumRow(
+                label: l10n.addDishes,
+                value: Money.addition(_addedTotal),
+                tone: AppColors.tintInk,
+              ),
             ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: GlassTotalRow(
+              label: l10n.total,
+              value: Money.format(order.total),
+            ),
+          ),
+          const SizedBox(height: AppSpace.g4),
+          GlassPrimaryButton(
+            key: const ValueKey('order-glass-save'),
+            label: l10n.save,
+            icon: Icons.check,
+            busy: _saving,
+            onPressed: _canSave && !_saving ? _save : null,
           ),
         ],
       ),
@@ -877,30 +846,24 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
 /// принявший этот заказ по телефону, второй раз ищет их на том же месте.
 class _EditHeader extends StatelessWidget {
   const _EditHeader({
-    required this.title,
-    required this.subtitle,
     required this.isDelivery,
     required this.phone,
     required this.address,
     required this.price,
     required this.note,
     required this.onChanged,
-    required this.onClose,
     this.region,
     this.onRegion,
     this.feeToCafe,
     this.onFeeToCafe,
   });
 
-  final String title;
-  final String subtitle;
   final bool isDelivery;
   final TextEditingController phone;
   final TextEditingController address;
   final TextEditingController price;
   final TextEditingController note;
   final VoidCallback onChanged;
-  final VoidCallback onClose;
 
   /// Кому идёт доставка; null — переключателя нет (бокс старше 1.1.39).
   final DeliveryRegion? region;
@@ -913,126 +876,96 @@ class _EditHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    const gap = SizedBox(width: AppSpace.g3);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.s5,
-        AppSpace.s3,
-        AppSpace.s4,
-        AppSpace.s3,
-      ),
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            // Шире, чем на экране нового заказа: там «Новый заказ», здесь
-            // «Изменить заказ №49», и в 180 точках он обрывался.
-            width: 240,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: AppStyle.h4Semibold.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  subtitle,
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.s4),
-          SizedBox(
-            width: 190,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _HeaderField(
-                  key: const ValueKey('edit-phone'),
-                  controller: phone,
-                  hint: '## ######',
-                  prefixText: '+993 ',
-                  keyboardType: TextInputType.phone,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    TurkmenLocalPhoneFormatter(),
-                  ],
-                  onChanged: (_) => onChanged(),
-                ),
-                if (isDelivery && onRegion != null)
-                  DeliveryRegionField(selected: region, onChanged: onRegion!),
-                if (isDelivery && region == null) ...[
-                  const SizedBox(height: AppSpace.s2),
-                  _HeaderField(
-                    key: const ValueKey('edit-delivery-price'),
-                    controller: price,
-                    hint: l10n.deliveryPrice,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                    ],
-                    onChanged: (_) => onChanged(),
-                  ),
-                  if (feeToCafe != null) ...[
-                    const SizedBox(height: AppSpace.s2),
-                    _FeeToToggle(
-                      toCafe: feeToCafe!,
-                      onChanged: (v) => onFeeToCafe?.call(v),
-                    ),
-                  ],
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.s3),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (isDelivery) ...[
-                  _HeaderField(
-                    key: const ValueKey('edit-address'),
-                    controller: address,
-                    hint: l10n.deliveryAddressLabel,
-                    onChanged: (_) => onChanged(),
-                  ),
-                  const SizedBox(height: AppSpace.s2),
-                ],
-                _HeaderField(
-                  key: const ValueKey('edit-note'),
-                  controller: note,
-                  hint: l10n.notesPlaceholder,
-                  onChanged: (_) => onChanged(),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.s3),
-          IconButton(
-            onPressed: onClose,
-            icon: const Icon(Icons.close),
-            color: AppColors.textSecondary,
-            iconSize: 26,
-            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-          ),
+    final phoneField = SizedBox(
+      width: 190,
+      child: _HeaderField(
+        key: const ValueKey('edit-phone'),
+        controller: phone,
+        hint: '## ######',
+        prefixText: '+993 ',
+        keyboardType: TextInputType.phone,
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          TurkmenLocalPhoneFormatter(),
         ],
+        onChanged: (_) => onChanged(),
       ),
+    );
+    final noteField = Expanded(
+      child: _HeaderField(
+        key: const ValueKey('edit-note'),
+        controller: note,
+        hint: l10n.notesPlaceholder,
+        onChanged: (_) => onChanged(),
+      ),
+    );
+
+    if (!isDelivery) return Row(children: [phoneField, gap, noteField]);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            phoneField,
+            gap,
+            Expanded(
+              child: _HeaderField(
+                key: const ValueKey('edit-address'),
+                controller: address,
+                hint: l10n.deliveryAddressLabel,
+                onChanged: (_) => onChanged(),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.g3),
+        Row(
+          children: [
+            // Службы нет — поля района нет вовсе, и места оно не занимает.
+            if (onRegion != null)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 190 + AppSpace.g3),
+                child: DeliveryRegionField(
+                  selected: region,
+                  padding: const EdgeInsets.only(right: AppSpace.g3),
+                  onChanged: onRegion!,
+                ),
+              ),
+            if (region == null) ...[
+              SizedBox(
+                width: 190,
+                child: _HeaderField(
+                  key: const ValueKey('edit-delivery-price'),
+                  controller: price,
+                  hint: l10n.deliveryPrice,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                  ],
+                  onChanged: (_) => onChanged(),
+                ),
+              ),
+              gap,
+              if (feeToCafe != null) ...[
+                SizedBox(
+                  width: 220,
+                  child: _FeeToToggle(
+                    toCafe: feeToCafe!,
+                    onChanged: (v) => onFeeToCafe?.call(v),
+                  ),
+                ),
+                gap,
+              ],
+            ],
+            noteField,
+          ],
+        ),
+      ],
     );
   }
 }
@@ -1053,22 +986,26 @@ class _FeeToToggle extends StatelessWidget {
       return Expanded(
         child: InkWell(
           key: ValueKey('fee-to-${value ? 'cafe' : 'courier'}'),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.inner),
           onTap: on ? null : () => onChanged(value),
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            height: AppLayout.touchMin,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: on ? AppColors.textPrimary : AppColors.white,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.borderDefault),
+              color: on ? AppColors.selected : AppColors.glassStrong,
+              borderRadius: BorderRadius.circular(AppRadius.inner),
+              border: Border.all(
+                color: on ? AppColors.selected : AppColors.hair,
+              ),
             ),
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppStyle.paraXs.copyWith(
-                color: on ? AppColors.white : AppColors.textSecondary,
+              style: AppStyle.caption.copyWith(
+                color: on ? AppColors.onSelected : AppColors.ink2,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -1110,39 +1047,14 @@ class _HeaderField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 40,
+      height: AppLayout.touchMin,
       child: TextField(
         controller: controller,
         onChanged: onChanged,
         keyboardType: keyboardType,
         inputFormatters: inputFormatters,
-        style: AppStyle.b2Medium.copyWith(color: AppColors.textPrimary),
-        decoration: InputDecoration(
-          prefixText: prefixText,
-          prefixStyle: AppStyle.b2Medium.copyWith(
-            color: AppColors.textTertiary,
-          ),
-          hintText: hint,
-          hintStyle: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
-          filled: true,
-          fillColor: AppColors.backgroundSecondary,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 8,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            borderSide: const BorderSide(color: AppColors.borderDefault),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            borderSide: const BorderSide(color: AppColors.borderDefault),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            borderSide: const BorderSide(color: AppColors.accentBrand),
-          ),
-        ),
+        style: AppStyle.label.copyWith(color: AppColors.ink),
+        decoration: glassFieldDecoration(hint: hint, prefixText: prefixText),
       ),
     );
   }
@@ -1178,29 +1090,6 @@ class _Notice extends StatelessWidget {
         ),
       ],
     ),
-  );
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Icon(icon, size: 20, color: AppColors.grayscale500),
-      const SizedBox(width: AppSpace.s2),
-      Expanded(
-        child: Text(
-          label,
-          style: AppStyle.h5Semibold.copyWith(color: AppColors.textPrimary),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-    ],
   );
 }
 
@@ -1395,128 +1284,82 @@ class _LineRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    final dim = removing ? AppColors.textTertiary : AppColors.textPrimary;
+    final dim = removing ? AppColors.ink3 : AppColors.ink;
 
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                name,
-                style: AppStyle.b2Semibold.copyWith(
-                  color: dim,
-                  decoration: removing ? TextDecoration.lineThrough : null,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (detail != null)
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 Text(
-                  detail!,
-                  style: AppStyle.b3Medium.copyWith(
-                    color: AppColors.textSecondary,
+                  name,
+                  style: AppStyle.body.copyWith(
+                    color: dim,
+                    decoration: removing ? TextDecoration.lineThrough : null,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-              Text(
-                Money.format(price),
-                style: AppStyle.b3Medium.copyWith(
-                  color: AppColors.textTertiary,
-                ),
-              ),
-              if (removing) ...[
-                const SizedBox(height: 2),
-                DsPill(
-                  label: cancel?.chargeGuest == true
-                      ? '${l10n.dishComingOff} · ${l10n.keepCharge}'
-                      : l10n.dishComingOff,
-                  tone: DsTone.error,
-                ),
-                // Причина — рядом со строкой: кассир, снявший три блюда по
-                // разным причинам, перед «Сохранить» видит, что уедет.
-                if (cancel != null) ...[
-                  const SizedBox(height: 2),
+                if (detail != null)
                   Text(
-                    [
-                      cancelReasonLabel(l10n, cancel!.reason),
-                      ?cancel!.note,
-                    ].join(' · '),
-                    style: AppStyle.b3Medium.copyWith(
-                      color: AppColors.textTertiary,
-                    ),
+                    detail!,
+                    style: AppStyle.caption.copyWith(color: AppColors.ink2),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
+                Text(
+                  Money.format(price),
+                  style: AppStyle.caption.copyWith(color: AppColors.ink3),
+                ),
+                if (removing) ...[
+                  const SizedBox(height: 2),
+                  GlassChip(
+                    label: cancel?.chargeGuest == true
+                        ? '${l10n.dishComingOff} · ${l10n.keepCharge}'
+                        : l10n.dishComingOff,
+                    kind: GlassChipKind.tint,
+                  ),
+                  // Причина — рядом со строкой: кассир, снявший три блюда
+                  // по разным причинам, перед «Сохранить» видит, что уедет.
+                  if (cancel != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        cancelReasonLabel(l10n, cancel!.reason),
+                        ?cancel!.note,
+                      ].join(' · '),
+                      style: AppStyle.caption.copyWith(color: AppColors.ink3),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ],
               ],
-            ],
+            ),
           ),
-        ),
-        const SizedBox(width: AppSpace.s2),
-        if (!removing)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _StepButton(
-                icon: Icons.remove,
-                onTap: locked || quantity <= 1 ? null : onDecrement,
-              ),
-              SizedBox(
-                width: 28,
-                child: Text(
-                  '$quantity',
-                  textAlign: TextAlign.center,
-                  style: AppStyle.b2Semibold.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              _StepButton(
-                icon: Icons.add,
-                onTap: locked || quantity >= maxQuantity ? null : onIncrement,
-              ),
-            ],
+          const SizedBox(width: AppSpace.g2),
+          if (!removing)
+            GlassQtyStepper(
+              quantity: quantity,
+              onDown: locked || quantity <= 1 ? null : onDecrement,
+              onUp: locked || quantity >= maxQuantity ? null : onIncrement,
+            ),
+          const SizedBox(width: AppSpace.g1),
+          GlassIconButton(
+            icon: removing ? Icons.undo : Icons.close,
+            tooltip: removing ? l10n.cancel : l10n.removeFromOrder,
+            size: AppLayout.touchMin,
+            iconSize: 18,
+            level: GlassLevel.strong,
+            color: removing ? AppColors.ink : AppColors.tintInk,
+            onPressed: onToggleRemoval,
           ),
-        const SizedBox(width: AppSpace.s2),
-        DsIconButton(
-          icon: removing ? Icons.undo : Icons.close,
-          tooltip: removing ? l10n.cancel : l10n.removeFromOrder,
-          size: 32,
-          iconSize: 16,
-          onPressed: onToggleRemoval,
-        ),
-      ],
+        ],
+      ),
     );
   }
-}
-
-class _StepButton extends StatelessWidget {
-  const _StepButton({required this.icon, required this.onTap});
-
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(AppRadius.r10),
-    child: Container(
-      height: 32,
-      width: 32,
-      decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
-        border: Border.all(color: AppColors.borderDefault),
-      ),
-      child: Icon(
-        icon,
-        size: 16,
-        color: onTap == null ? AppColors.textDisabled : AppColors.textSecondary,
-      ),
-    ),
-  );
 }

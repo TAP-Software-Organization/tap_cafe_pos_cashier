@@ -7011,4 +7011,25 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get glassMore => 'Ýene';
+
+  @override
+  String get orderGlassSend => 'Aşhana';
+
+  @override
+  String get orderGlassDetails => 'Jikme-jik';
+
+  @override
+  String get orderGlassClear => 'Arassala';
+
+  @override
+  String get orderGlassSentLines => 'Sargytda';
+
+  @override
+  String get orderGlassNewLines => 'Täze · entek saklanmadyk';
+
+  @override
+  String get orderGlassCartLines => 'Täze · entek ugradylmadyk';
+
+  @override
+  String get orderGlassStop => 'Stop';
 }

@@ -37,7 +37,17 @@ class MenuProductCard extends StatelessWidget {
     this.onIncrement,
     this.onCardTap,
     this.metrics = MenuGrid.regular,
+    this.glass = false,
   });
+
+  /// Плитка «Стекла» для экрана заказа: маленький снимок 52 px, имя в две
+  /// строки, цена внизу справа, число в чеке — красным кружком. Поведение
+  /// то же, что у карточки: снимок открывает описание, остальное кладёт
+  /// блюдо в чек; «−» живёт в чеке, а не на плитке.
+  final bool glass;
+
+  /// Высота плитки «Стекла» — как на макете `GlassOrder`.
+  static const double glassTileHeight = 152;
 
   final Product product;
 
@@ -102,6 +112,21 @@ class MenuProductCard extends StatelessWidget {
     // Теперь зона кнопки — весь низ карточки, с названием вместе, а снимок
     // остаётся тем, что открывает описание.
     final addZone = available ? (_needsOptions ? _open : onAdd) : null;
+
+    if (glass) {
+      return _GlassDishTile(
+        product: product,
+        name: product.getNameForLang(lang),
+        quantity: quantity,
+        available: available,
+        isCombo: _isCombo,
+        hint: _needsOptions ? l10n.chooseOptions : null,
+        comboLabel: l10n.comboLabel,
+        stopLabel: l10n.orderGlassStop,
+        onOpen: available ? _open : null,
+        onAdd: addZone,
+      );
+    }
 
     return Opacity(
       opacity: available ? 1 : 0.55,
@@ -479,4 +504,207 @@ class _StripButton extends StatelessWidget {
       child: Icon(icon, size: height * 0.41, color: AppColors.white),
     ),
   );
+}
+
+/// Плитка блюда «Стекла»: снимок 52 px слева вверху, справа от него — то,
+/// что о блюде надо знать до нажатия (сколько уже в чеке, «Стоп», акция,
+/// комбо), под ними имя в две строки и цена.
+class _GlassDishTile extends StatelessWidget {
+  const _GlassDishTile({
+    required this.product,
+    required this.name,
+    required this.quantity,
+    required this.available,
+    required this.isCombo,
+    required this.hint,
+    required this.comboLabel,
+    required this.stopLabel,
+    required this.onOpen,
+    required this.onAdd,
+  });
+
+  final Product product;
+  final String name;
+  final int quantity;
+  final bool available;
+  final bool isCombo;
+
+  /// «Выбрать состав» — у блюда с порциями и у комбо; иначе пусто.
+  final String? hint;
+  final String comboLabel;
+  final String stopLabel;
+
+  /// Снимок: открыть описание.
+  final VoidCallback? onOpen;
+
+  /// Всё остальное: положить в чек (или открыть выбор, если без него нельзя).
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = LanguageProvider.instance.lang;
+    final promo = product.promoPrice;
+    final discount =
+        product.badge ??
+        (promo != null && product.promoDiscountPercent != null
+            ? PromoBadge(
+                kind: PromoKind.percentOff,
+                percent: product.promoDiscountPercent,
+              )
+            : null);
+    final badges = [?discount, ?product.offer];
+    final inCheck = quantity > 0;
+    final ink = available ? AppColors.ink : AppColors.ink3;
+
+    return Opacity(
+      opacity: available ? 1 : 0.6,
+      child: GlassSurface(
+        level: GlassLevel.strong,
+        radius: AppRadius.tile,
+        blur: false,
+        // Блюдо, которое уже в чеке, — на розовом: его видно в сетке без
+        // чтения числа.
+        color: inCheck ? AppColors.tint : null,
+        onTap: onAdd,
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: AppLayout.dishPhoto,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onOpen,
+                    child: _GlassPhoto(url: product.imageUrl),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.topRight,
+                      child: _corner(lang, badges, inCheck),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Text(
+                  name,
+                  style: AppStyle.body.copyWith(color: ink),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                // Слева — прежняя цена у блюда по акции или «Выбрать
+                // состав»; у обычного блюда там пусто, и цене достаётся
+                // вся строка.
+                if (promo != null || hint != null) ...[
+                  Expanded(
+                    child: Text(
+                      promo != null ? Money.amount(product.price) : hint!,
+                      style: AppStyle.caption.copyWith(
+                        color: AppColors.ink3,
+                        decoration: promo != null
+                            ? TextDecoration.lineThrough
+                            : null,
+                        decorationColor: AppColors.ink3,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      Money.format(promo ?? product.price),
+                      style: AppStyle.sum.copyWith(
+                        fontSize: 16,
+                        color: promo != null ? AppColors.tintInk : ink,
+                      ),
+                      maxLines: 1,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Правый верхний угол: одно самое важное. Число в чеке важнее акции,
+  /// «Стоп» важнее всего — блюдо всё равно не продать.
+  Widget _corner(String lang, List<PromoBadge> badges, bool inCheck) {
+    if (!available) {
+      return GlassChip(label: stopLabel, kind: GlassChipKind.tint);
+    }
+    if (inCheck) {
+      // Кружок, а не полоса: без этого он растянулся бы на всю ширину.
+      return UnconstrainedBox(
+        alignment: Alignment.topRight,
+        child: GlassCountBadge(label: '$quantity', size: 28),
+      );
+    }
+    if (badges.isNotEmpty) {
+      return GlassChip(
+        label: badges.first.label(lang),
+        kind: GlassChipKind.brand,
+      );
+    }
+    if (isCombo) return GlassChip(label: comboLabel, kind: GlassChipKind.soft);
+    return const SizedBox.shrink();
+  }
+}
+
+class _GlassPhoto extends StatelessWidget {
+  const _GlassPhoto({required this.url});
+
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = AppLayout.dishPhoto;
+    const blank = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.photoTop, AppColors.photoBottom],
+        ),
+      ),
+    );
+    final link = url;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.inner),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: link != null && link.isNotEmpty
+            ? CachedNetworkImage(
+                imageUrl: '${ApiConfig.baseUrl}$link',
+                memCacheWidth: photoDecodeWidth(context, size),
+                fit: BoxFit.cover,
+                placeholder: (_, _) => blank,
+                errorWidget: (_, _, _) => blank,
+              )
+            : blank,
+      ),
+    );
+  }
 }

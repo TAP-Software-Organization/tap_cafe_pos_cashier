@@ -2685,5 +2685,12 @@
   "kbCursorRight": "Курсор вправо",
   "navShortSystem": "Настройки",
   "expandMenu": "Раскрыть меню",
-  "glassMore": "Ещё"
+  "glassMore": "Ещё",
+  "orderGlassSend": "На кухню",
+  "orderGlassDetails": "Детали",
+  "orderGlassClear": "Очистить",
+  "orderGlassSentLines": "В заказе",
+  "orderGlassNewLines": "Новое · ещё не сохранено",
+  "orderGlassCartLines": "Новое · ещё не отправлено",
+  "orderGlassStop": "Стоп"
 }

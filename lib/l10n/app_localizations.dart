@@ -12431,6 +12431,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get glassMore;
+
+  /// No description provided for @orderGlassSend.
+  ///
+  /// In en, this message translates to:
+  /// **'To kitchen'**
+  String get orderGlassSend;
+
+  /// No description provided for @orderGlassDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get orderGlassDetails;
+
+  /// No description provided for @orderGlassClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get orderGlassClear;
+
+  /// No description provided for @orderGlassSentLines.
+  ///
+  /// In en, this message translates to:
+  /// **'In the order'**
+  String get orderGlassSentLines;
+
+  /// No description provided for @orderGlassNewLines.
+  ///
+  /// In en, this message translates to:
+  /// **'New · not saved yet'**
+  String get orderGlassNewLines;
+
+  /// No description provided for @orderGlassCartLines.
+  ///
+  /// In en, this message translates to:
+  /// **'New · not sent yet'**
+  String get orderGlassCartLines;
+
+  /// No description provided for @orderGlassStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get orderGlassStop;
 }
 
 class _AppLocalizationsDelegate

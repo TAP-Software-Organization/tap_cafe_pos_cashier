@@ -17,6 +17,7 @@ import '../models/models.dart';
 import '../utils/menu_id_registry.dart';
 import 'menu_product_card.dart';
 import '../utils/money.dart';
+import '../utils/glass_layout.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
 
@@ -37,6 +38,11 @@ class MenuProductGrid extends StatefulWidget {
   /// Размер карточек: витрина или плотная сетка быстрого заказа.
   final MenuGrid metrics;
 
+  /// Сетка «Стекла» для экрана заказа: плитки с маленьким снимком,
+  /// столбцов — `GlassLayout.dishColumns`, высота плитки постоянная.
+  /// Прокрутка, разделы и переход к разделу — те же.
+  final bool glass;
+
   const MenuProductGrid({
     super.key,
     this.selectedCategoryId,
@@ -48,6 +54,7 @@ class MenuProductGrid extends StatefulWidget {
     required this.onActiveCategoryChanged,
     this.onShowProductDetails,
     this.metrics = MenuGrid.regular,
+    this.glass = false,
   });
 
   @override
@@ -324,13 +331,16 @@ class _MenuProductGridState extends State<MenuProductGrid> {
               SliverToBoxAdapter(
                 child: _CategorySectionHeader(
                   key: _categoryKeys[category.id],
+                  glass: widget.glass,
                   name: category.getNameForLang(LanguageProvider.instance.lang),
                   count: category.products.length,
                 ),
               ),
               if (category.products.isNotEmpty)
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+                  padding: widget.glass
+                      ? const EdgeInsets.fromLTRB(0, 8, 0, 14)
+                      : const EdgeInsets.fromLTRB(24, 12, 24, 32),
                   // Ширина ячейки известна только здесь, а высота карточки
                   // нужна в пикселях: подвал — это имя, состав и строка
                   // кнопки, а не доля снимка. Пропорция вместо высоты
@@ -338,16 +348,26 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                   // карточки.
                   sliver: SliverLayoutBuilder(
                     builder: (context, constraints) => SliverGrid(
-                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: widget.metrics.maxCrossAxisExtent,
-                        mainAxisExtent: _cardExtent(
-                          context,
-                          constraints.crossAxisExtent,
-                          category.products,
-                        ),
-                        crossAxisSpacing: widget.metrics.spacing,
-                        mainAxisSpacing: widget.metrics.spacing,
-                      ),
+                      gridDelegate: widget.glass
+                          ? SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: GlassLayout.of(
+                                context,
+                              ).dishColumns,
+                              mainAxisExtent: MenuProductCard.glassTileHeight,
+                              crossAxisSpacing: AppSpace.g4,
+                              mainAxisSpacing: AppSpace.g4,
+                            )
+                          : SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent:
+                                  widget.metrics.maxCrossAxisExtent,
+                              mainAxisExtent: _cardExtent(
+                                context,
+                                constraints.crossAxisExtent,
+                                category.products,
+                              ),
+                              crossAxisSpacing: widget.metrics.spacing,
+                              mainAxisSpacing: widget.metrics.spacing,
+                            ),
                       delegate: SliverChildBuilderDelegate((context, index) {
                         final product = category.products[index];
                         final quantity = widget.cartQuantities[product.id] ?? 0;
@@ -372,6 +392,7 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                               : null,
                           onCardTap: widget.onShowProductDetails,
                           metrics: widget.metrics,
+                          glass: widget.glass,
                         );
                       }, childCount: category.products.length),
                     ),
@@ -379,13 +400,15 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                 ),
               if (category.promotions.isNotEmpty)
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+                  padding: widget.glass
+                      ? const EdgeInsets.fromLTRB(0, 8, 0, 14)
+                      : const EdgeInsets.fromLTRB(20, 8, 20, 40),
                   sliver: SliverToBoxAdapter(
                     child: _CategoryPromotions(promotions: category.promotions),
                   ),
                 ),
             ],
-            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+            SliverToBoxAdapter(child: SizedBox(height: widget.glass ? 4 : 120)),
           ],
         );
       },
@@ -401,10 +424,40 @@ class _CategorySectionHeader extends StatelessWidget {
     super.key,
     required this.name,
     required this.count,
+    this.glass = false,
   });
+
+  final bool glass;
 
   @override
   Widget build(BuildContext context) {
+    if (glass) {
+      // Подпись раздела над его плитками: в сетке «Стекла» разделы идут
+      // подряд одной прокруткой, и без неё не видно, где кончились шашлыки.
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+        child: Row(
+          children: [
+            Flexible(
+              child: Text(
+                name,
+                style: AppStyle.label.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w800,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              l10nOf(context).dishesCount(count),
+              style: AppStyle.caption.copyWith(color: AppColors.ink3),
+            ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
       child: Row(

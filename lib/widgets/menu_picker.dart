@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../blocs/blocs.dart';
 import '../models/models.dart';
 import '../utils/menu_grid.dart';
+import '../utils/tokens.dart';
 import 'category_nav_bar.dart';
 import 'menu_product_grid.dart';
 
@@ -19,6 +20,7 @@ class MenuPicker extends StatefulWidget {
     super.key,
     this.onShowProductDetails,
     this.compact = false,
+    this.glass = false,
     this.quantities,
     this.onAdded,
     this.onRemoved,
@@ -32,6 +34,10 @@ class MenuPicker extends StatefulWidget {
   /// заказа меню делит планшет с открытой корзиной, и витрина во всю ширину
   /// туда просто не влезает — её пришлось бы прокручивать под разговор.
   final bool compact;
+
+  /// Меню экрана заказа в облике «Стекло»: ряд вкладок-таблеток и сетка
+  /// плиток с маленьким снимком. Проводка к корзине та же.
+  final bool glass;
 
   /// Куда складывать выбранное, если не в корзину кассы.
   ///
@@ -171,17 +177,20 @@ class _MenuPickerState extends State<MenuPicker> {
         if (!_isLoadingCategories && _categories.isNotEmpty)
           CategoryNavBar(
             compact: widget.compact,
+            glass: widget.glass,
             selectedCategoryId: _selectedCategoryId,
             categories: _categories,
             onCategorySelected: (categoryId) {
               setState(() => _selectedCategoryId = categoryId);
             },
           ),
+        if (widget.glass) const SizedBox(height: AppSpace.g4),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _reload,
             child: MenuProductGrid(
               metrics: widget.compact ? MenuGrid.compact : MenuGrid.regular,
+              glass: widget.glass,
               selectedCategoryId: _selectedCategoryId,
               cartQuantities: quantities,
               onActiveCategoryChanged: (categoryId) {

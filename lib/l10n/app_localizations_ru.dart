@@ -7149,4 +7149,25 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get glassMore => 'Ещё';
+
+  @override
+  String get orderGlassSend => 'На кухню';
+
+  @override
+  String get orderGlassDetails => 'Детали';
+
+  @override
+  String get orderGlassClear => 'Очистить';
+
+  @override
+  String get orderGlassSentLines => 'В заказе';
+
+  @override
+  String get orderGlassNewLines => 'Новое · ещё не сохранено';
+
+  @override
+  String get orderGlassCartLines => 'Новое · ещё не отправлено';
+
+  @override
+  String get orderGlassStop => 'Стоп';
 }

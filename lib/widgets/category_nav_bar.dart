@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_l10n.dart';
 import '../models/models.dart';
 import '../providers/language_provider.dart';
 import '../utils/tokens.dart';
@@ -21,7 +22,12 @@ class CategoryNavBar extends StatefulWidget {
     required this.categories,
     required this.onCategorySelected,
     this.compact = false,
+    this.glass = false,
   });
+
+  /// Ряд вкладок «Стекла»: таблетки 48 px, выбранная чёрная; не вошедшие
+  /// разделы уходят в «Ещё». Боковой прокрутки нет.
+  final bool glass;
 
   /// Плотная полоса: ниже ростом и теснее, для экрана быстрого заказа.
   final bool compact;
@@ -80,6 +86,30 @@ class _CategoryNavBarState extends State<CategoryNavBar> {
     final categories = widget.categories;
     final compact = widget.compact;
     final selected = _selectedId();
+
+    if (widget.glass) {
+      final lang = LanguageProvider.instance.lang;
+      if (categories.isEmpty || selected == null) {
+        return const SizedBox(height: AppLayout.control);
+      }
+      return GlassTabs<int>(
+        value: selected,
+        moreLabel: l10nOf(context).glassMore,
+        blur: false,
+        onChanged: (id) => widget.onCategorySelected(id),
+        tabs: [
+          for (final category in categories)
+            GlassTab<int>(
+              value: category.id,
+              label: category.getNameForLang(lang),
+              // Акция раздела — вторым текстом вкладки, как раньше в фишке.
+              count: category.sectionOffers.isEmpty
+                  ? null
+                  : category.sectionOffers.first.label(lang),
+            ),
+        ],
+      );
+    }
 
     return SideScroll(
       builder: (context, controller) => SingleChildScrollView(

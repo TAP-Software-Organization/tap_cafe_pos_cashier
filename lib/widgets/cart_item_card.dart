@@ -15,6 +15,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../l10n/app_l10n.dart';
 import '../utils/money.dart';
 import 'dish_photo_placeholder.dart';
+import 'glass_order_parts.dart';
 import '../utils/photo_decode.dart';
 
 /// One line of the basket: a single 64px row.
@@ -51,7 +52,12 @@ class CartItemCard extends StatelessWidget {
     this.onDecrement,
     this.onIncrement,
     this.onRemoveModificator,
+    this.glass = false,
   });
+
+  /// Строка чека «Стекла»: без снимка, имя и сумма слева, «− n +» справа.
+  /// Действия те же, что у обычной строки.
+  final bool glass;
 
   bool get _isCombo => item.comboSlotSelections.isNotEmpty;
 
@@ -150,6 +156,74 @@ class CartItemCard extends StatelessWidget {
 
     final l10n = l10nOf(context);
     final chips = _chips(lang);
+
+    if (glass) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 0, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        item.product.getNameForLang(lang),
+                        style: AppStyle.body.copyWith(color: AppColors.ink),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        [
+                          Money.format(item.lineTotal),
+                          if (item.quantity > 1) l10n.items(item.quantity),
+                          if (_isCombo)
+                            l10n.dishesCount(item.comboSlotSelections.length),
+                        ].join(' · '),
+                        style: AppStyle.caption.copyWith(color: AppColors.ink3),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpace.g3),
+                GlassQtyStepper(
+                  quantity: item.quantity,
+                  // У последней порции «−» снимает строку.
+                  onDown: item.quantity == 1
+                      ? () => _remove(context)
+                      : () => _decrement(context),
+                  onUp: () => _increment(context),
+                ),
+              ],
+            ),
+            if (chips.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final chip in chips)
+                      _Chip(
+                        label: chip.label,
+                        onRemove:
+                            chip.modificatorId != null &&
+                                onRemoveModificator != null
+                            ? () => onRemoveModificator!(chip.modificatorId!)
+                            : null,
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      );
+    }
 
     return Container(
       decoration: const BoxDecoration(

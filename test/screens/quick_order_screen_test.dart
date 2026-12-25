@@ -237,7 +237,11 @@ void main() {
   testWidgets('шапка называет, какой заказ набирают', (tester) async {
     await _pump(tester, orderType: OrderType.takeaway);
 
-    expect(find.text('Новый заказ'), findsOneWidget);
+    // Заголовок и тип заказа стоят в верхней полосе одной строкой.
+    expect(
+      find.textContaining('Новый заказ', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.text('С собой'), findsWidgets);
   });
 
@@ -303,8 +307,9 @@ void main() {
     // в том же кадре было нечего: нажатие по снимку не делало ничего.
     await _pump(tester);
 
+    // Снимок на плитке «Стекла» — 52 px в левом верхнем углу.
     final card = tester.getRect(find.byType(MenuProductCard).first);
-    await tester.tapAt(Offset(card.center.dx, card.top + 20));
+    await tester.tapAt(Offset(card.left + 36, card.top + 36));
     await tester.pumpAndSettle();
 
     expect(find.byType(ProductDetailDrawer), findsOneWidget);
@@ -406,7 +411,7 @@ void main() {
     // которую кассир не открывал.
     final cart = await _pump(tester);
 
-    await tester.tap(find.byIcon(Icons.close).first);
+    await tester.tap(find.byIcon(Icons.arrow_back).first);
     await tester.pumpAndSettle();
 
     expect(find.byType(QuickOrderScreen), findsNothing);

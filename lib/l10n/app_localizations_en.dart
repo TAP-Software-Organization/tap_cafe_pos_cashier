@@ -7095,4 +7095,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get glassMore => 'More';
+
+  @override
+  String get orderGlassSend => 'To kitchen';
+
+  @override
+  String get orderGlassDetails => 'Details';
+
+  @override
+  String get orderGlassClear => 'Clear';
+
+  @override
+  String get orderGlassSentLines => 'In the order';
+
+  @override
+  String get orderGlassNewLines => 'New · not saved yet';
+
+  @override
+  String get orderGlassCartLines => 'New · not sent yet';
+
+  @override
+  String get orderGlassStop => 'Stop';
 }

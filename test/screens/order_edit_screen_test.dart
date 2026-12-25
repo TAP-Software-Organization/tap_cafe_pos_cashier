@@ -17,6 +17,7 @@ import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/screens/order_edit_screen.dart';
+import 'package:tap_console/widgets/menu_product_card.dart';
 import 'package:tap_console/services/auth_service.dart';
 import 'package:tap_console/services/delivery_regions_service.dart';
 import 'package:tap_console/services/menu_api_service.dart';
@@ -323,7 +324,10 @@ void main() {
   testWidgets('экран открывается с содержимым заказа', (tester) async {
     await _pump(tester);
 
-    expect(find.text('Изменить заказ №44'), findsOneWidget);
+    expect(
+      find.textContaining('Изменить заказ №44', findRichText: true),
+      findsOneWidget,
+    );
     // Блюда, адрес, телефон и комментарий — всё уже в полях: их правят, а
     // не набирают заново.
     expect(find.text('Шашлык'), findsOneWidget);
@@ -553,7 +557,7 @@ void main() {
   testWidgets('дописанное блюдо уходит добавкой, а не заменой', (tester) async {
     final box = await _pump(tester);
 
-    await tester.tap(find.byIcon(Icons.add).first);
+    await tester.tap(find.byType(MenuProductCard).first);
     await tester.pumpAndSettle();
     await _save(tester);
 
@@ -566,7 +570,7 @@ void main() {
     final box = await _pump(tester, menuApi: _PizzaMenu());
 
     // У блюда порциями «+» открывает выбор порции.
-    await tester.tap(find.byIcon(Icons.add).first);
+    await tester.tap(find.byType(MenuProductCard).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Большая'));
     await tester.pumpAndSettle();
@@ -652,10 +656,10 @@ void main() {
       auth: _NoCancelCashier(),
     );
 
-    final remove = tester.widget<DsIconButton>(
+    final remove = tester.widget<GlassIconButton>(
       find.ancestor(
         of: find.byTooltip('Снять'),
-        matching: find.byType(DsIconButton),
+        matching: find.byType(GlassIconButton),
       ),
     );
     expect(remove.onPressed, isNull);
@@ -681,10 +685,10 @@ void main() {
 
     expect(find.text('Снимут'), findsOneWidget);
     expect(find.textContaining('Заказ закрыт'), findsOneWidget);
-    final save = tester.widget<DsButton>(
+    final save = tester.widget<GlassPrimaryButton>(
       find.ancestor(
         of: find.text('Сохранить'),
-        matching: find.byType(DsButton),
+        matching: find.byType(GlassPrimaryButton),
       ),
     );
     expect(save.onPressed, isNotNull);
@@ -696,7 +700,7 @@ void main() {
     await _pump(tester);
     final cart = tester.element(find.byType(OrderEditScreen)).read<CartBloc>();
 
-    await tester.tap(find.byIcon(Icons.add).first);
+    await tester.tap(find.byType(MenuProductCard).first);
     await tester.pumpAndSettle();
 
     expect(cart.state.items, isEmpty);

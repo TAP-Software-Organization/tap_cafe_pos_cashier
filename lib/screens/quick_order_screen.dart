@@ -22,8 +22,10 @@ import '../widgets/buttons.dart';
 import '../widgets/delivery_region_field.dart';
 import '../widgets/menu_cart_sidebar.dart';
 import '../widgets/menu_picker.dart';
+import '../utils/glass_layout.dart';
+import '../widgets/ds/ds.dart';
+import '../widgets/glass_order_parts.dart';
 import '../widgets/product_detail_drawer.dart';
-import 'package:tap_console/widgets/ds/glass_surface.dart';
 
 /// Быстрый заказ: меню слева, открытая корзина справа, на весь экран.
 ///
@@ -99,6 +101,7 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
     final l10n = l10nOf(context);
     final canCreate =
         context.watch<AuthProvider>().user?.canCreateOrders ?? false;
+    final g = GlassLayout.of(context);
 
     return GlassBackground(
       child: Scaffold(
@@ -149,30 +152,57 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
                     },
               ),
         body: SafeArea(
-          child: Column(
-            children: [
-              _Header(title: l10n.newOrder, onClose: _close),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: MenuPicker(
-                        compact: true,
-                        onShowProductDetails: _showProduct,
-                      ),
-                    ),
-                    MenuCartSidebar(
-                      expandedWidth: 300,
-                      onTrackOrderPressed: () {
-                        _close();
-                        widget.onTrackOrder?.call();
-                      },
-                    ),
-                  ],
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              g.screenPad,
+              0,
+              g.screenPad,
+              g.screenPad,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Тип заказа — из корзины: его меняют в деталях заказа, и
+                // полоса должна называть тот, что сейчас.
+                BlocBuilder<CartBloc, CartState>(
+                  buildWhen: (a, b) => a.orderType != b.orderType,
+                  builder: (context, cart) => GlassTopBar(
+                    title: l10n.newOrder,
+                    subtitle: orderTypeLabel(l10n, cart.orderType),
+                    backLabel: l10n.back,
+                    onBack: _close,
+                    actions: const [GlassClock()],
+                  ),
                 ),
-              ),
-            ],
+                const _Header(),
+                const SizedBox(height: AppSpace.g4),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: MenuPicker(
+                          compact: true,
+                          glass: true,
+                          onShowProductDetails: _showProduct,
+                        ),
+                      ),
+                      SizedBox(width: g.screenPad),
+                      MenuCartSidebar(
+                        expandedWidth: g.checkWidth,
+                        glass: true,
+                        onBack: _close,
+                        backLabel: l10n.back,
+                        onTrackOrderPressed: () {
+                          _close();
+                          widget.onTrackOrder?.call();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -191,10 +221,7 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
 /// набранное там. Поэтому и правятся они с любой стороны — тот, кто открыл
 /// детали и исправил адрес, видит исправление и в шапке.
 class _Header extends StatefulWidget {
-  const _Header({required this.title, required this.onClose});
-
-  final String title;
-  final VoidCallback onClose;
+  const _Header();
 
   @override
   State<_Header> createState() => _HeaderState();
@@ -351,6 +378,9 @@ class _HeaderState extends State<_Header> {
     );
   }
 
+  /// Полоса данных заказа под верхней полосой: телефон (или имя у
+  /// «Персонала»), адрес, район и цена поездки у доставки, заметка и время
+  /// «приготовить к». Заголовок и возврат переехали в верхнюю полосу.
   Widget _bar(
     BuildContext context,
     AppLocalizations l10n,
@@ -358,42 +388,30 @@ class _HeaderState extends State<_Header> {
     DeliveryRegion? region,
   ) {
     final isDelivery = type == OrderType.delivery;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.s5,
-        AppSpace.s3,
-        AppSpace.s4,
-        AppSpace.s3,
-      ),
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _fields(context, l10n, type, isDelivery, region),
-          // Кого филиал знает под набранным номером — полосой под шапкой,
-          // во всю её ширину. Поля здесь по 190 точек, и список под одним
-          // из них читался бы в три слова.
-          if (_hits.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.s2),
-            SizedBox(
-              // Две строки — имя и номер с адресом — плюс поля фишки.
-              height: 56,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _hits.length,
-                separatorBuilder: (_, _) => const SizedBox(width: AppSpace.s2),
-                itemBuilder: (_, i) => _GuestChip(
-                  hit: _hits[i],
-                  onTap: () => _pickGuest(_hits[i], isDelivery),
-                ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _fields(context, l10n, type, isDelivery, region),
+        // Кого филиал знает под набранным номером — полосой под полями,
+        // во всю ширину.
+        if (_hits.isNotEmpty) ...[
+          const SizedBox(height: AppSpace.g3),
+          SizedBox(
+            // Две строки — имя и номер с адресом — плюс поля фишки.
+            height: 56,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _hits.length,
+              separatorBuilder: (_, _) => const SizedBox(width: AppSpace.g3),
+              itemBuilder: (_, i) => _GuestChip(
+                hit: _hits[i],
+                onTap: () => _pickGuest(_hits[i], isDelivery),
               ),
             ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 
@@ -404,82 +422,104 @@ class _HeaderState extends State<_Header> {
     bool isDelivery,
     DeliveryRegion? region,
   ) {
-    return Row(
-      // Поля стоят в два этажа, и шапка держится верхом: название заказа
-      // и крестик не должны съезжать вниз вслед за ними.
-      crossAxisAlignment: CrossAxisAlignment.start,
+    const gap = SizedBox(width: AppSpace.g3);
+
+    final who = SizedBox(
+      width: 190,
+      child: type == OrderType.staff
+          ? _HeaderField(
+              key: const ValueKey('header-staff-name'),
+              controller: _name,
+              focusNode: _nameFocus,
+              hint: l10n.staffForWhom,
+              onChanged: (v) =>
+                  context.read<CartBloc>().add(CartUpdateCustomerName(v)),
+            )
+          : _HeaderField(
+              key: const ValueKey('header-phone'),
+              controller: _phone,
+              focusNode: _phoneFocus,
+              hint: '## ######',
+              prefixText: '+993 ',
+              keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                TurkmenLocalPhoneFormatter(),
+              ],
+              onChanged: (v) {
+                context.read<CartBloc>().add(
+                  CartUpdateCustomerPhone(turkmenPhoneOrPartial(v)),
+                );
+                _lookUpGuest(v);
+              },
+            ),
+    );
+
+    // Заметка нужна любому заказу, не только доставке: «без лука»,
+    // «позвонить за десять минут».
+    final note = Expanded(
+      child: _HeaderField(
+        key: const ValueKey('header-note'),
+        controller: _note,
+        focusNode: _noteFocus,
+        hint: l10n.notesPlaceholder,
+        onChanged: (v) => context.read<CartBloc>().add(CartUpdateNote(v)),
+      ),
+    );
+
+    // Приготовить к 18:30 — за столом, с собой или в доставку. Кухня
+    // получит заказ за полчаса до этого.
+    const scheduled = SizedBox(
+      width: 250,
+      child: ScheduledForField(key: ValueKey('header-scheduled')),
+    );
+
+    if (!isDelivery) {
+      return Row(children: [who, gap, note, gap, scheduled]);
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 180,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                widget.title,
-                style: AppStyle.h4Semibold.copyWith(
-                  color: AppColors.textPrimary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        Row(
+          children: [
+            who,
+            gap,
+            Expanded(
+              child: _HeaderField(
+                key: const ValueKey('header-address'),
+                controller: _address,
+                focusNode: _addressFocus,
+                hint: l10n.deliveryAddressLabel,
+                onChanged: (v) =>
+                    context.read<CartBloc>().add(CartUpdateDeliveryAddress(v)),
               ),
-              Text(
-                orderTypeLabel(l10n, type),
-                style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
+            ),
+            gap,
+            scheduled,
+          ],
         ),
-        const SizedBox(width: AppSpace.s4),
-        SizedBox(
-          width: 190,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (type == OrderType.staff)
-                _HeaderField(
-                  key: const ValueKey('header-staff-name'),
-                  controller: _name,
-                  focusNode: _nameFocus,
-                  hint: l10n.staffForWhom,
-                  onChanged: (v) =>
-                      context.read<CartBloc>().add(CartUpdateCustomerName(v)),
-                )
-              else
-                _HeaderField(
-                  key: const ValueKey('header-phone'),
-                  controller: _phone,
-                  focusNode: _phoneFocus,
-                  hint: '## ######',
-                  prefixText: '+993 ',
-                  keyboardType: TextInputType.phone,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    TurkmenLocalPhoneFormatter(),
-                  ],
-                  onChanged: (v) {
-                    context.read<CartBloc>().add(
-                      CartUpdateCustomerPhone(turkmenPhoneOrPartial(v)),
-                    );
-                    _lookUpGuest(v);
-                  },
-                ),
-              // Район курьерской службы: выбрали — цену назначает она, и
-              // своего поля у цены больше нет.
-              if (isDelivery)
-                DeliveryRegionField(
-                  selected: region,
-                  onChanged: (r) =>
-                      context.read<CartBloc>().add(CartUpdateDeliveryRegion(r)),
-                ),
-              // Цена поездки — под телефоном, потому что её узнают в том
-              // же разговоре, что и адрес: «это за городом, довезёте?».
-              // Пусто — цену назначает филиал.
-              if (isDelivery && region == null) ...[
-                const SizedBox(height: AppSpace.s2),
-                _HeaderField(
+        const SizedBox(height: AppSpace.g3),
+        Row(
+          children: [
+            // Район курьерской службы: выбрали — цену назначает она, и
+            // своего поля у цены больше нет. Службы нет — поля нет вовсе,
+            // и места оно не занимает.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 190 + AppSpace.g3),
+              child: DeliveryRegionField(
+                selected: region,
+                padding: const EdgeInsets.only(right: AppSpace.g3),
+                onChanged: (r) =>
+                    context.read<CartBloc>().add(CartUpdateDeliveryRegion(r)),
+              ),
+            ),
+            // Цена поездки: её узнают в том же разговоре, что и адрес —
+            // «это за городом, довезёте?». Пусто — цену назначает филиал.
+            if (region == null) ...[
+              SizedBox(
+                width: 190,
+                child: _HeaderField(
                   key: const ValueKey('header-delivery-price'),
                   controller: _price,
                   focusNode: _priceFocus,
@@ -494,51 +534,11 @@ class _HeaderState extends State<_Header> {
                     CartUpdateDeliveryPrice(priceOrNull(v)),
                   ),
                 ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(width: AppSpace.s3),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (isDelivery) ...[
-                _HeaderField(
-                  key: const ValueKey('header-address'),
-                  controller: _address,
-                  focusNode: _addressFocus,
-                  hint: l10n.deliveryAddressLabel,
-                  onChanged: (v) => context.read<CartBloc>().add(
-                    CartUpdateDeliveryAddress(v),
-                  ),
-                ),
-                const SizedBox(height: AppSpace.s2),
-              ],
-              // Заметка нужна любому заказу, не только доставке: «без
-              // лука», «позвонить за десять минут».
-              _HeaderField(
-                key: const ValueKey('header-note'),
-                controller: _note,
-                focusNode: _noteFocus,
-                hint: l10n.notesPlaceholder,
-                onChanged: (v) =>
-                    context.read<CartBloc>().add(CartUpdateNote(v)),
               ),
-              // Приготовить к 18:30 — за столом, с собой или в доставку.
-              // Кухня получит заказ за полчаса до этого.
-              const SizedBox(height: AppSpace.s2),
-              const ScheduledForField(key: ValueKey('header-scheduled')),
+              gap,
             ],
-          ),
-        ),
-        const SizedBox(width: AppSpace.s3),
-        IconButton(
-          onPressed: widget.onClose,
-          icon: const Icon(Icons.close),
-          color: AppColors.textSecondary,
-          iconSize: 26,
-          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            note,
+          ],
         ),
       ],
     );
@@ -562,7 +562,7 @@ class _GuestChip extends StatelessWidget {
     final place = hit.address;
     return AppPressable(
       onPressed: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.r10),
+      borderRadius: BorderRadius.circular(AppRadius.inner),
       child: Container(
         constraints: const BoxConstraints(maxWidth: 320),
         padding: const EdgeInsets.symmetric(
@@ -570,9 +570,9 @@ class _GuestChip extends StatelessWidget {
           vertical: AppSpace.s2,
         ),
         decoration: BoxDecoration(
-          color: AppColors.backgroundDefault,
-          borderRadius: BorderRadius.circular(AppRadius.r10),
-          border: Border.all(color: AppColors.borderDefault),
+          color: AppColors.glassStrong,
+          borderRadius: BorderRadius.circular(AppRadius.inner),
+          border: Border.all(color: AppColors.glassStrongEdge),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -637,40 +637,15 @@ class _HeaderField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 40,
+      height: AppLayout.touchMin,
       child: TextField(
         controller: controller,
         focusNode: focusNode,
         onChanged: onChanged,
         keyboardType: keyboardType,
         inputFormatters: inputFormatters,
-        style: AppStyle.b2Medium.copyWith(color: AppColors.textPrimary),
-        decoration: InputDecoration(
-          prefixText: prefixText,
-          prefixStyle: AppStyle.b2Medium.copyWith(
-            color: AppColors.textTertiary,
-          ),
-          hintText: hint,
-          hintStyle: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
-          filled: true,
-          fillColor: AppColors.backgroundSecondary,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 8,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            borderSide: const BorderSide(color: AppColors.borderDefault),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            borderSide: const BorderSide(color: AppColors.borderDefault),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            borderSide: const BorderSide(color: AppColors.accentBrand),
-          ),
-        ),
+        style: AppStyle.label.copyWith(color: AppColors.ink),
+        decoration: glassFieldDecoration(hint: hint, prefixText: prefixText),
       ),
     );
   }
@@ -707,19 +682,18 @@ class ScheduledForField extends StatelessWidget {
             ? '${l10n.scheduledForLabel}: ${l10n.scheduledForAsap}'
             : '${l10n.scheduledForLabel} ${scheduledTime(when)}';
         return SizedBox(
-          height: 40,
+          height: AppLayout.touchMin,
           child: Material(
-            color: AppColors.backgroundSecondary,
+            color: AppColors.glassStrong,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.r12),
+              borderRadius: BorderRadius.circular(AppRadius.inner),
               side: BorderSide(
-                color: when == null
-                    ? AppColors.borderDefault
-                    : AppColors.accentBrand,
+                color: when == null ? AppColors.hair : AppColors.ink,
+                width: when == null ? 1 : 1.5,
               ),
             ),
             child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.r12),
+              borderRadius: BorderRadius.circular(AppRadius.inner),
               onTap: () async {
                 final bloc = context.read<CartBloc>();
                 final now = DateTime.now();
@@ -746,18 +720,14 @@ class ScheduledForField extends StatelessWidget {
                     Icon(
                       Icons.schedule,
                       size: 18,
-                      color: when == null
-                          ? AppColors.textTertiary
-                          : AppColors.accentBrand,
+                      color: when == null ? AppColors.ink3 : AppColors.ink,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         text,
-                        style: AppStyle.b2Medium.copyWith(
-                          color: when == null
-                              ? AppColors.textTertiary
-                              : AppColors.textPrimary,
+                        style: AppStyle.label.copyWith(
+                          color: when == null ? AppColors.ink3 : AppColors.ink,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

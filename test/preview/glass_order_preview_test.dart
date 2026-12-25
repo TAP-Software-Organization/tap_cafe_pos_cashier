@@ -1,0 +1,155 @@
+@Tags(['preview'])
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tap_console/blocs/cart/cart.dart';
+import 'package:tap_console/models/models.dart';
+import 'package:tap_console/screens/order_edit_screen.dart';
+import 'package:tap_console/screens/quick_order_screen.dart';
+import 'package:tap_console/widgets/menu_product_card.dart';
+
+import '../support/glass_order_demo.dart';
+import '../support/preview_fonts.dart';
+
+/// Экран нового заказа в облике «Стекло» картинками — сравнить глазами с
+/// макетами `GlassOrder.png`, `GlassOrderDelivery.png`, `NOrder.png`.
+///
+///   Перерисовать: flutter test --tags preview --run-skipped --update-goldens
+///                 test/preview/glass_order_preview_test.dart
+const _wide = Size(1366, 768);
+const _narrow = Size(1024, 768);
+
+/// Снимает экран в файл и возвращает тени как были: тест, который оставил
+/// отладочную переменную изменённой, Flutter считает упавшим.
+Future<void> _snap(String file) async {
+  try {
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile(file));
+  } finally {
+    debugDisableShadows = true;
+  }
+}
+
+Future<void> _newOrder(
+  WidgetTester tester,
+  Size size,
+  OrderType type,
+  String file,
+) async {
+  // В тестах тени рисуются без размытия; снимку нужны мягкие.
+  debugDisableShadows = false;
+  try {
+    final demo = await pumpGlassOrder(
+      tester,
+      size: size,
+      home: (_) => QuickOrderScreen(orderType: type),
+    );
+    demo.cart
+      ..add(CartAddProduct(product: demo.dishes[0], quantity: 2))
+      ..add(CartAddProduct(product: demo.dishes[3], quantity: 1));
+    if (type == OrderType.delivery) {
+      demo.cart
+        ..add(const CartUpdateCustomerPhone('+99365123456'))
+        ..add(const CartUpdateDeliveryAddress('Парахат 4, дом 12, кв. 8'))
+        ..add(const CartUpdateNote('Домофон не работает, позвонить'));
+    }
+    await tester.pumpAndSettle();
+  } catch (_) {
+    debugDisableShadows = true;
+    rethrow;
+  }
+  await _snap(file);
+}
+
+Future<void> _edit(
+  WidgetTester tester,
+  Size size,
+  String type,
+  String file,
+) async {
+  debugDisableShadows = false;
+  try {
+    await pumpGlassOrder(
+      tester,
+      size: size,
+      home: (_) => OrderEditScreen(order: demoOrder(orderType: type)),
+    );
+    // Дописали два блюда и сняли строку, которой кухня ещё не видела.
+    await tester.tap(find.byType(MenuProductCard).at(0));
+    await tester.tap(find.byType(MenuProductCard).at(0));
+    await tester.tap(find.byType(MenuProductCard).at(3));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Снять').at(3));
+    await tester.pumpAndSettle();
+  } catch (_) {
+    debugDisableShadows = true;
+    rethrow;
+  }
+  await _snap(file);
+}
+
+void main() {
+  setUpAll(loadPreviewFonts);
+
+  testWidgets('правка заказа стола, 1366', (tester) async {
+    await _edit(tester, _wide, 'DINE_IN', 'glass_order_edit_1366.png');
+  });
+
+  testWidgets('правка заказа стола, 1024', (tester) async {
+    await _edit(tester, _narrow, 'DINE_IN', 'glass_order_edit_1024.png');
+  });
+
+  testWidgets('правка доставки, 1366', (tester) async {
+    await _edit(
+      tester,
+      _wide,
+      'DELIVERY',
+      'glass_order_edit_delivery_1366.png',
+    );
+  });
+
+  testWidgets('правка доставки, 1024', (tester) async {
+    await _edit(
+      tester,
+      _narrow,
+      'DELIVERY',
+      'glass_order_edit_delivery_1024.png',
+    );
+  });
+
+  testWidgets('новый заказ «с собой», 1366', (tester) async {
+    await _newOrder(
+      tester,
+      _wide,
+      OrderType.takeaway,
+      'glass_order_new_1366.png',
+    );
+  });
+
+  testWidgets('новый заказ «с собой», 1024', (tester) async {
+    await _newOrder(
+      tester,
+      _narrow,
+      OrderType.takeaway,
+      'glass_order_new_1024.png',
+    );
+  });
+
+  testWidgets('новая доставка, 1366', (tester) async {
+    await _newOrder(
+      tester,
+      _wide,
+      OrderType.delivery,
+      'glass_order_delivery_1366.png',
+    );
+  });
+
+  testWidgets('новая доставка, 1024', (tester) async {
+    await _newOrder(
+      tester,
+      _narrow,
+      OrderType.delivery,
+      'glass_order_delivery_1024.png',
+    );
+  });
+}
