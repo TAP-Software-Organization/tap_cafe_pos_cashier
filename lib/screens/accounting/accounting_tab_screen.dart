@@ -242,16 +242,24 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
                     ),
                   if (_section == AccSection.payroll)
                     for (final t in tiles)
-                      GlassActionTile.wide(
-                        key: ValueKey('acc-tile-${t.id}'),
-                        label: t.label,
-                        count: t.sub,
-                        icon: t.icon,
-                        tone: t.primary
-                            ? GlassTileTone.primary
-                            : GlassTileTone.glass,
-                        onPressed: t.onPressed,
-                      ),
+                      // Красная «Выплатить» — своей плиткой: под подписью
+                      // белым стоит имя того, кому платят.
+                      if (t.primary)
+                        AccAddTile(
+                          key: ValueKey('acc-tile-${t.id}'),
+                          label: t.label,
+                          sub: t.sub,
+                          icon: t.icon,
+                          onPressed: t.onPressed,
+                        )
+                      else
+                        GlassActionTile.wide(
+                          key: ValueKey('acc-tile-${t.id}'),
+                          label: t.label,
+                          count: t.sub,
+                          icon: t.icon,
+                          onPressed: t.onPressed,
+                        ),
                   if (widget.canManage && addKey != null)
                     // Раздел не загрузился — добавлять некуда: плитка стоит
                     // выключенной.
@@ -594,24 +602,37 @@ Widget accBadges(AppLocalizations l10n, ReportJson e) => Wrap(
 /// Красная плитка «Добавить расход» с подписью в две строки (макет
 /// GlassAccounting). Общая плитка действия пишет подпись одной строкой и
 /// ужимает её; здесь подпись переносится и мельче 13 px не становится.
+///
+/// Она же — «Выплатить» зарплаты: под подписью вторая строка [sub], имя
+/// того, кому платят, белым по красному.
 class AccAddTile extends StatelessWidget {
-  const AccAddTile({super.key, required this.label, this.onPressed});
+  const AccAddTile({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.icon = Icons.add,
+    this.sub,
+  });
 
   final String label;
   final VoidCallback? onPressed;
+  final IconData icon;
+
+  /// Над кем действие; одной строкой, длинное — с многоточием.
+  final String? sub;
 
   @override
   Widget build(BuildContext context) {
     final g = GlassLayout.of(context);
     final enabled = onPressed != null;
     final fg = enabled ? AppColors.onBrand : AppColors.textFaint;
-    final twoLines = label.contains('\n');
+    final twoLines = label.contains('\n') || sub != null;
     final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 5),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          GlassGlyph.of(Icons.add, size: twoLines ? 24 : 26, color: fg),
+          GlassGlyph.of(icon, size: twoLines ? 24 : 26, color: fg),
           SizedBox(height: twoLines ? 4 : 8),
           Text(
             label,
@@ -625,6 +646,14 @@ class AccAddTile extends StatelessWidget {
               lh: twoLines ? 17 : 18,
             ),
           ),
+          if (sub != null)
+            Text(
+              sub!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: rgStyle(12, rgW7, color: fg, lh: 16),
+            ),
         ],
       ),
     );

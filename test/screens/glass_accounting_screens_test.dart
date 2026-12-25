@@ -650,6 +650,16 @@ void main() {
     GlassActionTile tile(WidgetTester tester, String id) =>
         tester.widget<GlassActionTile>(find.byKey(ValueKey('acc-tile-$id')));
 
+    /// Красная «Выплатить»: своя плитка, с именем под подписью.
+    AccAddTile pay(WidgetTester tester) => tester.widget<AccAddTile>(
+      find.byKey(const ValueKey('acc-tile-payout')),
+    );
+
+    /// Включена ли плитка действия зарплаты.
+    bool on(WidgetTester tester, String id) => id == 'payout'
+        ? pay(tester).onPressed != null
+        : tile(tester, id).onPressed != null;
+
     const hint = ValueKey('acc-payroll-hint');
 
     testWidgets('без касания не выбран никто: плитки выключены, подсказка', (
@@ -665,9 +675,9 @@ void main() {
         expect(row(tester, 0).selected, isFalse);
         expect(row(tester, 1).selected, isFalse);
         for (final id in ['payout', 'bonus', 'deduction']) {
-          expect(tile(tester, id).onPressed, isNull, reason: id);
+          expect(on(tester, id), isFalse, reason: id);
         }
-        expect(tile(tester, 'payout').count, isNull);
+        expect(pay(tester).sub, isNull);
         expect(
           tester.widget<Text>(find.byKey(hint)).data,
           'Выберите сотрудника в списке',
@@ -683,9 +693,9 @@ void main() {
         await tester.tap(find.text('Бердиева Айна'));
         await tester.pumpAndSettle();
         for (final id in ['payout', 'bonus', 'deduction']) {
-          expect(tile(tester, id).onPressed, isNotNull, reason: id);
+          expect(on(tester, id), isTrue, reason: id);
         }
-        expect(tile(tester, 'payout').count, 'Бердиева Айна');
+        expect(pay(tester).sub, 'Бердиева Айна');
         expect(tile(tester, 'bonus').count, isNull);
         expect(find.byKey(hint), findsNothing);
         expect(tester.takeException(), isNull);
@@ -709,8 +719,8 @@ void main() {
       expect(box.writes(), hasLength(1));
       expect(row(tester, 0).selected, isFalse);
       expect(row(tester, 1).selected, isFalse);
-      expect(tile(tester, 'payout').onPressed, isNull);
-      expect(tile(tester, 'payout').count, isNull);
+      expect(pay(tester).onPressed, isNull);
+      expect(pay(tester).sub, isNull);
       expect(find.byKey(hint), findsOneWidget);
       // Вторая выплата без нового касания не уходит.
       await tester.tap(
@@ -736,7 +746,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('acc-form-back')));
       await tester.pumpAndSettle();
       expect(row(tester, 1).selected, isTrue);
-      expect(tile(tester, 'payout').count, 'Бердиева Айна');
+      expect(pay(tester).sub, 'Бердиева Айна');
     });
 
     testWidgets('смена месяца сбрасывает выбор', (tester) async {
@@ -753,13 +763,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(row(tester, 0).selected, isFalse);
       expect(row(tester, 1).selected, isFalse);
-      expect(tile(tester, 'payout').onPressed, isNull);
+      expect(pay(tester).onPressed, isNull);
       expect(find.byKey(hint), findsOneWidget);
       // И обратно в тот же месяц — тоже без выбора.
       await tester.tap(find.byKey(const ValueKey('acc-month-next')));
       await tester.pumpAndSettle();
       expect(row(tester, 1).selected, isFalse);
-      expect(tile(tester, 'payout').onPressed, isNull);
+      expect(pay(tester).onPressed, isNull);
     });
 
     testWidgets('бокс прислал список в другом порядке — выбран тот же', (
@@ -786,7 +796,7 @@ void main() {
       expect(row(tester, 0).key, const ValueKey('acc-staff-$_second'));
       expect(row(tester, 0).selected, isTrue);
       expect(row(tester, 1).selected, isFalse);
-      expect(tile(tester, 'payout').count, 'Бердиева Айна');
+      expect(pay(tester).sub, 'Бердиева Айна');
       await tester.tap(find.byKey(const ValueKey('acc-tile-payout')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('acc-entry-save')));
@@ -815,7 +825,7 @@ void main() {
       await tester.tap(find.text('Обновить'));
       await tester.pumpAndSettle();
       expect(row(tester, 0).selected, isFalse);
-      expect(tile(tester, 'payout').onPressed, isNull);
+      expect(pay(tester).onPressed, isNull);
       expect(find.byKey(hint), findsOneWidget);
     });
 
@@ -829,7 +839,7 @@ void main() {
       );
       await tester.tap(find.text('Бердиева Айна'));
       await tester.pumpAndSettle();
-      expect(tile(tester, 'payout').onPressed, isNotNull);
+      expect(pay(tester).onPressed, isNotNull);
       box.hold = (method, path, query) => path == '/accounting/payroll';
       await tester.tap(find.text('Обновить'));
       await tester.pump();
@@ -838,7 +848,7 @@ void main() {
       // Прежний список на экране, выбор виден, но платить по нему нельзя.
       expect(row(tester, 1).selected, isTrue);
       for (final id in ['payout', 'bonus', 'deduction']) {
-        expect(tile(tester, id).onPressed, isNull, reason: id);
+        expect(on(tester, id), isFalse, reason: id);
       }
       await tester.tap(
         find.byKey(const ValueKey('acc-tile-payout')),
@@ -850,8 +860,8 @@ void main() {
       box.hold = null;
       box.release();
       await tester.pumpAndSettle();
-      expect(tile(tester, 'payout').onPressed, isNotNull);
-      expect(tile(tester, 'payout').count, 'Бердиева Айна');
+      expect(pay(tester).onPressed, isNotNull);
+      expect(pay(tester).sub, 'Бердиева Айна');
     });
 
     testWidgets('касание строки выбирает; «Выплатить» — выбранному', (
@@ -896,17 +906,20 @@ void main() {
         await tester.tap(find.text('Аманов Мерет').first);
         await tester.pumpAndSettle();
         for (final id in ['payout', 'bonus', 'deduction']) {
-          expect(tile(tester, id).onPressed, isNotNull, reason: id);
+          expect(on(tester, id), isTrue, reason: id);
         }
-        // Красная — одна.
-        expect(
-          tester
-              .widget<GlassActionTile>(
-                find.byKey(const ValueKey('acc-tile-payout')),
-              )
-              .tone,
-          GlassTileTone.primary,
+        // Красная — одна: «Выплатить», с именем выбранного белым.
+        expect(pay(tester).sub, 'Аманов Мерет');
+        final name = tester.widget<Text>(
+          find.descendant(
+            of: find.byKey(const ValueKey('acc-tile-payout')),
+            matching: find.text('Аманов Мерет'),
+          ),
         );
+        expect(name.style!.color, AppColors.onBrand);
+        for (final id in ['bonus', 'deduction']) {
+          expect(tile(tester, id).tone, GlassTileTone.glass, reason: id);
+        }
         // Без сессии кассира аванс из ящика не выдают.
         expect(find.byKey(const ValueKey('acc-tile-advance')), findsNothing);
         expect(tester.takeException(), isNull);
@@ -948,14 +961,7 @@ void main() {
         );
       }
       // Выбранного сотрудника здесь не видно — платить некому.
-      expect(
-        tester
-            .widget<GlassActionTile>(
-              find.byKey(const ValueKey('acc-tile-payout')),
-            )
-            .onPressed,
-        isNull,
-      );
+      expect(pay(tester).onPressed, isNull);
       await tester.tap(
         find
             .descendant(of: list, matching: find.byIcon(Icons.delete_outline))
