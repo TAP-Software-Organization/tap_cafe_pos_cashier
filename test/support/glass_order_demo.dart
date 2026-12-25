@@ -10,8 +10,6 @@ import 'package:tap_console/blocs/menu/menu_event.dart';
 import 'package:tap_console/blocs/shift/shift_bloc.dart';
 import 'package:tap_console/blocs/tables_control/tables_control.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
-import 'package:tap_console/models/courier.dart';
-import 'package:tap_console/models/courier_delivery.dart';
 import 'package:tap_console/models/guest_hit.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/providers/auth_provider.dart';
@@ -123,6 +121,37 @@ class DemoNoCouriers extends CouriersApiService {
       CourierDelivery(orderId: orderId);
 }
 
+/// Курьер с макета `GlassOrderCourier`.
+const demoOrderCourier = Courier(
+  id: 'c1',
+  phone: '+99365000001',
+  name: 'Довран',
+  vehicle: CourierVehicle.car,
+  isActive: true,
+  isOnline: true,
+  isAvailable: true,
+);
+
+/// Бокс, который знает, кто везёт заказ `o1` и на каком он шаге. Null —
+/// бокс ответил, что никто.
+class DemoRuns extends DemoNoCouriers {
+  DemoRuns(this.status);
+
+  final DeliveryRunStatus? status;
+
+  @override
+  Future<List<Courier>> fetchCouriers({bool includeInactive = false}) async =>
+      const [demoOrderCourier];
+
+  @override
+  Future<CourierDelivery> fetchForOrder(String orderId) async =>
+      CourierDelivery(
+        orderId: orderId,
+        status: status,
+        courier: status == null ? null : demoOrderCourier,
+      );
+}
+
 class DemoCashier extends AuthProvider {
   DemoCashier({this.canCancel = true, this.extra = const []});
 
@@ -170,6 +199,7 @@ Future<GlassOrderDemo> pumpGlassOrder(
   bool withTables = false,
   List<String> permissions = const [],
   CouriersBloc? couriers,
+  AuthProvider? auth,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -201,7 +231,7 @@ Future<GlassOrderDemo> pumpGlassOrder(
         ),
         ChangeNotifierProvider<AuthProvider>(
           create: (_) =>
-              DemoCashier(canCancel: canCancel, extra: permissions),
+              auth ?? DemoCashier(canCancel: canCancel, extra: permissions),
         ),
         ChangeNotifierProvider<OrderProvider>.value(value: provider),
         BlocProvider<MenuBloc>.value(value: menu),
@@ -260,7 +290,13 @@ Map<String, dynamic> _demoLine(
 
 /// Отправленный заказ для экрана правки: часть строк кухня уже видела,
 /// одна ещё нет.
-PosOrder demoOrder({String orderType = 'DINE_IN', int lines = 4}) {
+///
+/// [extra] — поля бокса поверх: состояние, оплата, деньги курьера.
+PosOrder demoOrder({
+  String orderType = 'DINE_IN',
+  int lines = 4,
+  Map<String, dynamic> extra = const {},
+}) {
   const all = [
     ('i1', 'Шашлык из баранины', 2, 95.0, 'SENT'),
     ('i2', 'Салат «Цезарь» с курицей', 1, 65.0, 'SENT'),
@@ -283,10 +319,11 @@ PosOrder demoOrder({String orderType = 'DINE_IN', int lines = 4}) {
     'total': '300.00',
     'deliveryFee': delivery ? '23.00' : '0.00',
     'deliveryAddress': ?(delivery ? 'Парахат 4, дом 12, кв. 8' : null),
-    'tableName': ?(orderType == 'DINE_IN' ? 'Стол 7' : null),
+    'table': ?(orderType == 'DINE_IN' ? const {'name': 'Стол 7'} : null),
     'customerPhone': '+99365123456',
     'note': delivery ? 'Домофон не работает, позвонить' : 'без лука',
     'createdAt': '2026-12-25T18:00:00.000Z',
+    ...extra,
   });
 }
 
