@@ -3979,5 +3979,18 @@
   "orderGlassClear": "Clear",
   "orderGlassNewLines": "New · not saved yet",
   "orderGlassCartLines": "New · not sent yet",
-  "orderGlassStop": "Stop"
+  "orderGlassStop": "Stop",
+  "orderWinGlassToOrder": "To order",
+  "orderWinGlassMoveToTable": "To a table",
+  "orderWinGlassMoveWhere": "Where to",
+  "orderWinGlassMovePick": "Pick a table or an order type",
+  "orderWinGlassBooked": "booked",
+  "orderWinGlassSeats": "{count, plural, one{{count} seat} other{{count} seats}}",
+  "@orderWinGlassSeats": {"placeholders": {"count": {"type": "int"}}},
+  "orderWinGlassOf": "{picked} of {total}",
+  "@orderWinGlassOf": {"placeholders": {"picked": {"type": "int"}, "total": {"type": "int"}}},
+  "orderWinGlassSplitInto": "To the new bill",
+  "orderWinGlassVoidHint": "A voided payment comes off the order; the order becomes unpaid again",
+  "orderWinGlassBillNo": "Bill №{number}",
+  "@orderWinGlassBillNo": {"placeholders": {"number": {"type": "int"}}}
 }

@@ -7113,4 +7113,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orderGlassStop => 'Stop';
+
+  @override
+  String get orderWinGlassToOrder => 'To order';
+
+  @override
+  String get orderWinGlassMoveToTable => 'To a table';
+
+  @override
+  String get orderWinGlassMoveWhere => 'Where to';
+
+  @override
+  String get orderWinGlassMovePick => 'Pick a table or an order type';
+
+  @override
+  String get orderWinGlassBooked => 'booked';
+
+  @override
+  String orderWinGlassSeats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seats',
+      one: '$count seat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderWinGlassOf(int picked, int total) {
+    return '$picked of $total';
+  }
+
+  @override
+  String get orderWinGlassSplitInto => 'To the new bill';
+
+  @override
+  String get orderWinGlassVoidHint =>
+      'A voided payment comes off the order; the order becomes unpaid again';
+
+  @override
+  String orderWinGlassBillNo(int number) {
+    return 'Bill №$number';
+  }
 }

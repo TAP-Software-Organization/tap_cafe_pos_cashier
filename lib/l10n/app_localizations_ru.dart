@@ -7167,4 +7167,48 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get orderGlassStop => 'Стоп';
+
+  @override
+  String get orderWinGlassToOrder => 'К заказу';
+
+  @override
+  String get orderWinGlassMoveToTable => 'За стол';
+
+  @override
+  String get orderWinGlassMoveWhere => 'Куда';
+
+  @override
+  String get orderWinGlassMovePick => 'Выберите стол или вид заказа';
+
+  @override
+  String get orderWinGlassBooked => 'бронь';
+
+  @override
+  String orderWinGlassSeats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count мест',
+      few: '$count места',
+      one: '$count место',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderWinGlassOf(int picked, int total) {
+    return '$picked из $total';
+  }
+
+  @override
+  String get orderWinGlassSplitInto => 'В новый счёт';
+
+  @override
+  String get orderWinGlassVoidHint =>
+      'Отменённая оплата снимается с заказа — он снова станет неоплаченным';
+
+  @override
+  String orderWinGlassBillNo(int number) {
+    return 'Счёт №$number';
+  }
 }

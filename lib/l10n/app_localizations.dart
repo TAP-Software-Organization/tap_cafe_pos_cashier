@@ -12467,6 +12467,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stop'**
   String get orderGlassStop;
+
+  /// No description provided for @orderWinGlassToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'To order'**
+  String get orderWinGlassToOrder;
+
+  /// No description provided for @orderWinGlassMoveToTable.
+  ///
+  /// In en, this message translates to:
+  /// **'To a table'**
+  String get orderWinGlassMoveToTable;
+
+  /// No description provided for @orderWinGlassMoveWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to'**
+  String get orderWinGlassMoveWhere;
+
+  /// No description provided for @orderWinGlassMovePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a table or an order type'**
+  String get orderWinGlassMovePick;
+
+  /// No description provided for @orderWinGlassBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'booked'**
+  String get orderWinGlassBooked;
+
+  /// No description provided for @orderWinGlassSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} seat} other{{count} seats}}'**
+  String orderWinGlassSeats(int count);
+
+  /// No description provided for @orderWinGlassOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{picked} of {total}'**
+  String orderWinGlassOf(int picked, int total);
+
+  /// No description provided for @orderWinGlassSplitInto.
+  ///
+  /// In en, this message translates to:
+  /// **'To the new bill'**
+  String get orderWinGlassSplitInto;
+
+  /// No description provided for @orderWinGlassVoidHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A voided payment comes off the order; the order becomes unpaid again'**
+  String get orderWinGlassVoidHint;
+
+  /// No description provided for @orderWinGlassBillNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill №{number}'**
+  String orderWinGlassBillNo(int number);
 }
 
 class _AppLocalizationsDelegate

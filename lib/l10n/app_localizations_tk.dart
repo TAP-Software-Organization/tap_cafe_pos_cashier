@@ -7029,4 +7029,41 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get orderGlassStop => 'Stop';
+
+  @override
+  String get orderWinGlassToOrder => 'Sargyda';
+
+  @override
+  String get orderWinGlassMoveToTable => 'Stola';
+
+  @override
+  String get orderWinGlassMoveWhere => 'Nirä';
+
+  @override
+  String get orderWinGlassMovePick => 'Stoly ýa-da sargyt görnüşini saýlaň';
+
+  @override
+  String get orderWinGlassBooked => 'bron';
+
+  @override
+  String orderWinGlassSeats(int count) {
+    return '$count orun';
+  }
+
+  @override
+  String orderWinGlassOf(int picked, int total) {
+    return '$total-den $picked';
+  }
+
+  @override
+  String get orderWinGlassSplitInto => 'Täze hasaba';
+
+  @override
+  String get orderWinGlassVoidHint =>
+      'Ýatyrylan töleg sargytdan aýrylýar — sargyt ýene tölenmedik bolýar';
+
+  @override
+  String orderWinGlassBillNo(int number) {
+    return 'Hasap №$number';
+  }
 }

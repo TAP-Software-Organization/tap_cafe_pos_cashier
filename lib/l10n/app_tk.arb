@@ -2702,5 +2702,18 @@
   "orderGlassClear": "Arassala",
   "orderGlassNewLines": "Täze · entek saklanmadyk",
   "orderGlassCartLines": "Täze · entek ugradylmadyk",
-  "orderGlassStop": "Stop"
+  "orderGlassStop": "Stop",
+  "orderWinGlassToOrder": "Sargyda",
+  "orderWinGlassMoveToTable": "Stola",
+  "orderWinGlassMoveWhere": "Nirä",
+  "orderWinGlassMovePick": "Stoly ýa-da sargyt görnüşini saýlaň",
+  "orderWinGlassBooked": "bron",
+  "orderWinGlassSeats": "{count} orun",
+  "@orderWinGlassSeats": {"placeholders": {"count": {"type": "int"}}},
+  "orderWinGlassOf": "{total}-den {picked}",
+  "@orderWinGlassOf": {"placeholders": {"picked": {"type": "int"}, "total": {"type": "int"}}},
+  "orderWinGlassSplitInto": "Täze hasaba",
+  "orderWinGlassVoidHint": "Ýatyrylan töleg sargytdan aýrylýar — sargyt ýene tölenmedik bolýar",
+  "orderWinGlassBillNo": "Hasap №{number}",
+  "@orderWinGlassBillNo": {"placeholders": {"number": {"type": "int"}}}
 }

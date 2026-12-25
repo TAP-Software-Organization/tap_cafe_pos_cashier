@@ -10,6 +10,7 @@ import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/services/delivery_regions_service.dart';
 import 'package:tap_console/widgets/join_tables_drawer.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/move_order_drawer.dart';
 
 /// Moving an order and joining tables both offer "free" tables. Free is what
@@ -173,15 +174,26 @@ void main() {
         ),
       );
 
-      expect(find.text('Стол 1'), findsNothing, reason: 'свой стол');
-      expect(find.text('Стол 2'), findsOneWidget, reason: 'свободный стол');
-      expect(find.text('Стол 3'), findsOneWidget, reason: 'за бронью сели');
-      expect(find.text('Стол 4'), findsNothing, reason: 'бронь ждёт гостей');
-      expect(find.text('Стол 5'), findsNothing, reason: 'стол придержан');
+      // Столы — плитками с номером; выбрать можно только живую плитку.
+      // Бронь и придержанный стол на виду, но не нажимаются.
+      Finder tile(String id) => find.byKey(ValueKey('move-table-$id'));
+      bool offered(String id) =>
+          tester.widget<GlassSurface>(tile(id)).onTap != null;
+
+      expect(tile('head'), findsNothing, reason: 'свой стол');
+      expect(offered('free'), isTrue, reason: 'свободный стол');
+      expect(offered('seated'), isTrue, reason: 'за бронью сели');
+      expect(offered('booked'), isFalse, reason: 'бронь ждёт гостей');
+      expect(offered('held'), isFalse, reason: 'стол придержан');
+      expect(offered('billed'), isTrue, reason: 'занят — отдельным счётом');
+      // Касание брони ничего не выбирает: пересаживать некуда.
+      await tester.tap(tile('booked'), warnIfMissed: false);
+      await tester.pumpAndSettle();
       expect(
-        find.text('Стол 6'),
-        findsOneWidget,
-        reason: 'занят — отдельным счётом',
+        tester
+            .widget<GlassPrimaryButton>(find.byType(GlassPrimaryButton))
+            .onPressed,
+        isNull,
       );
       // И без стола: «С собой», «Доставка», «Персонал».
       expect(find.text('С собой'), findsOneWidget);
