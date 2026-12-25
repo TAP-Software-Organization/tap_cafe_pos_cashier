@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../blocs/blocs.dart';
 import '../../../l10n/app_l10n.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../models/models.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/language_provider.dart';
@@ -17,6 +18,27 @@ import '../shared/menu_control_section_switcher.dart';
 import 'add_existing_dishes_drawer.dart';
 import 'category_section.dart';
 import 'category_tree.dart';
+
+/// Подпись пункта «в папку» у категории — где она стоит сейчас: название
+/// папки, если лежит в ней; «Папка · N», если сама папка; иначе приглашение
+/// «Положить в папку».
+///
+/// Считается из списка категорий, а не из состояния строки: строка
+/// выбранной категории может быть ещё не собрана, и подпись не должна от
+/// этого зависеть.
+String categoryFolderLabel(
+  AppLocalizations l10n,
+  String lang,
+  List<Category> all,
+  Category category,
+) {
+  final holds = all.where((c) => c.parentCategoryId == category.id).length;
+  if (holds > 0) return l10n.folderHolds(holds);
+  final parentId = category.parentCategoryId;
+  if (parentId == null) return l10n.folderPutInto;
+  final parent = all.where((c) => c.id == parentId).firstOrNull;
+  return parent?.getNameForLang(lang) ?? l10n.folderPutInto;
+}
 
 class CategoriesTab extends StatefulWidget {
   final ValueChanged<MenuControlSection> onSectionSelected;
@@ -260,10 +282,12 @@ class _CategoriesTabState extends State<CategoriesTab> {
                             selected.id,
                           ).currentState?.pickFolder(),
                           child: Text(
-                            _sectionKey(
-                                  selected.id,
-                                ).currentState?.folderLabel(context) ??
-                                l10n.secGlassMenuCategory,
+                            categoryFolderLabel(
+                              l10n,
+                              LanguageProvider.instance.lang,
+                              state.categories,
+                              selected,
+                            ),
                           ),
                         ),
                       MenuItemButton(
