@@ -4,6 +4,7 @@ import 'package:tap_console/models/models.dart';
 import 'package:tap_console/widgets/courier_drawers.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/glass_order_window_parts.dart';
+import 'package:tap_console/widgets/order_view_sheet.dart';
 
 import '../support/glass_order_demo.dart';
 import '../support/glass_order_windows.dart';
@@ -47,6 +48,37 @@ void main() {
       );
       expect(confirm.onPressed, isNotNull);
       expect(find.byType(GlassPrimaryButton), findsOneWidget);
+    });
+
+    testWidgets('просмотр заказа: комментарий виден целиком, $at', (
+      tester,
+    ) async {
+      const note =
+          'Гость просил позвонить за десять минут до подачи горячего, '
+          'счёт разделить на двоих, торт вынести в конце вместе со свечами '
+          'и не забыть детский стул к окну';
+      late BuildContext root;
+      await pumpGlassOrder(
+        tester,
+        size: size,
+        home: (context) {
+          root = context;
+          return const Scaffold();
+        },
+      );
+      showOrderViewSheet(
+        root,
+        orderId: 'o1',
+        api: DemoOrderApi(note: note),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final text = tester.widget<Text>(find.text(note));
+      expect(text.maxLines, isNull);
+      expect(text.overflow, isNull);
+      // Названия блюд тоже не режутся.
+      final dish = tester.widget<Text>(find.text('Салат «Цезарь» с курицей'));
+      expect(dish.maxLines, isNull);
     });
 
     testWidgets('«Курьер»: отметить и «Назначить» отдаёт курьера, $at', (

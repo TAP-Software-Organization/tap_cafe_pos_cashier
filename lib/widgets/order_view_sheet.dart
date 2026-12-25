@@ -188,8 +188,6 @@ class _OrderViewSheetState extends State<OrderViewSheet> {
                               children: [
                                 Text(
                                   item.nameForLang(lang),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
                                   style: AppStyle.body.copyWith(
                                     color: AppColors.ink,
                                     fontWeight: FontWeight.w600,
@@ -198,8 +196,6 @@ class _OrderViewSheetState extends State<OrderViewSheet> {
                                 if (item.note != null && item.note!.isNotEmpty)
                                   Text(
                                     item.note!,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
                                     style: AppStyle.caption.copyWith(
                                       color: AppColors.ink3,
                                     ),
@@ -239,7 +235,39 @@ class _OrderViewSheetState extends State<OrderViewSheet> {
           line(l10n.total, o.total, strong: true),
           if (o.note != null && o.note!.isNotEmpty) ...[
             const SizedBox(height: AppSpace.s3),
-            GlassInfoRow(icon: Icons.chat_bubble_outline, title: o.note!),
+            // Комментарий к заказу читают целиком: в нём бывает и адрес, и
+            // просьба гостя — в одну строку он не помещается.
+            Container(
+              key: const ValueKey('order-view-note'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppColors.soft,
+                borderRadius: BorderRadius.circular(AppRadius.inner),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: GlassGlyph.of(
+                      Icons.chat_bubble_outline,
+                      size: 18,
+                      color: AppColors.ink3,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      o.note!,
+                      style: AppStyle.body.copyWith(
+                        color: AppColors.ink2,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
           if (_payments.isNotEmpty) ...[
             const SizedBox(height: AppSpace.s4),

@@ -150,7 +150,7 @@ Future<void> pumpGlassWindow(
 
 /// Заказ стола из двух заходов со своим временем — как чек на макетах
 /// `GlassSplit.png`, `GlassMove.png`, `GlassBill.png`.
-PosOrder demoRoundsOrder({bool firstPrinted = false}) {
+PosOrder demoRoundsOrder({bool firstPrinted = false, String? note}) {
   Map<String, dynamic> line(
     String id,
     String name,
@@ -199,6 +199,7 @@ PosOrder demoRoundsOrder({bool firstPrinted = false}) {
     'taxPercent': 10,
     'bookingFee': '100.00',
     'total': '518.00',
+    'note': ?note,
     'createdAt': '2026-12-25T13:50:00.000Z',
   });
 }
@@ -280,8 +281,14 @@ class DemoServices extends SettingsApiService {
 
 /// Заказ и его оплаты для окна просмотра заказа.
 class DemoOrderApi extends OrdersApiService {
+  DemoOrderApi({this.note});
+
+  /// Комментарий к заказу.
+  final String? note;
+
   @override
-  Future<PosOrder> fetchOrder(String orderId) async => demoRoundsOrder();
+  Future<PosOrder> fetchOrder(String orderId) async =>
+      demoRoundsOrder(note: note);
 
   @override
   Future<List<Map<String, dynamic>>> listPayments(String orderId) async => [
