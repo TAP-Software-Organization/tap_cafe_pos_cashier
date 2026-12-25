@@ -146,6 +146,13 @@ void main() {
     expect(days, 30);
   });
 
+  testWidgets('месяц в дате движения — на языке кассы', (tester) async {
+    await _pump(tester, _FakeStock());
+    // Движения в подставных данных — ноябрьские.
+    expect(find.textContaining('нояб'), findsWidgets);
+    expect(find.textContaining('Nov'), findsNothing);
+  });
+
   testWidgets('says why each movement happened, in the cafe’s words', (
     tester,
   ) async {
