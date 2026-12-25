@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../utils/search_match.dart';
@@ -78,12 +79,14 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
   void initState() {
     super.initState();
     _fresh.addListener(_load);
+    HardwareKeyboard.instance.addHandler(_onHardwareKey);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
   void dispose() {
     _fresh.removeListener(_load);
+    HardwareKeyboard.instance.removeHandler(_onHardwareKey);
     _search.dispose();
     _number.dispose();
     _qtyFocus.dispose();
@@ -256,24 +259,86 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
     return _controller(_priceActive ? _price : _qty, p.id);
   }
 
-  /// Фокус полей панели набора. Поля — настоящие: аппаратная клавиатура и
-  /// сканер пишут туда, где фокус. После смены строки он оставался в поле
-  /// прежней (цена), хотя активным становилось количество — цифры уходили
-  /// не туда, и обведены были оба.
+  /// Фокус полей панели набора. Поля — настоящие: когда фокус в одном из
+  /// них, клавиатура и сканер пишут туда как обычно.
   final _qtyFocus = FocusNode();
   final _priceFocus = FocusNode();
 
+  /// Последним вводом была настоящая клавиатура (а не касание).
+  bool _lastInputWasKey = false;
+
+  /// То же, но на момент начала текущего касания: к обработчику нажатия
+  /// [_lastInputWasKey] уже сброшен самим касанием.
+  bool _typedBeforeTouch = false;
+
+  void _onPointerDown(PointerDownEvent _) {
+    _typedBeforeTouch = _lastInputWasKey;
+    _lastInputWasKey = false;
+  }
+
+  /// Выбор строки. Фокус в поле ставится только тому, кто печатает на
+  /// настоящей клавиатуре (последний ввод был с неё) или у кого поле панели
+  /// уже было в фокусе. Касание пальцем фокуса не даёт: на сенсорной кассе
+  /// фокус в поле поднимает системную клавиатуру Windows, а набирают здесь
+  /// цифровой панелью экрана. Подключённая клавиатура при этом всё равно
+  /// пишет в активное поле — см. [_onHardwareKey].
   void _select(StockProductOption p, {bool price = false}) {
+    final focus =
+        _typedBeforeTouch || _qtyFocus.hasFocus || _priceFocus.hasFocus;
     setState(() {
       _selectedId = p.id;
       _priceActive = price;
     });
+    if (!focus) return;
     // Панель набора для первой выбранной строки ещё не собрана — фокус
     // переводится после кадра.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _selectedId != p.id) return;
       (_priceActive ? _priceFocus : _qtyFocus).requestFocus();
     });
+  }
+
+  /// Настоящая клавиатура без фокуса в поле: нажатия уходят в активное поле
+  /// панели набора — так же, как клавиши экранной панели. Когда фокус стоит
+  /// в каком-то поле по-настоящему (поиск, номер накладной, само поле
+  /// панели), это его дело — не вмешиваемся.
+  bool _onHardwareKey(KeyEvent event) {
+    if (event is KeyUpEvent) return false;
+    _lastInputWasKey = true;
+    if (!mounted || _busy) return false;
+    // Поверх прихода открыто окно (поставщик, история) — клавиши его.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    final box = _activeBox;
+    if (box == null) return false;
+
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused != null &&
+        (focused.widget is EditableText ||
+            focused.findAncestorWidgetOfExactType<EditableText>() != null)) {
+      return false;
+    }
+    final keys = HardwareKeyboard.instance;
+    if (keys.isControlPressed || keys.isMetaPressed || keys.isAltPressed) {
+      return false;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.backspace) {
+      final text = box.text;
+      if (text.isNotEmpty) {
+        box.text = text.substring(0, text.length - 1);
+      }
+      return true;
+    }
+    final ch = event.character;
+    if (ch == null || ch.length != 1) return false;
+    final digit = ch.codeUnitAt(0) >= 0x30 && ch.codeUnitAt(0) <= 0x39;
+    final separator = ch == '.' || ch == ',';
+    if (!digit && !separator) return false;
+    // Разделитель один, как у экранной панели.
+    if (separator && (box.text.contains('.') || box.text.contains(','))) {
+      return true;
+    }
+    box.text = box.text + ch;
+    return true;
   }
 
   @override
@@ -296,7 +361,7 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
     // Раскладка макета GlassReceiving: слева лист накладной таблицей, рядом
     // карточка выбранной строки с цифровой панелью и итогом, всё, что что-то
     // делает, — плитками справа.
-    return GlassFormScreen(
+    final screen = GlassFormScreen(
       title: l10n.receivingTitle,
       subtitle: l10n.receivingSubtitle,
       backLabel: l10n.stockTab,
@@ -490,6 +555,13 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
                 ),
               ],
             ),
+    );
+    // Чем человек работает — пальцем или клавиатурой, — видно по последнему
+    // вводу; от этого зависит, давать ли полю фокус (см. [_select]).
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: _onPointerDown,
+      child: screen,
     );
   }
 

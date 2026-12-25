@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -249,6 +250,77 @@ void main() {
     final lines = api.posted.single['lines'] as List;
     expect(lines.single['productId'], 'p-salt');
     expect(lines.single['quantity'], 5);
+  });
+
+  testWidgets('касание строки пальцем фокуса полю не даёт (системная '
+      'клавиатура не поднимается), а настоящая клавиатура всё равно пишет в '
+      'активное поле', (tester) async {
+    final api = _FakeStock(_options());
+    await _pump(tester, api);
+    TextField field(String key) => tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextField),
+      ),
+    );
+
+    // Два касания подряд: ни первая, ни вторая строка фокуса не получают.
+    await tester.tap(find.text('Рис').first);
+    await tester.pump();
+    await tester.pump();
+    expect(field('rcv_qty').focusNode!.hasFocus, isFalse);
+    await tester.tap(find.text('Соль').first);
+    await tester.pump();
+    await tester.pump();
+    expect(field('rcv_qty').focusNode!.hasFocus, isFalse);
+    expect(field('rcv_price').focusNode!.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
+
+    // USB-блок цифр: «12,5», лишний разделитель не проходит, Backspace
+    // стирает последний знак.
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit1, character: '1');
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit2, character: '2');
+    await tester.sendKeyEvent(LogicalKeyboardKey.comma, character: ',');
+    await tester.sendKeyEvent(LogicalKeyboardKey.period, character: '.');
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit5, character: '5');
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit7, character: '7');
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+    expect(field('rcv_qty').controller!.text, '12,5');
+    expect(field('rcv_price').controller!.text, isEmpty);
+  });
+
+  testWidgets('тому, кто печатает на настоящей клавиатуре, выбор строки '
+      'ставит фокус в поле', (tester) async {
+    final api = _FakeStock(_options());
+    await _pump(tester, api);
+    TextField field(String key) => tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextField),
+      ),
+    );
+
+    await tester.tap(find.text('Рис').first);
+    await tester.pump();
+    await tester.pump();
+    expect(field('rcv_qty').focusNode!.hasFocus, isFalse);
+
+    // Напечатал количество на клавиатуре — следующая выбранная строка
+    // получает фокус: дальше он печатает как в обычном поле.
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit3, character: '3');
+    await tester.pump();
+    expect(field('rcv_qty').controller!.text, '3');
+
+    await tester.tap(find.text('Соль').first);
+    await tester.pump();
+    await tester.pump();
+    expect(field('rcv_qty').focusNode!.hasFocus, isTrue);
+    expect(field('rcv_qty').controller!.text, isEmpty);
+
+    tester.testTextInput.enterText('8');
+    await tester.pump();
+    expect(field('rcv_qty').controller!.text, '8');
   });
 
   testWidgets('adds the invoice up as it is typed', (tester) async {
