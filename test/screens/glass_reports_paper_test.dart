@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tap_console/printing/paper.dart';
 import 'package:tap_console/printing/report_paper.dart';
 import 'package:tap_console/providers/language_provider.dart';
-import 'package:tap_console/screens/reports/report_kit.dart';
 import 'package:tap_console/screens/reports/reports_tab_screen.dart';
 import 'package:tap_console/utils/glass_prefs.dart';
 
@@ -20,6 +19,9 @@ import '../support/glass_reports_fixture.dart';
 /// невидимым. Здесь лист каждого раздела записан текстом в
 /// `test/screens/paper/<раздел>.txt` и сверяется с тем, что печать собирает
 /// сейчас.
+///
+/// Лист берётся боевым путём: тест жмёт «Печать» и перехватывает то, что
+/// ушло бы в окно печати, — заголовок, подпись периода и блоки листа.
 ///
 /// Лист поменяли намеренно — перезаписать:
 ///   UPDATE_PAPER=1 flutter test test/screens/glass_reports_paper_test.dart
@@ -51,6 +53,20 @@ String paperText(List<PaperBlock> blocks) {
   return out.toString();
 }
 
+/// Нажать «Печать» и вернуть лист текстом: заголовок, период, блоки.
+Future<String> printedPaper(WidgetTester tester) async {
+  String? got;
+  debugPaperTap = (title, period, blocks) {
+    got = '# $title\n# $period\n${paperText(blocks)}';
+  };
+  addTearDown(() => debugPaperTap = null);
+  await tester.tap(find.text('Печать').hitTestable().last);
+  await tester.pumpAndSettle();
+  debugPaperTap = null;
+  expect(got, isNotNull, reason: 'печать ничего не отправила');
+  return got!;
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -60,38 +76,32 @@ void main() {
 
   final update = Platform.environment['UPDATE_PAPER'] == '1';
 
+  void check(String name, String text) {
+    final file = File('test/screens/paper/$name.txt');
+    if (update) {
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync(text);
+      return;
+    }
+    expect(text, isNotEmpty);
+    expect(text, file.readAsStringSync(), reason: 'лист «$name»');
+  }
+
   for (final s in ReportSection.values) {
     testWidgets('лист отчёта «${s.name}» прежний', (tester) async {
       await pumpGlassReports(tester, size: const Size(1366, 768));
       if (s != ReportSection.sales) await openGlassReport(tester, s);
-      final body = find.byKey(ValueKey(s));
-      expect(body, findsOneWidget);
-      final text = paperText(harvestPaper(tester.element(body)));
-      final file = File('test/screens/paper/${s.name}.txt');
-      if (update) {
-        file.parent.createSync(recursive: true);
-        file.writeAsStringSync(text);
-        return;
-      }
-      expect(text, isNotEmpty);
-      expect(text, file.readAsStringSync(), reason: 'лист «${s.name}»');
+      check(s.name, await printedPaper(tester));
     });
   }
 
-  // Блюда одной категории: свой лист — цифры категории и её таблица.
+  // Блюда одной категории: свой лист — заголовок с названием категории,
+  // период, цифры категории и её таблица. Печатается той же «Печатью».
   testWidgets('лист категории блюд прежний', (tester) async {
     await pumpGlassReports(tester, size: const Size(1366, 768));
     await openGlassReport(tester, ReportSection.dishes);
     await tester.tap(find.text('Шашлыки').first);
     await tester.pumpAndSettle();
-    final body = find.byType(RpBody, skipOffstage: false).last;
-    final text = paperText(harvestPaper(tester.element(body)));
-    final file = File('test/screens/paper/dishes_category.txt');
-    if (update) {
-      file.writeAsStringSync(text);
-      return;
-    }
-    expect(text, isNotEmpty);
-    expect(text, file.readAsStringSync());
+    check('dishes_category', await printedPaper(tester));
   });
 }

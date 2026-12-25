@@ -232,9 +232,6 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
       return;
     }
 
-    final String cafe = context.read<SetupProvider>().branchName ?? '';
-    final who = context.read<AuthProvider>().user?.username;
-    final lang = context.read<LanguageProvider>().lang;
     // Открыта часть отчёта со своим листом (блюда одной категории) —
     // заголовок и период листа её.
     RpPaperHead? head;
@@ -252,6 +249,14 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
     final period =
         head?.period ??
         (usesPeriod ? _periodLabel(l10n) : l10n.rpDebtsPeriodNote);
+    final tap = debugPaperTap;
+    if (tap != null) {
+      tap(title, period, blocks);
+      return;
+    }
+    final String cafe = context.read<SetupProvider>().branchName ?? '';
+    final who = context.read<AuthProvider>().user?.username;
+    final lang = context.read<LanguageProvider>().lang;
     final paper = await Paper.load();
     if (!mounted) return;
 
