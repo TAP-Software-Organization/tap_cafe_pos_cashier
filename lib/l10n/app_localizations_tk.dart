@@ -7160,4 +7160,7 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get ordersGlassHandOverBody =>
       'Paket myhmana berilýär. «Berildi» belligini kassada soň aýryp bolmaýar.';
+
+  @override
+  String get ordersGlassPreorder => 'Öňünden sargyt';
 }

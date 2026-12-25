@@ -2735,5 +2735,6 @@
   "ordersGlassJoinPicked": "{count, plural, =0{Stol saýlanmady} other{{count} stol saýlandy}}",
   "ordersGlassOrderNo": "Sargyt № {number}",
   "ordersGlassHandOverTitle": "Sargyt № {number} berilsinmi?",
-  "ordersGlassHandOverBody": "Paket myhmana berilýär. «Berildi» belligini kassada soň aýryp bolmaýar."
+  "ordersGlassHandOverBody": "Paket myhmana berilýär. «Berildi» belligini kassada soň aýryp bolmaýar.",
+  "ordersGlassPreorder": "Öňünden sargyt"
 }

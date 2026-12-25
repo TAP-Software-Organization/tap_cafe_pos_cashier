@@ -7246,4 +7246,7 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get ordersGlassHandOverBody =>
       'The bag goes to the guest. “Handed over” cannot be undone at the till.';
+
+  @override
+  String get ordersGlassPreorder => 'Preorder';
 }

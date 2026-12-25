@@ -7,6 +7,7 @@ import '../blocs/blocs.dart';
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
 import '../models/models.dart';
+import '../providers/language_provider.dart';
 import '../providers/reservation_provider.dart';
 import '../screens/booking_preorder_screen.dart';
 import '../utils/money.dart';
@@ -38,6 +39,50 @@ class ReservationsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       ReservationsDrawer(embedded: true, onNewBooking: onNewBooking);
+}
+
+/// Слова, которыми кассир называет стол в поиске, на языках кассы.
+const _tableWords = ['стол', 'table', 'stol'];
+
+/// Подходит ли бронь под то, что набрали в поиске книги.
+///
+/// Ищут либо стол, либо гостя — и это разные запросы. «Стол 12» или просто
+/// «12» (одна–три цифры — так номер телефона не набирают) ищет по номеру
+/// стола и телефоны с «12» внутри не находит. Всё остальное — имя гостя,
+/// название стола словами («VIP») или телефон, если набраны одни цифры.
+@visibleForTesting
+bool bookingMatchesQuery(Reservation booking, String typed) {
+  final query = typed.trim().toLowerCase();
+  if (query.isEmpty) return true;
+  final table = (booking.tableName ?? '').toLowerCase();
+
+  final word = _tableWords.where(query.startsWith).firstOrNull;
+  final bareNumber = RegExp(r'^[0-9]{1,3}$').hasMatch(query);
+  if (word != null || bareNumber) {
+    if (!booking.hasTable && table.isEmpty) return false;
+    final rest = bareNumber ? query : query.substring(word!.length).trim();
+    // Одно слово «стол» — все брони, у которых стол есть.
+    if (rest.isEmpty) return true;
+    final number = RegExp(r'^[0-9]+$').hasMatch(rest) ? rest : null;
+    // Номер сверяется целиком: «12» — это стол 12, а не 112 и не 120.
+    if (number != null) {
+      return RegExp(
+        r'[0-9]+',
+      ).allMatches(table).any((m) => m.group(0) == number);
+    }
+    return table.contains(rest);
+  }
+
+  if (booking.customerName.toLowerCase().contains(query) ||
+      table.contains(query)) {
+    return true;
+  }
+  // Телефон — только когда набран телефон: цифры, пробелы, «+», скобки,
+  // дефисы. «Аман 12» телефоны с «12» не ищет.
+  if (!RegExp(r'^[0-9+()\s-]+$').hasMatch(query)) return false;
+  final digits = query.replaceAll(RegExp(r'[^0-9]'), '');
+  return digits.isNotEmpty &&
+      booking.customerPhone.replaceAll(RegExp(r'[^0-9]'), '').contains(digits);
 }
 
 /// Вкладки книги броней. Это взгляды на один загруженный список: бокс
@@ -117,18 +162,8 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
     };
   }
 
-  bool _matches(Reservation booking) {
-    final query = _search.text.trim().toLowerCase();
-    if (query.isEmpty) return true;
-    final digits = query.replaceAll(RegExp(r'[^0-9]'), '');
-    // По столу тоже: в книге броней кассир часто ищет стол, а не фамилию.
-    return booking.customerName.toLowerCase().contains(query) ||
-        (booking.tableName ?? '').toLowerCase().contains(query) ||
-        (digits.isNotEmpty &&
-            booking.customerPhone
-                .replaceAll(RegExp(r'[^0-9]'), '')
-                .contains(digits));
-  }
+  bool _matches(Reservation booking) =>
+      bookingMatchesQuery(booking, _search.text);
 
   @override
   void initState() {
@@ -206,6 +241,10 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
                   builder: (_) => BookingPreorderScreen(booking: booking),
                 ),
               ),
+              onViewPreorder: () => showDialog<void>(
+                context: context,
+                builder: (_) => _PreorderDialog(booking: booking),
+              ),
             ),
       ],
     );
@@ -266,9 +305,13 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
                       ),
                       // Бронь на следующий месяц не попадает ни в один из
                       // дней выше — здесь книга целиком.
+                      // И со счётчиком: подтверждённая бронь без стола на
+                      // дату дальше недели иначе не видна нигде — а так
+                      // «Все» больше «Этой недели», и за ней идут.
                       GlassTab(
                         value: _BookingsTab.all,
                         label: l10n.all,
+                        count: count(_BookingsTab.all),
                         alert: alert(_BookingsTab.all),
                       ),
                     ],
@@ -428,7 +471,22 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
 }
 
 /// Что можно сделать с бронью из «Изменить».
-enum _BookingMove { table, preorder, noShow, decline }
+enum _BookingMove { table, preorder, viewPreorder, noShow, decline }
+
+/// Что с едой брони по времени: отменена, уже на кухне, уйдёт к такому-то
+/// часу или ждёт. Час называет сервер, который владеет задержкой; когда он
+/// его не называет, строка говорит «ждёт», а не выдумывает время.
+String _preorderTiming(AppLocalizations l10n, Reservation booking) {
+  final preorder = booking.preorder!;
+  final clock = DateFormat('HH:mm');
+  return preorder.isCancelled
+      ? l10n.bookingPreorderCancelled
+      : preorder.isCooking
+      ? l10n.bookingPreorderCooking(clock.format(preorder.sentAt!))
+      : booking.preorderDueAt != null
+      ? l10n.bookingPreorderWaiting(clock.format(booking.preorderDueAt!))
+      : l10n.bookingPreorderHeld;
+}
 
 /// Строка брони, как на макете GlassBookings: час, гость, стол с гостями и
 /// пояснением, справа — состояние, следующий шаг чёрной кнопкой и
@@ -442,6 +500,7 @@ class _BookingRow extends StatelessWidget {
     required this.onNoShow,
     required this.onPickTable,
     required this.onPreorder,
+    required this.onViewPreorder,
     this.hallName,
     this.last = false,
   });
@@ -450,6 +509,10 @@ class _BookingRow extends StatelessWidget {
   final String? hallName;
   final bool last;
   final VoidCallback onPreorder;
+
+  /// Состав предзаказа только для чтения: когда еда уже на кухне или бронь
+  /// закончилась, править нечего, а посмотреть, что заказано, нужно.
+  final VoidCallback onViewPreorder;
   final VoidCallback onConfirm;
   final VoidCallback onDecline;
   final VoidCallback onSeat;
@@ -475,17 +538,7 @@ class _BookingRow extends StatelessWidget {
     if (!booking.hasPreorder || preorder == null) {
       return l10n.ordersGlassNoPreorder;
     }
-    final clock = DateFormat('HH:mm');
-    // The hour comes from the server, which owns the delay. When it does not
-    // name one, the line says the food is waiting rather than inventing a
-    // time it cannot know.
-    final timing = preorder.isCancelled
-        ? l10n.bookingPreorderCancelled
-        : preorder.isCooking
-        ? l10n.bookingPreorderCooking(clock.format(preorder.sentAt!))
-        : booking.preorderDueAt != null
-        ? l10n.bookingPreorderWaiting(clock.format(booking.preorderDueAt!))
-        : l10n.bookingPreorderHeld;
+    final timing = _preorderTiming(l10n, booking);
     return '${l10n.ordersGlassPreorderFor(Money.format(preorder.total))}'
         ' · ${timing.toLowerCase()}';
   }
@@ -514,7 +567,14 @@ class _BookingRow extends StatelessWidget {
           children: [
             GlassGlyph(icon, size: 20, color: color),
             const SizedBox(width: AppSpace.g5),
-            Text(label, style: AppStyle.body.copyWith(color: color)),
+            Flexible(
+              child: Text(
+                label,
+                style: AppStyle.body.copyWith(color: color),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       );
@@ -522,6 +582,9 @@ class _BookingRow extends StatelessWidget {
 
     final picked = await showMenu<_BookingMove>(
       context: context,
+      // Шире обычного меню: «Изменить предзаказ» со значком в 280 px не
+      // входит и вылезало за край.
+      constraints: const BoxConstraints(minWidth: 240, maxWidth: 360),
       color: AppColors.solid,
       elevation: 6,
       shape: RoundedRectangleBorder(
@@ -553,6 +616,14 @@ class _BookingRow extends StatelessWidget {
                 ? l10n.bookingEditPreorder
                 : l10n.bookingAddPreorder,
             GlassIcons.receipt,
+          )
+        // Ушла на кухню — править поздно, но состав по-прежнему смотрят
+        // отсюда: гость звонит и спрашивает, что он заказал.
+        else if (booking.hasPreorder)
+          item(
+            _BookingMove.viewPreorder,
+            l10n.ordersGlassPreorder,
+            GlassIcons.receipt,
           ),
         item(_BookingMove.noShow, l10n.bookingNoShow, GlassIcons.clock),
         item(
@@ -568,6 +639,8 @@ class _BookingRow extends StatelessWidget {
         onPickTable();
       case _BookingMove.preorder:
         onPreorder();
+      case _BookingMove.viewPreorder:
+        onViewPreorder();
       case _BookingMove.noShow:
         onNoShow();
       case _BookingMove.decline:
@@ -723,6 +796,17 @@ class _BookingRow extends StatelessWidget {
             blur: false,
             onPressed: () => _openMenu(context),
           ),
+        )
+      // Бронь закончилась, «Изменить» у неё нет — а что было заказано
+      // заранее, раньше читалось прямо в строке.
+      else if (booking.hasPreorder)
+        GlassPill(
+          key: const ValueKey('booking-preorder-view'),
+          label: l10n.ordersGlassPreorder,
+          icon: Icons.receipt_long,
+          horizontalPadding: AppSpace.g6,
+          blur: false,
+          onPressed: onViewPreorder,
         ),
     ];
 
@@ -799,6 +883,109 @@ class _BookingRow extends StatelessWidget {
 
   static bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
+}
+
+/// Состав предзаказа брони — только посмотреть: блюда, пометки гостя, суммы.
+class _PreorderDialog extends StatelessWidget {
+  const _PreorderDialog({required this.booking});
+
+  final Reservation booking;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final preorder = booking.preorder!;
+    return OrdersGlassDialog(
+      key: const ValueKey('booking-preorder-dialog'),
+      title: '${l10n.ordersGlassPreorder} · № ${preorder.publicNumber}',
+      subtitle: '${booking.customerName} · ${_preorderTiming(l10n, booking)}',
+      width: 460,
+      actions: [
+        GlassPill(
+          key: const ValueKey('booking-preorder-close'),
+          label: l10n.close,
+          expand: true,
+          blur: false,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, line) in preorder.items.indexed) ...[
+            if (i > 0) const GlassHair(),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.g3),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 40,
+                    child: Text(
+                      '${line.quantity} ×',
+                      style: AppStyle.label.copyWith(
+                        color: AppColors.ink2,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          line.nameForLang(lang),
+                          style: AppStyle.label.copyWith(color: AppColors.ink),
+                        ),
+                        if ((line.note ?? '').trim().isNotEmpty)
+                          Text(
+                            line.note!.trim(),
+                            style: AppStyle.caption.copyWith(
+                              color: AppColors.ink3,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.g4),
+                  Text(
+                    Money.format(line.total),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: AppStyle.label.copyWith(
+                      color: AppColors.ink2,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const GlassHair(),
+          const SizedBox(height: AppSpace.g4),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.total,
+                  style: AppStyle.body.copyWith(color: AppColors.ink),
+                ),
+              ),
+              Text(
+                Money.format(preorder.total),
+                maxLines: 1,
+                softWrap: false,
+                style: AppStyle.sum.copyWith(color: AppColors.ink),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Сколько стол держат, когда конца брони не назвали: полтора часа, обычная

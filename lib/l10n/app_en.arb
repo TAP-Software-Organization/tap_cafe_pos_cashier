@@ -4024,5 +4024,6 @@
   "@ordersGlassOrderNo": {"placeholders": {"number": {"type": "String"}}},
   "ordersGlassHandOverTitle": "Hand over order № {number}?",
   "@ordersGlassHandOverTitle": {"placeholders": {"number": {"type": "String"}}},
-  "ordersGlassHandOverBody": "The bag goes to the guest. “Handed over” cannot be undone at the till."
+  "ordersGlassHandOverBody": "The bag goes to the guest. “Handed over” cannot be undone at the till.",
+  "ordersGlassPreorder": "Preorder"
 }

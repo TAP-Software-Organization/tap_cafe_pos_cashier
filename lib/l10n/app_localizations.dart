@@ -12665,6 +12665,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The bag goes to the guest. “Handed over” cannot be undone at the till.'**
   String get ordersGlassHandOverBody;
+
+  /// No description provided for @ordersGlassPreorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Preorder'**
+  String get ordersGlassPreorder;
 }
 
 class _AppLocalizationsDelegate

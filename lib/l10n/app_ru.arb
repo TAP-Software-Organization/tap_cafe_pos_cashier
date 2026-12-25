@@ -2724,5 +2724,6 @@
   "ordersGlassJoinPicked": "{count, plural, =0{Столы не выбраны} one{Выбран {count} стол} few{Выбрано {count} стола} other{Выбрано {count} столов}}",
   "ordersGlassOrderNo": "Заказ № {number}",
   "ordersGlassHandOverTitle": "Выдать заказ № {number}?",
-  "ordersGlassHandOverBody": "Пакет уходит гостю. Отметку «Выдан» в кассе потом не снять."
+  "ordersGlassHandOverBody": "Пакет уходит гостю. Отметку «Выдан» в кассе потом не снять.",
+  "ordersGlassPreorder": "Предзаказ"
 }

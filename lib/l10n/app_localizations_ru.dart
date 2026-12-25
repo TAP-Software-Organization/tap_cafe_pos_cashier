@@ -7327,4 +7327,7 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get ordersGlassHandOverBody =>
       'Пакет уходит гостю. Отметку «Выдан» в кассе потом не снять.';
+
+  @override
+  String get ordersGlassPreorder => 'Предзаказ';
 }

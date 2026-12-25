@@ -10,6 +10,7 @@ import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/reservation_provider.dart';
 import 'package:tap_console/blocs/tables_control/tables_control.dart';
 import 'package:tap_console/models/models.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/reservations_drawer.dart';
 
 /// The buttons on a booking. Three of them said the wrong thing: assigning a
@@ -32,21 +33,50 @@ class _Bookings extends ReservationProvider {
 }
 
 Reservation _booking({
+  String id = 'b1',
+  String name = 'Aman',
+  String phone = '+99365000000',
   String status = 'CONFIRMED',
   String? tableId,
+  String tableName = 'Стол 5',
   DateTime? reservedFor,
   int durationMinutes = 90,
+  bool preorder = false,
+  bool cooking = false,
 }) => Reservation.fromJson({
-  'id': 'b1',
-  'customerNameSnapshot': 'Aman',
-  'customerPhoneSnapshot': '+99365000000',
+  'id': id,
+  'customerNameSnapshot': name,
+  'customerPhoneSnapshot': phone,
+  if (preorder)
+    'order': {
+      'id': 'p1',
+      'orderNumber': 31,
+      'orderStatus': cooking ? 'COOKING' : 'OPEN',
+      'total': '118.00',
+      if (cooking) 'sentAt': '2026-12-25T15:40:00.000Z',
+      'items': [
+        {
+          'id': 'pl1',
+          'nameSnapshot': 'Плов',
+          'quantity': 2,
+          'totalPrice': '90.00',
+          'note': 'без лука',
+        },
+        {
+          'id': 'pl2',
+          'nameSnapshot': 'Салат',
+          'quantity': 1,
+          'totalPrice': '28.00',
+        },
+      ],
+    },
   'guestsCount': 4,
   'durationMinutes': durationMinutes,
   'reservedFor': (reservedFor ?? DateTime.now().add(const Duration(hours: 3)))
       .toIso8601String(),
   'status': status,
   'tableId': tableId,
-  'table': tableId == null ? null : {'name': 'Стол 5'},
+  'table': tableId == null ? null : {'name': tableName},
 });
 
 /// Зал из одного стола — того самого, на который брони и садят.
@@ -133,7 +163,236 @@ Future<void> _pump(WidgetTester tester, Reservation booking) async {
   await tester.pumpAndSettle();
 }
 
+/// Книга броней разделом экрана «Заказы»: с вкладками дней и поиском.
+Future<void> _pumpPanel(WidgetTester tester, List<Reservation> bookings) async {
+  LanguageProvider.instance.setLanguage('ru');
+  tester.view.physicalSize = const Size(1366, 768);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<LanguageProvider>.value(
+          value: LanguageProvider.instance,
+        ),
+        ChangeNotifierProvider<ReservationProvider>(
+          create: (_) => _Bookings(bookings),
+        ),
+        BlocProvider<TablesControlBloc>(create: (_) => _Floor()),
+      ],
+      child: MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(
+          body: Padding(
+            padding: EdgeInsets.all(12),
+            child: ReservationsPanel(),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Вкладка раздела по подписи: её счётчик и красный кружок.
+({String? count, String? alert}) _tab(WidgetTester tester, String label) {
+  final tabs =
+      (tester.widget(find.byWidgetPredicate((w) => w is GlassTabs)) as dynamic)
+              .tabs
+          as List;
+  final tab = tabs.firstWhere((t) => (t as dynamic).label == label) as dynamic;
+  return (count: tab.count as String?, alert: tab.alert as String?);
+}
+
 void main() {
+  group('предзаказ брони', () {
+    testWidgets('пока еда не на кухне, «Изменить» ведёт к правке предзаказа', (
+      tester,
+    ) async {
+      await _pump(tester, _booking(tableId: 't5', preorder: true));
+      await _openChange(tester);
+
+      expect(
+        find.byKey(const ValueKey('booking-move-preorder')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('booking-move-viewPreorder')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('ушёл на кухню: «Предзаказ» показывает состав, править нечем', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _booking(tableId: 't5', preorder: true, cooking: true),
+      );
+      await _openChange(tester);
+
+      // Правки нет — еда уже готовится.
+      expect(find.byKey(const ValueKey('booking-move-preorder')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('booking-move-viewPreorder')));
+      await tester.pumpAndSettle();
+
+      final dialog = find.byKey(const ValueKey('booking-preorder-dialog'));
+      expect(dialog, findsOneWidget);
+      Finder inDialog(Finder what) =>
+          find.descendant(of: dialog, matching: what);
+      expect(inDialog(find.text('Предзаказ · № 31')), findsOneWidget);
+      expect(inDialog(find.text('Плов')), findsOneWidget);
+      expect(inDialog(find.text('2 ×')), findsOneWidget);
+      expect(inDialog(find.text('без лука')), findsOneWidget);
+      expect(inDialog(find.text('Салат')), findsOneWidget);
+      expect(inDialog(find.text('90.00 m')), findsOneWidget);
+      expect(inDialog(find.text('118.00 m')), findsOneWidget);
+      // Только для чтения: в окне одна кнопка — закрыть.
+      expect(inDialog(find.byType(GlassPill)), findsOneWidget);
+      expect(inDialog(find.byType(TextField)), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('booking-preorder-close')));
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+    });
+
+    testWidgets('гостей посадили: «Изменить» нет, а состав посмотреть можно', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _booking(
+          status: 'SEATED',
+          tableId: 't5',
+          preorder: true,
+          cooking: true,
+        ),
+      );
+
+      expect(find.byKey(const ValueKey('booking-change')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('booking-preorder-view')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Плов'), findsOneWidget);
+      expect(find.text('118.00 m'), findsOneWidget);
+    });
+
+    testWidgets('у брони без предзаказа смотреть нечего', (tester) async {
+      await _pump(tester, _booking(status: 'SEATED', tableId: 't5'));
+
+      expect(find.byKey(const ValueKey('booking-preorder-view')), findsNothing);
+    });
+  });
+
+  group('поиск по книге броней', () {
+    final at12 = _booking(
+      id: 'a',
+      name: 'Aman',
+      phone: '+99365000000',
+      tableId: 't12',
+      tableName: 'Стол 12',
+    );
+    final phone12 = _booking(
+      id: 'b',
+      name: 'Maral',
+      phone: '+99365121200',
+      tableId: 't5',
+      tableName: 'Стол 5',
+    );
+    final at112 = _booking(
+      id: 'c',
+      name: 'Serdar',
+      phone: '+99361000000',
+      tableId: 't112',
+      tableName: 'Стол 112',
+    );
+    final noTable = _booking(id: 'd', name: 'Jeren', phone: '+99365120000');
+
+    List<String> found(String query) => [
+      for (final b in [at12, phone12, at112, noTable])
+        if (bookingMatchesQuery(b, query)) b.id,
+    ];
+
+    test('«стол 12» ищет стол, а не телефоны с «12»', () {
+      expect(found('стол 12'), ['a']);
+      expect(found('Стол 12'), ['a']);
+      expect(found('stol 12'), ['a']);
+      expect(found('table 12'), ['a']);
+    });
+
+    test('одна–три цифры — тоже номер стола', () {
+      expect(found('12'), ['a']);
+      expect(found('5'), ['b']);
+      expect(found('112'), ['c']);
+      // Такого стола нет — и телефоны с «650» не подставляются.
+      expect(found('650'), isEmpty);
+    });
+
+    test('слово «стол» без номера — брони, у которых стол есть', () {
+      expect(found('стол'), ['a', 'b', 'c']);
+    });
+
+    test('иначе — имя или телефон', () {
+      expect(found('mar'), ['b']);
+      expect(found('6512'), ['b', 'd']);
+      expect(found('+993 65 12'), ['b', 'd']);
+      // Имя с цифрами телефон не ищет.
+      expect(found('aman 12'), isEmpty);
+      expect(found(''), ['a', 'b', 'c', 'd']);
+    });
+
+    testWidgets('в разделе: «стол 12» оставляет одну бронь', (tester) async {
+      await _pumpPanel(tester, [at12, phone12, at112, noTable]);
+      expect(find.text('Maral'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('bookings-search-open')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('bookings-search')),
+        'стол 12',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Aman'), findsOneWidget);
+      expect(find.text('Maral'), findsNothing);
+      expect(find.text('Serdar'), findsNothing);
+      expect(find.text('Jeren'), findsNothing);
+    });
+  });
+
+  testWidgets('бронь без стола на дату дальше недели видна счётчиком «Все»', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    await _pumpPanel(tester, [
+      _booking(id: 'near', tableId: 't5', reservedFor: now),
+      // Подтверждена, стола нет, через три недели: ни в «Сегодня», ни в
+      // «Завтра», ни в «Этой неделе» её нет.
+      _booking(
+        id: 'far',
+        name: 'Jeren',
+        reservedFor: now.add(const Duration(days: 21)),
+      ),
+    ]);
+
+    expect(_tab(tester, 'Эта неделя').count, '1');
+    expect(_tab(tester, 'Все').count, '2');
+    expect(find.text('Jeren'), findsNothing);
+
+    await tester.tap(find.text('Все'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jeren'), findsOneWidget);
+    expect(find.text('стол не назначен'), findsOneWidget);
+  });
+
   testWidgets('a booking with no table is offered one', (tester) async {
     await _pump(tester, _booking(tableId: null));
     await _openChange(tester);
