@@ -1066,7 +1066,7 @@ void main() {
         expect(rows(tester).length, 6);
         // 300 + 50 + 900 по всем трём группам.
         expect(find.textContaining('6 поз.'), findsOneWidget);
-        expect(find.textContaining('1250.00'), findsOneWidget);
+        expect(find.textContaining('1250 m'), findsOneWidget);
       });
 
       testWidgets('при выбранной группе итог и строки — по группе', (
@@ -1078,8 +1078,8 @@ void main() {
 
         expect(rows(tester), ['Говядина', 'Баранина']);
         expect(find.textContaining('2 поз.'), findsOneWidget);
-        expect(find.textContaining('900.00'), findsWidgets);
-        expect(find.textContaining('1250.00'), findsNothing);
+        expect(find.textContaining('900 m'), findsWidgets);
+        expect(find.textContaining('1250 m'), findsNothing);
 
         // И обратно ко всему складу.
         await tester.tap(find.byKey(const ValueKey('shelf_all')));
