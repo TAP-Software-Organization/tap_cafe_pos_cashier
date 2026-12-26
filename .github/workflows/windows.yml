@@ -139,11 +139,11 @@ jobs:
           $exe = Get-ChildItem build\windows\installer\*.exe | Select-Object -First 1
           Write-Host "установщик: $($exe.Name), $([math]::Round($exe.Length / 1MB, 1)) МБ"
 
-          if ($env:BAKED_ENV -eq 'prod') {
-            $tag = 'cashier-latest'; $title = 'Касса для Windows'
-          } else {
-            $tag = 'cashier-latest-dev'; $title = 'Касса для Windows (dev)'
-          }
+          # Пробная сборка нового облика «Стекло» (26 дек 2026, слово Расула:
+          # «отдельной пробной ссылкой»). Эта правка живёт ТОЛЬКО в сборочной
+          # ветке build/1.6.80-glass: боевая метка cashier-latest не трогается,
+          # пока новый облик не попробовали на настоящей кассе.
+          $tag = 'cashier-glass-preview'; $title = 'Касса для Windows — пробная, «Стекло»'
 
           $notes = @"
           Касса для Windows, версия $($env:APP_VERSION). Режим: $($env:BAKED_ENV).
