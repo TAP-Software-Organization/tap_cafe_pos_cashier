@@ -84,7 +84,10 @@ void main() {
       return;
     }
     expect(text, isNotEmpty);
-    expect(text, file.readAsStringSync(), reason: 'лист «$name»');
+    // На Windows git выдаёт эталон с концами строк \r\n: сравниваем текст
+    // листа, а не то, как файл лёг на диск.
+    final expected = file.readAsStringSync().replaceAll('\r\n', '\n');
+    expect(text, expected, reason: 'лист «$name»');
   }
 
   for (final s in ReportSection.values) {
