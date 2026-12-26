@@ -133,7 +133,7 @@ class _Sheet {
   );
 
   Finder text(String text) => _in(find.text(text));
-  Finder textContaining(String text) => _in(find.textContaining(text));
+  Finder textContaining(Pattern text) => _in(find.textContaining(text));
   Finder byIcon(IconData icon) => _in(find.byIcon(icon));
 }
 
@@ -262,9 +262,9 @@ void main() {
       await _pump(tester, order: _order(servicePercent: 10));
 
       // 50 of food, 10% service — the figure the paper will carry.
-      expect(_s.textContaining('50'), findsWidgets);
+      expect(_s.textContaining(RegExp(r'(?<![\d.])50(?![\d.])')), findsWidgets);
       expect(_s.text('Сервис 10%'), findsOneWidget);
-      expect(_s.textContaining('55'), findsWidgets);
+      expect(_s.textContaining(RegExp(r'(?<![\d.])55(?![\d.])')), findsWidgets);
     });
 
     testWidgets('picking nothing leaves nothing to print', (tester) async {
@@ -380,7 +380,10 @@ void main() {
       await _pump(tester, order: _order(services: [time(100), percent(20)]));
 
       // 50 еды и 100 игры: минус пятая часть от 150 — к оплате 120.
-      expect(_s.textContaining('120'), findsWidgets);
+      expect(
+        _s.textContaining(RegExp(r'(?<![\d.])120(?![\d.])')),
+        findsWidgets,
+      );
     });
 
     testWidgets('доля ушедшего гостя из базы вычтена', (tester) async {
@@ -392,7 +395,7 @@ void main() {
       );
 
       // Игры осталось 60, еды 50: половина от 110 — к оплате 55.
-      expect(_s.textContaining('55'), findsWidgets);
+      expect(_s.textContaining(RegExp(r'(?<![\d.])55(?![\d.])')), findsWidgets);
     });
   });
 }

@@ -413,7 +413,7 @@ void main() {
       expect(find.text('Ждём ответа курьера'), findsOneWidget);
       // Суммы — те же, что считает панель доставки.
       final money = find.byKey(const ValueKey('courier-money'));
-      for (final sum in const ['76.00 m', '96.00 m', '20.00 m']) {
+      for (final sum in const ['76 m', '96 m', '20 m']) {
         expect(
           find.descendant(of: money, matching: find.text(sum)),
           findsOneWidget,

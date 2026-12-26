@@ -242,7 +242,10 @@ void main() {
       ],
     );
 
-    expect(find.textContaining('200'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'(?<![\d.])200(?![\d.])')),
+      findsOneWidget,
+    );
     expect(find.textContaining('20.48'), findsOneWidget);
   });
 
